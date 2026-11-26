@@ -113,6 +113,20 @@
   op index across PyO3 and wasm. The built UI bundle is no longer committed: CI builds it and ships it in wheels and
   the sdist.
 
+- 2026-11-24 · Slides (`features/slides/`, Complex, Specify): hybrid approach — decks authored as **React + TSX**
+  (`deck.tsx` + one TSX per slide, spinagram component library, plain HTML/CSS inside), live browser preview, export
+  through DOM → IR → native PPTX (shapes, text runs, tables, **native charts** with annotations as native shapes);
+  spinagram supplies diagrams and shared chart/annotation geometry. User choices: unsupported CSS fails the build unless
+  marked as an image; MVP charts = column/bar, stacked, line, area, doughnut, ring, waterfall, bullet, heatmap; CLI
+  extends `deck` (`serve|build|check|new <folder>`, `deck deck.yaml` stays); typed data accessors (`fact(id)`,
+  `csv(id)`) from `deck.tsx`; bun auto-installed (pinned) into the cache. Reverses the v1 "Data charts" non-goal —
+  PROJECT.md to be updated on spec approval. See `features/slides/context.md`.
+
+- 2026-11-26 · Slides approved (spec + context). Toolchain revised by the user: Rust crates for web tooling — oxc
+  (TSX parse/transform), rolldown (or oxc + import map) for bundling, lightningcss for CSS; React runs only in a browser
+  / headless Chromium; bun is no longer a user requirement. Reuse goals: slides share icon packs, themes and diagrams
+  through the Rust core; future milestone: diagrams defined by CSS/TSX/React lowering to the same model.
+
 ## Deferred ideas
 - UI: QA panel, export buttons, re-theme current spec, extends diff, icon copy-ref /
   tone / vector badges, theme alias map, LAN sharing (from live-ui discussion).

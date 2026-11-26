@@ -17,7 +17,12 @@ via the Plugin API / Figma MCP `use_figma`).
 ## Non-goals (v1)
 
 - Automatic graph layout (positions are explicit; helpers compute rows/columns).
-- Data charts.
+- Data charts as a diagram feature (charts exist for slides — `features/slides/`, 2026-11-26).
+
+## Slides (2026-11-26)
+
+Presentations authored as React/TSX + CSS, previewed in the browser and exported to editable PPTX (native shapes,
+text, tables and charts), sharing themes, icon packs and diagrams with the diagram engine. See `features/slides/`.
 
 ## Stack
 
