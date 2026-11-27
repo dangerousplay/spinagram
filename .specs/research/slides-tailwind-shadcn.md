@@ -47,3 +47,48 @@
 The engine itself handles Tailwind v4 and shadcn/ui output almost perfectly (0.08–0.09 % from Chromium once V-10 is
 fixed; PPTX 1.2–1.4 %). Making it usable needs V-10 and V-11 (both small, high impact), then V-13/V-14 for a smooth
 shadcn experience.
+
+---
+
+## Proposal: first-class Tailwind styling (2026-11-27)
+
+### Why it is worth it
+
+- Tailwind + shadcn/ui is the styling vocabulary coding agents write best; supporting it directly serves the AI-first
+  authoring goal better than a bespoke class vocabulary.
+- shadcn's design tokens are CSS variables (`--primary`, `--card`, `--radius`…), the same shape as spinagram's slide
+  tokens, so one theme directory can drive diagrams, the component library and Tailwind.
+- The engine already renders Tailwind v4 output within 0.08–0.09 % of Chromium once V-10 is fixed (PPTX 1.2–1.4 %).
+
+### Evidence gathered for the design
+
+- `tailwindcss` 4.3.5 `compile()` (251 KB ESM, imports only its own chunks, no Node built-ins) compiles the deck CSS in
+  27 ms and `build(candidates)` emits rules in 11 ms (bun), with stylesheets supplied by a callback — so it can run in
+  the Boa host natively and in the browser on WASM, exactly like React.
+- The engine honours a root `font-size` for `rem` (probe: `1rem` 16 → 24 px with `html{font-size:24px}`, `16px`
+  unchanged); every Tailwind size is `rem`, so one root setting scales web-sized shadcn components to slide size.
+
+### Fixes, in order
+
+| # | Fix | What | Effort |
+|---|---|---|---|
+| 1 | V-10 layer order | Library CSS in `@layer spinagram.base, spinagram.components`; author CSS (layered or not) wins | 0.5 d |
+| 2 | V-11 element-scoped CSS QA | Flag only declarations that match a rendered element, attributed to it; allowlist non-visual properties (vendor-prefixed, `appearance`, `resize`, `touch-action`, `tap-highlight`, font smoothing, `container-*`); keep errors for visual properties on real elements | 1–2 d |
+| 3 | Built-in Tailwind JIT | Bundle Tailwind's `compile()` into the runtime; candidates = the **class names actually present in the rendered element tree** (exact, includes classes produced by `cva`/`twMerge` at runtime, no file scanning). Cache the compiled design system per deck and the built CSS per candidate-set hash. Same JS on WASM. Opt-in by `import "tailwindcss"` / `@import "tailwindcss"` in the deck CSS. No user toolchain needed | 4–6 d |
+| 4 | Slide scale preset | `@spinagram/slides/tailwind.css`: `@import "tailwindcss"` + `@theme` mapping spinagram tokens to Tailwind/shadcn names (`--color-primary: var(--sp-accent)` …, fonts, radius) + root `font-size` for a 1920×1080 canvas (e.g. 24 px = ×1.5), so shadcn components look right at slide scale and follow the deck theme incl. dark mode | 1–2 d |
+| 5 | shadcn helpers as runtime modules | Ship `clsx`, `tailwind-merge`, `class-variance-authority` as built-in modules (MIT) so shadcn source works unchanged; optionally resolve pure ESM from the deck's own `node_modules` (confined, no Node built-ins). Document the supported shadcn subset (non-Radix: card, badge, button without `asChild`, table, alert, skeleton, separator as `<div>`, avatar fallback…) | 0.5 d (+2–3 d for node_modules) |
+| 6 | Class-level export lint | Map `unsupported-css` back to the Tailwind class that produced it (`bg-linear-to-r`, `blur-*`, `rotate-*`, `backdrop-*` → "not exportable to PPTX, mark as image or use a solid colour") | 1–2 d |
+| 7 | V-12 silent `@import` | Unresolved CSS `@import` becomes a finding (and the hint to enable the built-in JIT) | 0.5 d |
+| 8 | V-14 / V-15 tables and borders | Header rows and rich cells in PPTX tables; per-side borders in IR, SVG and PPTX (shadcn `TableRow border-b`) | 4–5 d |
+
+**Total ≈ 3–4 weeks.** Items 1–2 alone unblock precompiled Tailwind (CLI) decks; 1–5 give a no-toolchain
+"write shadcn, get an editable PPTX" experience.
+
+### Alternatives considered
+
+| Option | Verdict |
+|---|---|
+| Require the official Tailwind CLI (or its standalone binary auto-downloaded into the cache) | Works after fixes 1–2; extra tool, file scanning misses classes built at runtime; keep as documented fallback |
+| Rust-native utility generators (e.g. encre-css, railwind) | Fast and in-process, but v4 / shadcn coverage (`@theme`, `oklch`, `has-data-[]`, `@container`, `:where`) not verified and likely partial — not recommended without a parity spike |
+| Tailwind's Rust "oxide" crate | Only scans candidates; the compiler itself is JavaScript — not sufficient alone |
+| Radix-based shadcn components | Out of scope: need `react-dom` and DOM refs; static slides don't need their behaviour |
