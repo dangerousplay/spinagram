@@ -47,3 +47,16 @@ for 12 slides. rolldown viable but rejected (16 MB, 2.4 min build) in favour of 
   dependencies installed (`bun install` in `web/`).
 - Known gaps listed in `tasks.md` § "Known gaps found while building M1" (dashed/collapsed borders, `font-missing`
   end to end, shadows spread/inset, gradient angle).
+
+
+## Resolution (2026-11-27, author session)
+
+| ID | Status | Commit |
+|---|---|---|
+| V-01 | Resolved: `-o` may be a directory (`<dir>/<deck>.pptx`, trailing `/` accepted) or a file; an unwritable path is a one-line error, exit 2; tests for both | 0090b10 |
+| V-03 | Resolved: `-f svg,pptx` builds several formats (`-o` must then be a directory) | 0090b10 |
+| V-02 | Resolved on both sides: chart geometry moves a value label inside its bar when above it would touch the reference line (the example's 280 and 260), and the new `text-on-line` QA rule (failing test first, then fix) catches a label crossing a reference line | 226722d |
+
+Also: `tests/test_web_unit.py` now passes (`bun install --frozen-lockfile` in `web/`); the earlier failure was only the missing install.
+Still failing here and unrelated to slides: `spinagram-core` `png::tests::text_is_drawn_with_the_given_font_file` (system fonts already draw the
+glyph) and clippy `used_underscore_items` in `spinagram-core-py` under rustc 1.100.
