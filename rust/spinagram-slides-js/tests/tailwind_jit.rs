@@ -147,3 +147,16 @@ fn the_preset_scales_rem_with_the_rem_token() {
     assert!((w(&[]) - 64.0).abs() < 0.5, "16 px root: w-16 = 4 rem = 64 px");
     assert!((w(&[("rem", "20px")]) - 80.0).abs() < 0.5, "20 px root scales rem utilities by 1.25");
 }
+
+#[test]
+fn export_findings_name_the_tailwind_class() {
+    let ir = preset_deck(
+        "@import \"@spinagram/slides/tailwind.css\";",
+        "w-[200px] h-[50px] blur-sm backdrop-blur-sm rotate-12 bg-linear-to-r from-blue-500 to-purple-500",
+        &[],
+    );
+    let msgs: Vec<&str> = ir.findings.iter().filter(|f| f.rule == "unsupported-css").map(|f| f.message.as_str()).collect();
+    for class in ["blur-sm", "backdrop-blur-sm", "rotate-12", "bg-linear-to-r"] {
+        assert!(msgs.iter().any(|m| m.contains(&format!("class `{class}`"))), "{class}: {msgs:?}");
+    }
+}

@@ -306,6 +306,9 @@ pub struct UnsupportedCss {
     pub element: String,
     /// CSS property.
     pub property: String,
+    /// The class whose rule declared it (`blur-sm`, `bg-linear-to-r`), when a class selector carries it: the lint names the class.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class: Option<String>,
 }
 
 /// What the stylesheet declared that the MVP does not export.

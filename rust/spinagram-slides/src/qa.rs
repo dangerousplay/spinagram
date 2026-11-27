@@ -42,7 +42,8 @@ pub fn check_slide(slide: &SlideIr, fonts: &[FontFace]) -> Vec<Finding> {
         if node.is_some_and(|n| n.export == ExportMode::Image) {
             continue;
         }
-        out.push(finding("unsupported-css", Severity::Error, slide, node, format!("`{}` cannot be exported as a native PowerPoint object on {} (mark the element data-export=\"image\" to export it as a picture)", u.property, u.element)));
+        let by = u.class.as_ref().map_or_else(String::new, |c| format!(": class `{c}` sets it"));
+        out.push(finding("unsupported-css", Severity::Error, slide, node, format!("`{}` cannot be exported as a native PowerPoint object on {}{by} (remove it, or mark the element data-export=\"image\" to export it as a picture)", u.property, u.element)));
     }
     if !slide.css.keyframes.is_empty() || slide.css.transitions > 0 {
         out.push(finding(
@@ -245,7 +246,7 @@ mod tests {
     fn unsupported_css_is_an_error_unless_the_element_is_an_image() {
         let mut s = SlideIr::new("s");
         let mut a = node("s/a", Rect { x: 0.0, y: 0.0, w: 10.0, h: 10.0 });
-        s.css.unsupported.push(UnsupportedCss { element: "s/a".into(), property: "clip-path".into() });
+        s.css.unsupported.push(UnsupportedCss { element: "s/a".into(), property: "clip-path".into(), class: None });
         s.nodes = vec![a.clone()];
         let f = check_slide(&s, &fonts());
         assert_eq!((f[0].rule.as_str(), f[0].severity), ("unsupported-css", Severity::Error));

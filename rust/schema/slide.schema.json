@@ -924,6 +924,13 @@
       "description": "CSS the exporter cannot make native.",
       "type": "object",
       "properties": {
+        "class": {
+          "description": "The class whose rule declared it (`blur-sm`, `bg-linear-to-r`), when a class selector carries it: the lint names the class.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "element": {
           "description": "Element id.",
           "type": "string"

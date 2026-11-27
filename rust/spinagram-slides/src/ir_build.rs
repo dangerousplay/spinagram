@@ -81,7 +81,11 @@ fn element_id(n: &PaintNode) -> Option<&str> {
 
 impl Build<'_> {
     fn unsupported(&mut self, element: &str, property: &str) {
-        let entry = UnsupportedCss { element: element.to_string(), property: property.to_string() };
+        self.unsupported_via(element, property, None);
+    }
+
+    fn unsupported_via(&mut self, element: &str, property: &str, class: Option<String>) {
+        let entry = UnsupportedCss { element: element.to_string(), property: property.to_string(), class };
         if !self.slide.css.unsupported.contains(&entry) {
             self.slide.css.unsupported.push(entry);
         }
@@ -309,8 +313,29 @@ pub fn build_slide_scoped(slide_id: &str, doc: &PaintDoc, data: &BTreeMap<String
             if d.property.starts_with("transition") || d.property.starts_with("animation") || crate::cssmatch::is_noop(&d.property) {
                 continue;
             }
-            for id in crate::cssmatch::declaration_targets(rules, elements, &d.property, &d.value) {
-                b.unsupported(&id, &d.property);
+            for (id, class) in crate::cssmatch::declaration_sources(rules, elements, &d.property, &d.value) {
+                b.unsupported_via(&id, &d.property, class);
+            }
+        }
+    }
+    if let Some((rules, elements)) = scope {
+        // properties the engine drops without reporting: lint them from the style rules, naming the class
+        for (property, id, class) in crate::cssmatch::silent_declarations(rules, elements) {
+            b.unsupported_via(&id, &property, class);
+        }
+        // findings the engine raised without a rule (filter, transform, gradient): attribute them to the classes that declare them
+        let plain: Vec<UnsupportedCss> = b.slide.css.unsupported.iter().filter(|u| u.class.is_none()).cloned().collect();
+        for u in plain {
+            let classes: Vec<String> = crate::cssmatch::declaration_sources(rules, elements, &u.property, "")
+                .into_iter()
+                .filter(|(id, c)| *id == u.element && c.is_some())
+                .filter_map(|(_, c)| c)
+                .collect();
+            if !classes.is_empty() {
+                b.slide.css.unsupported.retain(|x| *x != u);
+                for c in classes {
+                    b.unsupported_via(&u.element, &u.property, Some(c));
+                }
             }
         }
     }

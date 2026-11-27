@@ -31,13 +31,14 @@ pub fn rules(sheets: &[String]) -> Vec<SheetRule> {
     for css in sheets {
         let options = ParserOptions { error_recovery: true, ..ParserOptions::default() };
         if let Ok(sheet) = StyleSheet::parse(css, options) {
-            collect(&sheet.rules.0, &mut out);
+            collect(&sheet.rules.0, &mut out, None);
         }
     }
     out
 }
 
-fn collect(list: &[CssRule<'_>], out: &mut Vec<SheetRule>) {
+/// `parent` is the selector list of the style rule a nested `@media`/`@supports`/nested-declarations block sits in (Tailwind v4 nests).
+fn collect(list: &[CssRule<'_>], out: &mut Vec<SheetRule>, parent: Option<&[String]>) {
     for rule in list {
         match rule {
             CssRule::Style(s) => {
@@ -53,12 +54,25 @@ fn collect(list: &[CssRule<'_>], out: &mut Vec<SheetRule>) {
                         Some((name, squash(&value)))
                     })
                     .collect();
+                let selectors: Vec<String> = selectors;
+                collect(&s.rules.0, out, Some(&selectors));
                 out.push(SheetRule { selectors, decls });
-                collect(&s.rules.0, out);
             }
-            CssRule::Media(m) => collect(&m.rules.0, out),
-            CssRule::Supports(m) => collect(&m.rules.0, out),
-            CssRule::LayerBlock(l) => collect(&l.rules.0, out),
+            CssRule::Media(m) => collect(&m.rules.0, out, parent),
+            CssRule::Supports(m) => collect(&m.rules.0, out, parent),
+            CssRule::LayerBlock(l) => collect(&l.rules.0, out, parent),
+            CssRule::NestedDeclarations(n) => {
+                if let Some(parent) = parent {
+                    let decls = n
+                        .declarations
+                        .declarations
+                        .iter()
+                        .chain(n.declarations.important_declarations.iter())
+                        .filter_map(|p| Some((p.property_id().name().to_string(), squash(&p.value_to_css_string(PrinterOptions::default()).ok()?))))
+                        .collect();
+                    out.push(SheetRule { selectors: parent.to_vec(), decls });
+                }
+            }
             _ => {}
         }
     }
@@ -324,6 +338,92 @@ pub fn matching_elements(selector: &str, elements: &[ElementInfo]) -> Vec<String
     elements.iter().filter(|e| matches_parts(e, elements, &parts)).map(|e| e.id.clone()).collect()
 }
 
+/// Class names written in a selector (`.blur-sm`, `.md\:flex:hover` give `blur-sm`, `md:flex`).
+fn selector_classes(sel: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(off) = sel[i..].find('.') {
+        let start = i + off + 1;
+        let end = start + ident_end(&sel[start..]);
+        if end > start {
+            out.push(unescape(&sel[start..end]));
+        }
+        i = end.max(start);
+    }
+    out
+}
+
+/// Visual properties the layout engine drops without reporting, so the lint reads them from the style rules.
+const SILENT: &[&str] = &["backdrop-filter"];
+
+/// `(property, element id, class)` for every [`SILENT`] declaration (other than `none`) that applies to a rendered element.
+#[must_use]
+pub fn silent_declarations(rules: &[SheetRule], elements: &[ElementInfo]) -> Vec<(String, String, Option<String>)> {
+    let mut out: Vec<(String, String, Option<String>)> = Vec::new();
+    for rule in rules {
+        for (property, _) in rule.decls.iter().filter(|(p, v)| SILENT.contains(&p.as_str()) && v != "none") {
+            for sel in &rule.selectors {
+                let classes = selector_classes(sel);
+                for id in matching_elements(sel, elements) {
+                    let carried: Vec<String> = elements.iter().find(|e| e.id == id).map_or_else(Vec::new, |e| classes.iter().filter(|c| e.classes.contains(c)).cloned().collect());
+                    let found: Vec<Option<String>> = if carried.is_empty() { vec![None] } else { carried.into_iter().map(Some).collect() };
+                    for class in found {
+                        let item = (property.clone(), id.clone(), class);
+                        if !out.contains(&item) {
+                            out.push(item);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Properties a Tailwind (or hand-written) rule may declare for the same drawn effect as `property`.
+fn related(property: &str) -> Vec<&str> {
+    match property {
+        "transform" => vec!["transform", "rotate", "scale", "translate"],
+        "background-image" => vec!["background-image", "background"],
+        "filter" => vec!["filter", "-webkit-filter"],
+        "backdrop-filter" => vec!["backdrop-filter", "-webkit-backdrop-filter"],
+        p => vec![p],
+    }
+}
+
+/// Elements and the classes whose rules declare `property` for them: `(element id, class)` pairs, one per class (the ones to
+/// remove); an empty `value` matches any value. With no rule at all the declaration is looked for in inline styles (class `None`).
+#[must_use]
+pub fn declaration_sources(rules: &[SheetRule], elements: &[ElementInfo], property: &str, value: &str) -> Vec<(String, Option<String>)> {
+    let want = squash(value);
+    let props = related(property);
+    let pick = || -> Vec<(String, Option<String>)> {
+        let mut out: Vec<(String, Option<String>)> = Vec::new();
+        for rule in rules.iter().filter(|r| r.decls.iter().any(|(p, v)| props.contains(&p.as_str()) && (v == &want || want.is_empty()))) {
+            for sel in &rule.selectors {
+                let classes = selector_classes(sel);
+                for id in matching_elements(sel, elements) {
+                    let carried: Vec<String> = elements.iter().find(|e| e.id == id).map_or_else(Vec::new, |e| classes.iter().filter(|c| e.classes.contains(c)).cloned().collect());
+                    if carried.is_empty() && !out.iter().any(|(i, _)| *i == id) {
+                        out.push((id.clone(), None));
+                    }
+                    for c in carried {
+                        if !out.contains(&(id.clone(), Some(c.clone()))) {
+                            out.push((id.clone(), Some(c)));
+                        }
+                    }
+                }
+            }
+        }
+        out
+    };
+    let mut out = pick();
+    if out.is_empty() {
+        out = declaration_targets(rules, elements, property, value).into_iter().map(|id| (id, None)).collect();
+    }
+    out
+}
+
 /// Elements an ignored declaration (`property: value`) styles: through a style rule that holds it, else through an inline style.
 #[must_use]
 pub fn declaration_targets(rules: &[SheetRule], elements: &[ElementInfo], property: &str, value: &str) -> Vec<String> {
@@ -408,3 +508,4 @@ mod tests {
         assert_eq!(declaration_targets(&r, &inline, "filter", "blur(4px)"), vec!["root/h1"]);
     }
 }
+
