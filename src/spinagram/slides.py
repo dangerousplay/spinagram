@@ -20,6 +20,13 @@ SKIP_DIRS = {"node_modules", ".spinagram", ".git", "__pycache__", "dist", "build
 SOURCE_SUFFIXES = {".tsx", ".ts", ".jsx", ".js", ".css"}
 ENTRY = "deck.tsx"
 
+# Token overrides per colour mode on top of the neutral default (design §4.5: the switch changes only the token block).
+MODES: dict[str, dict[str, str]] = {
+    "light": {},
+    "dark": {"surface": "#10151b", "card": "#18202a", "text": "#e8edf2", "text-muted": "#9aa7b4", "border": "#2c3846",
+             "tag-bg": "#223152", "tag-fg": "#a9c2f2", "positive": "#4cc38a"},
+}
+
 
 class SlidesError(ValueError):
     """A deck cannot be read or rendered (the message names the file, row or slide)."""

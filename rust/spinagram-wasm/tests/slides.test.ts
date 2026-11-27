@@ -63,3 +63,11 @@ describe("browser runtime + wasm = native", () => {
     expect(out.find((s) => s.id === "title")?.svg).toBe(fx.svgs.title);
   });
 });
+
+describe("slidesHtml", () => {
+  test("returns the document with stable ids and the example badge", () => {
+    const html = wasm.slidesHtml("demo", text("slides/tree.json"), true);
+    expect(html).toContain('<h1 id="demo/h1[0]"');
+    expect(html).toContain("sp-example");
+  });
+});

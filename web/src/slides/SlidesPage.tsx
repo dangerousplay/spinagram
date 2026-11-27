@@ -9,12 +9,14 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(960);
   // "server": the server renders SVG; "browser": React runs in a Web Worker and the slides wasm renders (preview = export)
-  const [engine, setEngine] = useState<"server" | "browser">("server");
+  const [engine, setEngine] = useState<"server" | "browser" | "dom">("server");
   const [local, setLocal] = useState<Record<string, SlideOut>>({});
+  const [mode, setMode] = useState("light");
+  const [css, setCss] = useState<string[]>([]);
   const worker = useRef<Worker | null>(null);
   const job = useRef(0);
   useEffect(() => {
-    if (engine !== "browser") return;
+    if (engine === "server") return;
     let dead = false;
     const run = async () => {
       const [bundle, runtime, f0, f1] = await Promise.all([
@@ -24,6 +26,7 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
         fetch("/api/deck/fonts/1").then((r) => r.arrayBuffer()),
       ]);
       if (dead || bundle.error) return;
+      setCss(bundle.css);
       worker.current ??= new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       const id = ++job.current;
       const w = worker.current;
@@ -54,9 +57,23 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
       <h1 style={{ fontSize: 18, margin: "0 0 12px" }}>{deck.title || "Slides"}</h1>
       <label style={{ fontSize: 12, display: "block", marginBottom: 8 }}>
         Render in{" "}
-        <select value={engine} onChange={(e) => setEngine(e.target.value as "server" | "browser")}>
+        <select value={engine} onChange={(e) => setEngine(e.target.value as "server" | "browser" | "dom")}>
           <option value="server">server (native)</option>
           <option value="browser">browser (WASM)</option>
+          <option value="dom">browser DOM (fallback, for comparison)</option>
+        </select>
+      </label>
+      <label style={{ fontSize: 12, display: "block", marginBottom: 8 }}>
+        Colours{" "}
+        <select
+          value={mode}
+          onChange={(e) => {
+            setMode(e.target.value);
+            void fetch("/api/deck/mode", { method: "PUT", headers: { "X-Spinagram": "1", "Content-Type": "application/json" }, body: JSON.stringify({ mode: e.target.value }) });
+          }}
+        >
+          <option value="light">light</option>
+          <option value="dark">dark</option>
         </select>
       </label>
       {deck.error && <pre style={{ background: "#fdecea", color: "#8a1c12", padding: 12, whiteSpace: "pre-wrap" }}>{deck.error}</pre>}
@@ -64,15 +81,26 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
         <section key={s.id} id={s.id} style={{ margin: "0 auto 24px", width }}>
           <div style={{ fontSize: 12, color: "#52606d", marginBottom: 4 }}>{s.id}</div>
           <div style={{ position: "relative", width, height: (width * 9) / 16, background: "#fff", boxShadow: "0 1px 4px rgba(0,0,0,.2)" }}>
+            {engine === "dom" && local[s.id]?.html ? (
+              <iframe
+                title={s.id}
+                sandbox=""
+                width={1920}
+                height={1080}
+                style={{ border: 0, transformOrigin: "0 0", transform: `scale(${width / 1920})` }}
+                srcDoc={(local[s.id].html as string).replace("</head>", `<style>${css.join("\n")}</style></head>`)}
+              />
+            ) : (
             <img
-              src={engine === "browser" && local[s.id]?.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(local[s.id].svg as string)}` : svgUrl(s)}
+              src={engine !== "server" && local[s.id]?.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(local[s.id].svg as string)}` : svgUrl(s)}
               alt={s.id}
               width={width}
               height={(width * 9) / 16}
               style={{ display: "block", opacity: s.error || local[s.id]?.error ? 0.35 : 1 }}
             />
-            {(engine === "browser" ? local[s.id]?.error : s.error) && (
-              <pre style={{ position: "absolute", inset: 0, margin: 0, padding: 16, color: "#8a1c12", whiteSpace: "pre-wrap", overflow: "auto", font: "13px ui-monospace, monospace" }}>{engine === "browser" ? local[s.id]?.error : s.error}</pre>
+            )}
+            {(engine !== "server" ? local[s.id]?.error : s.error) && (
+              <pre style={{ position: "absolute", inset: 0, margin: 0, padding: 16, color: "#8a1c12", whiteSpace: "pre-wrap", overflow: "auto", font: "13px ui-monospace, monospace" }}>{engine !== "server" ? local[s.id]?.error : s.error}</pre>
             )}
           </div>
         </section>

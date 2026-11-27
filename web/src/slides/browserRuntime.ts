@@ -11,8 +11,11 @@ export type Bundle = {
 };
 export type Tree = unknown;
 export type Rendered = { id: string; tree: Tree | null; example: boolean; errors: string[]; pendingTimers: number };
-export type SlidesWasm = { slidesRender: (id: string, tree: string, css: string, example: boolean, t: number) => string };
-export type SlideOut = { id: string; svg: string | null; error: string | null; findings: { rule: string; severity: string; message: string }[] };
+export type SlidesWasm = {
+  slidesRender: (id: string, tree: string, css: string, example: boolean, t: number) => string;
+  slidesHtml?: (id: string, tree: string, example: boolean) => string;
+};
+export type SlideOut = { id: string; svg: string | null; html?: string | null; error: string | null; findings: { rule: string; severity: string; message: string }[] };
 
 export const SETTLE_LIMIT_MS = 5000;
 const MAX_STEPS = 200_000;
@@ -96,7 +99,8 @@ export async function renderDeck(runtime: string, bundle: Bundle, wasm: SlidesWa
     }
     try {
       const res = JSON.parse(wasm.slidesRender(r.id, JSON.stringify(r.tree), css, r.example, 0)) as { svg: string; findings: SlideOut["findings"] };
-      out.push({ id: r.id, svg: res.svg, error: null, findings: res.findings });
+      const html = wasm.slidesHtml ? wasm.slidesHtml(r.id, JSON.stringify(r.tree), r.example) : null;
+      out.push({ id: r.id, svg: res.svg, html, error: null, findings: res.findings });
     } catch (e) {
       out.push({ id: r.id, svg: null, error: String((e as Error).message ?? e), findings: [] });
     }

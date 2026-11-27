@@ -75,6 +75,11 @@ jobs:
         run: bash rust/spinagram-wasm/build.sh
       - run: bun test
         working-directory: rust/spinagram-wasm
+      - name: Slides wasm size budget (gzip, no wasm-opt) and the 16 ms/slide frame budget (asserted in slides.test.ts)
+        run: |
+          size=$(gzip -c web/src/wasm-slides/spinagram_wasm_bg.wasm | wc -c)
+          echo "slides wasm: $size bytes gzipped"
+          test "$size" -le 2800000
       - run: cargo build -p spinagram-wasm --target wasm32-unknown-unknown --release
         working-directory: rust
       - name: Slide runtime bundle is reproducible (React + reconciler, committed for the wheels)

@@ -34,3 +34,14 @@ pub fn slides_render(slide_id: &str, tree_json: &str, css_json: &str, example: b
     let svg = render_svg(&slide);
     serde_json::to_string(&serde_json::json!({ "slide": slide, "findings": findings, "svg": svg })).map_err(throw)
 }
+
+/// The HTML document of a tree (what the browser fallback shows in an iframe, next to the style sheets): for comparing the
+/// engine render with real browser layout. Throws on an invalid tree.
+#[wasm_bindgen(js_name = slidesHtml)]
+pub fn slides_html(slide_id: &str, tree_json: &str, example: bool) -> Result<String, JsValue> {
+    let mut tree: El = serde_json::from_str(tree_json).map_err(throw)?;
+    if example {
+        spinagram_slides::render::example_badge(&mut tree);
+    }
+    spinagram_slides::html::to_html(slide_id, &tree).map(|h| h.html).map_err(throw)
+}

@@ -28,7 +28,7 @@ from starlette.staticfiles import StaticFiles
 
 from .. import slides
 from .events import EventBus
-from .server import HOSTS, NO_STORE, PLACEHOLDER, STATIC, _err
+from .server import HOSTS, NO_STORE, PLACEHOLDER, STATIC, _err, _guard
 
 WATCHED = {".tsx", ".ts", ".jsx", ".js", ".css", ".json", ".csv"}
 
@@ -43,12 +43,13 @@ class DeckState:
         self.findings: list[dict] = []
         self.title = ""
         self.deck_error: str | None = None
+        self.mode = "light"
 
     def refresh(self) -> list[dict]:
         """Re-render; returns the ``slide`` events for slides that changed."""
         events: list[dict] = []
         try:
-            ir = slides.build_ir(self.folder)
+            ir = slides.build_ir(self.folder, tokens=slides.MODES[self.mode])
         except slides.SlidesError as exc:
             return self._fail(str(exc))
         self.deck_error = None
@@ -99,7 +100,7 @@ class DeckState:
 
     def summary(self) -> dict:
         return {"title": self.title, "error": self.deck_error,
-                "slides": [self.event(s) | {"type": "slide"} for s in self.order if s in self.slides],
+                "mode": self.mode, "slides": [self.event(s) | {"type": "slide"} for s in self.order if s in self.slides],
                 "findings": self.findings}
 
 
@@ -123,10 +124,24 @@ def create_slides_app(folder: str | Path, watch: bool = True) -> Starlette:
             return _err(404 if s is None else 422, (s or {}).get("error") or "no such slide")
         return Response(s["svg"], media_type="image/svg+xml", headers=NO_STORE)
 
+    async def set_mode(req: Request) -> Response:
+        blocked = _guard(req)
+        if blocked:
+            return blocked
+        mode = (await req.json()).get("mode")
+        if mode not in slides.MODES:
+            return _err(400, f"mode must be one of {', '.join(slides.MODES)}")
+        if mode != state.mode:
+            state.mode = mode
+            for cur in state.slides.values():
+                cur["digest"] = ""  # every slide changes: new versions, new events
+            await refresh()
+        return JSONResponse({"mode": state.mode}, headers=NO_STORE)
+
     async def bundle(_: Request) -> Response:
         """What the browser needs to run the deck itself (Slides page, browser engine mode)."""
         try:
-            return JSONResponse(await run_in_threadpool(slides.browser_bundle, root), headers=NO_STORE)
+            return JSONResponse(await run_in_threadpool(slides.browser_bundle, root, slides.MODES[state.mode]), headers=NO_STORE)
         except slides.SlidesError as exc:
             return _err(422, str(exc))
 
@@ -148,7 +163,7 @@ def create_slides_app(folder: str | Path, watch: bool = True) -> Starlette:
         return HTMLResponse(PLACEHOLDER)
 
     routes = [Route("/api/deck", deck), Route("/api/slides/{sid}.svg", slide_svg), Route("/api/events", events),
-              Route("/api/deck/bundle", bundle), Route("/api/deck/runtime.js", runtime), Route("/api/deck/fonts/{n:int}", font)]
+              Route("/api/deck/bundle", bundle), Route("/api/deck/mode", set_mode, methods=["PUT"]), Route("/api/deck/runtime.js", runtime), Route("/api/deck/fonts/{n:int}", font)]
     routes.append(Mount("/", StaticFiles(directory=STATIC, html=True)) if (STATIC / "index.html").is_file() else Route("/", placeholder))
 
     async def watcher(stop: asyncio.Event) -> None:
@@ -173,7 +188,9 @@ def create_slides_app(folder: str | Path, watch: bool = True) -> Starlette:
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await task
 
-    return Starlette(routes=routes, lifespan=lifespan, middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)])
+    app = Starlette(routes=routes, lifespan=lifespan, middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)])
+    app.state.deck = state
+    return app
 
 
 def run(folder: str, *, port: int = 8765, open_browser: bool = True) -> int:

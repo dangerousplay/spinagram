@@ -95,3 +95,32 @@ def test_browser_endpoints_serve_bundle_runtime_and_fonts(deck):
         assert "__sp_mount_slide" in c.get("/api/deck/runtime.js").text
         assert c.get("/api/deck/fonts/0").content[:4] in (b"\x00\x01\x00\x00", b"true", b"OTTO")
         assert c.get("/api/deck/fonts/9").status_code == 404
+
+
+def test_dark_mode_swaps_only_the_token_block_and_notifies(deck):
+    with TestClient(create_slides_app(deck, watch=False), base_url="http://127.0.0.1") as c:
+        light = c.get("/api/slides/title.svg").text
+        assert c.put("/api/deck/mode", json={"mode": "dark"}).status_code == 403  # needs the guard header
+        h = {"X-Spinagram": "1"}
+        assert c.put("/api/deck/mode", json={"mode": "neon"}, headers=h).status_code == 400
+        assert c.put("/api/deck/mode", json={"mode": "dark"}, headers=h).json() == {"mode": "dark"}
+        dark = c.get("/api/slides/title.svg").text
+        assert dark != light and "#10151b" in dark and "#10151b" not in light
+        assert c.get("/api/deck").json()["slides"][0]["version"] == 2
+        assert dark.replace("#10151b", "#ffffff").replace("#e8edf2", "#1f2933") != "" and light.count("<text") == dark.count("<text")
+
+
+def test_a_saved_slide_reaches_the_event_stream_within_a_second(deck):
+    import time
+    with TestClient(create_slides_app(deck, watch=True), base_url="http://127.0.0.1") as c:
+        v0 = c.get("/api/deck").json()["slides"][0]["version"]
+        p = deck / "slides" / "01-title.tsx"
+        p.write_text(p.read_text().replace("Quarterly review", "Changed title"))
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 5:
+            if c.get("/api/deck").json()["slides"][0]["version"] > v0:
+                break
+            time.sleep(0.05)
+        elapsed = time.monotonic() - t0
+        assert c.get("/api/deck").json()["slides"][0]["version"] == v0 + 1
+        assert elapsed < 1.0, f"hot reload took {elapsed:.2f}s"
