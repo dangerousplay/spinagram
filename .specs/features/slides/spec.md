@@ -1,6 +1,6 @@
 # Feature: Slides — HTML/CSS authoring, browser preview, editable PPTX with native charts
 
-**Status:** Approved 2026-11-26 · next: Design · **Size:** Complex · **Owner:** spinagram
+**Status:** Approved 2026-11-26 · Design and Tasks written; M0 spike done (engine: Takumi); M1 in progress · **Size:** Complex · **Owner:** spinagram
 **Related:** `deck.py` (HTML deck from diagrams), `backends/pptx.py` (diagram PPTX), `facts.py` (traceable numbers),
 `features/live-ui/` (`serve`), `features/wasm-editor/` (Rust engine in the browser), `features/annotations/`.
 **Reverses a v1 non-goal:** PROJECT.md lists "Data charts" as a non-goal. This feature adds charts *for slides*;
@@ -51,14 +51,14 @@ draw (gradients, clip-path, outlined/gradient text, `::before` bullets) had to b
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 |---|---|---|---|
 | Authoring surface | React + TSX: `deck.tsx` + one TSX file per slide, spinagram component library, plain HTML/CSS inside | Same stack as the `serve` UI; agents write React well | y (context.md) |
-| Where DOM → IR extraction runs | Headless Chromium (Playwright, existing `png` extra) from the CLI and `serve` | Same layout engine as the preview | n (design) |
-| PPTX writer | Extend Python `backends/pptx.py` (python-pptx: shapes, tables, native charts) | One PPTX code path with diagrams (svgBlip, connectors) | n (design) |
+| Layout and IR | Native Rust: Takumi paint document enriched into the slide IR; headless Chromium only as `--engine chromium` fallback and parity reference | Spike M0: Takumi matches Chromium box for box; preview = export | y (spike, design) |
+| PPTX writer | Python `backends/slides_pptx.py` over `backends/pptx.py` helpers (python-pptx: shapes, tables, native charts), `SlideXml` layer for future `p:timing` | One PPTX code path with diagrams (svgBlip, connectors) | y (design) |
 | Unsupported CSS | Reported by `check`; export fails unless the element is marked as an image | Silent rasterisation hides lost editability | y (context.md) |
 | Chart types in MVP | column/bar, stacked, line, area, doughnut, ring, waterfall, bullet, heatmap | User choice: all four groups | y (context.md) |
-| Chart geometry owner | spinagram engine computes scales/ticks/annotation positions once; HTML preview and PPTX overlay use the same numbers | Annotations stay aligned in both outputs | n (design) |
+| Chart geometry owner | Rust `spinagram-slides::chart` computes scales/ticks/annotation positions once; SVG preview and PPTX overlay use the same numbers | Annotations stay aligned in both outputs | y (design) |
 | Theme | Slide tokens (light/dark) live in the theme directory next to diagram tokens; repo ships a neutral default | Open-source boundary (PROJECT.md) | y |
 | CLI | Extend `deck`: `deck serve\|build\|check\|new <folder>`; `deck deck.yaml` stays compatible | `deck` already means "presentation" | y (context.md) |
-| Toolchain | Rust crates: oxc (TSX parse/transform), rolldown or oxc+import map (bundling), lightningcss (CSS); React runs only in a browser / headless Chromium | User directive: web tooling migrated to Rust, crates first | y (context.md, revised 2026-11-26) |
+| Toolchain | Rust crates: oxc (TSX), own registry linker (rolldown evaluated), lightningcss (CSS), Boa runs React natively with a virtual clock; the browser engine runs it on WASM | User directive: web tooling and rendering native, crates first | y (context.md, spike) |
 | Data access | Typed accessors (`fact(id)`, `csv(id)`) from sources declared in `deck.tsx` | Missing id = type error + build error; provenance per use | y (context.md) |
 
 ---
@@ -78,8 +78,9 @@ spinagram's slide library and a theme, and see them live in the browser, so that
    (`var(--…)`), and a light/dark switch SHALL swap the token set without changing the HTML.
 4. WHEN no theme is given THEN slides SHALL render with the neutral default theme shipped in the repo.
 5. WHEN a slide fails to compile (TS/JSX error) THEN the preview SHALL show the error on that slide and keep the others.
-6. WHEN a deck command runs THEN it SHALL compile TSX/CSS with the Rust toolchain in-process (no Node/bun needed);
-   only `deck build` needs Chromium (existing `png` extra) and SHALL fail with its install hint when missing.
+6. WHEN a deck command runs THEN it SHALL compile TSX/CSS and run React with the Rust toolchain in-process (no Node/bun,
+   no browser needed); Chromium (existing `png` extra) is required only for `--engine chromium` and SHALL fail with its
+   install hint when missing.
 
 **Independent Test**: Create a two-slide folder, run `deck serve`, edit a title, see it change in the browser.
 
@@ -233,7 +234,7 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 - WHEN a slide overflows 1920×1080 THEN `deck check` SHALL report `outside` and export SHALL clip nothing silently.
 - WHEN a chart has more categories than fit the axis THEN labels SHALL thin out (same rule in SVG and PPTX), never overlap.
 - WHEN a CSV value is non-numeric in a numeric series THEN build SHALL fail naming file, row and column.
-- WHEN Chromium is not installed THEN `deck build` SHALL fail with the install command for the `png` extra.
+- WHEN `--engine chromium` is requested and Chromium is not installed THEN `deck build` SHALL fail with the install command for the `png` extra.
 - WHEN two elements overlap by design (decorative) THEN `data-qa="decor"` SHALL exclude them from collision checks.
 
 ---
@@ -242,40 +243,40 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 
 | Requirement ID | Story | Phase | Status |
 |---|---|---|---|
-| SLD-01 | P1 author: slide discovery + 1920×1080 preview | Specify | Pending |
-| SLD-02 | P1 author: live reload ≤ 1 s | Specify | Pending |
-| SLD-03 | P1 author: theme tokens + light/dark | Specify | Pending |
-| SLD-04 | P1 author: neutral default theme | Specify | Pending |
-| SLD-05 | P1 export: shapes/text runs/tables native | Specify | Pending |
-| SLD-06 | P1 export: browser line breaks preserved | Specify | Pending |
-| SLD-07 | P1 export: images/icons as SVG+PNG pictures | Specify | Pending |
-| SLD-08 | P1 export: native bullets | Specify | Pending |
-| SLD-09 | P1 export: notes + provenance | Specify | Pending |
-| SLD-10 | P1 charts: SVG preview + native PPTX chart (10 types incl. waterfall/bullet/heatmap) | Specify | Pending |
-| SLD-11 | P1 charts: annotations aligned in both outputs | Specify | Pending |
-| SLD-12 | P1 charts: legend / end labels rules | Specify | Pending |
-| SLD-13 | P1 charts: fixed categorical order | Specify | Pending |
-| SLD-14 | P1 charts: preview tooltips | Specify | Pending |
-| SLD-15 | P1 data: facts/csv/json sources + `{{id}}` | Specify | Pending |
-| SLD-16 | P1 data: missing id fails build | Specify | Pending |
-| SLD-17 | P1 data: example badge | Specify | Pending |
-| SLD-18 | P1 QA: collisions/text-on-line/outside/clipped | Specify | Pending |
-| SLD-19 | P1 QA: unsupported-css | Specify | Pending |
-| SLD-20 | P1 QA: palette checks | Specify | Pending |
-| SLD-21 | P1 QA: exit codes | Specify | Pending |
-| SLD-22 | P2 diagrams in slides | - | Pending |
-| SLD-23 | P2 diagrams dark variant | - | Pending |
-| SLD-24 | P2 components from tokens, native export | - | Pending |
-| SLD-25 | P2 `deck new --archetype` | - | Pending |
-| SLD-26 | P2 MCP tools | - | Pending |
-| SLD-27 | P3 more chart forms + data adapters | - | Pending |
-| SLD-28 | P1 author: in-process Rust TSX/CSS toolchain, no Node/bun | Design | Pending |
-| SLD-29 | P1 author: per-slide compile error, others keep rendering | Specify | Pending |
-| SLD-30 | P2 reuse: icons through the shared resolver | - | Pending |
-| SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | Pending |
-| SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned |
+| SLD-01 | P1 author: slide discovery + 1920×1080 preview | Specify | In Tasks (T5,T16,T17) |
+| SLD-02 | P1 author: live reload ≤ 1 s | Specify | In Tasks (T17,W4) |
+| SLD-03 | P1 author: theme tokens + light/dark | Specify | In Tasks (T3,P5) |
+| SLD-04 | P1 author: neutral default theme | Specify | In Tasks (T3,T8) |
+| SLD-05 | P1 export: shapes/text runs/tables native | Specify | In Tasks (T1,T4,T11,T12) |
+| SLD-06 | P1 export: browser line breaks preserved | Specify | In Tasks (T2,T4,T11) |
+| SLD-07 | P1 export: images/icons as SVG+PNG pictures | Specify | In Tasks (T11,P4) |
+| SLD-08 | P1 export: native bullets | Specify | In Tasks (T12,Q3) |
+| SLD-09 | P1 export: notes + provenance | Specify | In Tasks (T11,D1) |
+| SLD-10 | P1 charts: SVG preview + native PPTX chart (10 types incl. waterfall/bullet/heatmap) | Specify | In Tasks (T13,T14,C1-C4) |
+| SLD-11 | P1 charts: annotations aligned in both outputs | Specify | In Tasks (T13,T14,C5) |
+| SLD-12 | P1 charts: legend / end labels rules | Specify | In Tasks (C5) |
+| SLD-13 | P1 charts: fixed categorical order | Specify | In Tasks (T13,C6) |
+| SLD-14 | P1 charts: preview tooltips | Specify | In Tasks (C8) |
+| SLD-15 | P1 data: facts/csv/json sources + `{{id}}` | Specify | In Tasks (T9) |
+| SLD-16 | P1 data: missing id fails build | Specify | In Tasks (T9) |
+| SLD-17 | P1 data: example badge | Specify | In Tasks (T9) |
+| SLD-18 | P1 QA: collisions/text-on-line/outside/clipped | Specify | In Tasks (T15,Q1) |
+| SLD-19 | P1 QA: unsupported-css | Specify | In Tasks (T4,T15) |
+| SLD-20 | P1 QA: palette checks | Specify | In Tasks (Q2) |
+| SLD-21 | P1 QA: exit codes | Specify | In Tasks (T15,T16) |
+| SLD-22 | P2 diagrams in slides | - | In Tasks (P1) |
+| SLD-23 | P2 diagrams dark variant | - | In Tasks (P1) |
+| SLD-24 | P2 components from tokens, native export | - | In Tasks (T8,P2) |
+| SLD-25 | P2 `deck new --archetype` | - | In Tasks (T16,P3) |
+| SLD-26 | P2 MCP tools | - | In Tasks (P6) |
+| SLD-27 | P3 more chart forms + data adapters | - | Deferred (hook only) |
+| SLD-28 | P1 author: in-process Rust TSX/CSS toolchain, no Node/bun | Design | In Tasks (T1,T6,T7,T10) |
+| SLD-29 | P1 author: per-slide compile error, others keep rendering | Specify | In Tasks (T6,T17) |
+| SLD-30 | P2 reuse: icons through the shared resolver | - | In Tasks (P4) |
+| SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | In Tasks (P5) |
+| SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned seam (design §9) |
 
-**Coverage:** 32 total, 0 mapped to tasks (Design not started).
+**Coverage:** 32 total, 32 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
 
 ---
 
