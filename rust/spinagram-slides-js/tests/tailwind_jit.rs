@@ -160,3 +160,11 @@ fn export_findings_name_the_tailwind_class() {
         assert!(msgs.iter().any(|m| m.contains(&format!("class `{class}`"))), "{class}: {msgs:?}");
     }
 }
+
+#[test]
+fn an_unresolved_css_import_is_reported_once() {
+    let ir = preset_deck("@import \"./theme.css\";\n.c { color: red; }", "c w-[100px]", &[]);
+    let found: Vec<_> = ir.findings.iter().filter(|f| f.rule == "unresolved-import").collect();
+    assert_eq!(found.len(), 1, "{:?}", ir.findings);
+    assert!(found[0].message.contains("./theme.css"), "{}", found[0].message);
+}

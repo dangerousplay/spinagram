@@ -159,7 +159,12 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
         let id = decl.id.as_str();
         let (mut slide, chart_findings) = render_slide(&engine, id, &tree, &css, example, input.t_ms)
             .map_err(|e| DeckError::Config(serde::de::Error::custom(e.to_string())))?;
-        findings.extend(chart_findings);
+        // an unresolved `@import` is a property of the sheets, not of one slide: report it once
+        for f in chart_findings {
+            if f.rule != "unresolved-import" || !findings.iter().any(|g| g.rule == f.rule && g.message == f.message) {
+                findings.push(f);
+            }
+        }
         slide.notes.clone_from(&decl.notes);
         slide.provenance = provenance;
         slides.push(slide);

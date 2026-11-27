@@ -4,7 +4,7 @@
 use crate::chart;
 use crate::css::CssModel;
 use crate::html::{Child, El, HtmlError, to_html};
-use crate::ir::{Finding, SlideIr};
+use crate::ir::{Finding, Severity, SlideIr};
 use crate::ir_build::build_slide_scoped;
 use crate::layout::{LayoutEngine, LayoutError, LayoutInput};
 
@@ -50,8 +50,19 @@ pub fn render_slide(
     let html = to_html(slide_id, &tree)?;
     let doc = engine.paint(&LayoutInput { html: &html.html, css, viewport: (1920, 1080) }, t_ms)?;
     let rules = crate::cssmatch::rules(css);
-    let mut slide = build_slide_scoped(slide_id, &doc, &html.data, &CssModel::parse(css), t_ms, Some((&rules, &html.elements)));
+    let model = CssModel::parse(css);
+    let mut slide = build_slide_scoped(slide_id, &doc, &html.data, &model, t_ms, Some((&rules, &html.elements)));
     let mut findings = chart::enrich(&mut slide);
+    for url in &model.imports {
+        findings.push(Finding {
+            rule: "unresolved-import".into(),
+            severity: Severity::Error,
+            slide: slide_id.into(),
+            element: None,
+            rect: None,
+            message: format!("CSS `@import \"{url}\"` is not resolved: import the file from a slide with `import \"./x.css\"` (the deck's files are linked, nothing is fetched), or use `@import \"tailwindcss\"` / `@import \"@spinagram/slides/tailwind.css\"`"),
+        });
+    }
     findings.extend(chart::check(&slide));
     Ok((slide, findings))
 }

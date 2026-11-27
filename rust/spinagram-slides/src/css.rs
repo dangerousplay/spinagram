@@ -21,6 +21,8 @@ pub struct CssModel {
     pub transitions: usize,
     /// Number of `animation*` declarations.
     pub animations: usize,
+    /// `@import` URLs still in the sheets: nothing resolved them, so the browser and the engine would load nothing.
+    pub imports: Vec<String>,
     /// Parse errors, one message each (the rest of the sheet is still read).
     pub errors: Vec<String>,
 }
@@ -61,6 +63,7 @@ impl CssModel {
                     }
                     self.visit(&s.rules.0);
                 }
+                CssRule::Import(i) => self.imports.push(i.url.to_string()),
                 CssRule::Media(m) => self.visit(&m.rules.0),
                 CssRule::Supports(m) => self.visit(&m.rules.0),
                 _ => {}
