@@ -157,6 +157,29 @@ def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
     ir["_scenes"] = scenes
 
 
+def _attach_icons(ir: dict[str, Any], mode: str) -> None:
+    """Resolve every ``<Icon name="pack:name">`` through the shared icon resolver (aliases, tones, the pack cache)."""
+    from . import icons
+
+    found: dict[str, Path] = {}
+    for slide in ir["slides"]:
+        for node in slide["nodes"]:
+            if node["kind"]["type"] != "icon":
+                continue
+            d = node.get("data") or {}
+            ref, tone = d.get("data-icon", ""), d.get("data-tone", "auto")
+            tone = mode if tone == "auto" else tone
+            path = icons.resolve(ref, "dark" if tone == "dark" else "light") if ":" in ref else None
+            if path is None or not Path(path).is_file():
+                ir["findings"].append({"rule": "icon-error", "severity": "error", "slide": slide["id"], "element": node["id"], "rect": None,
+                                       "message": f"<Icon name=\"{ref}\">: not found (use pack:name from `spinagram icons list`; fetch the pack first)"})
+                continue
+            found[node["id"]] = Path(path)
+            if Path(path).suffix.lower() == ".svg":
+                node["data"]["svg"] = Path(path).read_text(encoding="utf-8")
+    ir["_icons"] = found
+
+
 def build_ir(folder: str | Path, *, t_ms: int = 0, tokens: dict[str, str] | None = None,
              fonts: list[bytes] | None = None, mode: str = "light") -> dict[str, Any]:
     """Render every slide and return the deck IR (``DeckIr``) as a dict; ``findings`` lists what went wrong per slide."""
@@ -172,6 +195,7 @@ def build_ir(folder: str | Path, *, t_ms: int = 0, tokens: dict[str, str] | None
     ir = json.loads(raw)
     ir["title"] = config["title"]
     _attach_diagrams(ir, Path(folder), mode)
+    _attach_icons(ir, mode)
     return ir
 
 

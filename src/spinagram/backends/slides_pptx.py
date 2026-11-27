@@ -691,6 +691,15 @@ def _diagram(slide, node: dict, scene, svg_parts: dict) -> None:
     grp.width, grp.height = emu(w), emu(h)
 
 
+def _icon(slide, node: dict, path: Path, svg_parts: dict) -> None:
+    """A picture: SVG with a PNG fallback (the shared diagram code path), or a raster file as is."""
+    from .pptx import _Slide
+    helper = object.__new__(_Slide)
+    helper.slide, helper.svg, helper.svg_parts = slide, "vector", svg_parts
+    r = node["rect"]
+    helper.picture(slide.shapes, path, r["x"], r["y"], r["w"], r["h"], node["id"])
+
+
 def _opacity(by_id: dict[str, dict], node: dict) -> float:
     o, cur = node["opacity"], node
     while cur["parent"] is not None and cur["parent"] in by_id:
@@ -751,6 +760,9 @@ def export_pptx(ir: dict[str, Any], path: str | Path) -> Path:
                 continue
             op = _opacity(by_id, n)
             if op <= 0:
+                continue
+            if n["kind"]["type"] == "icon" and n["id"] in ir.get("_icons", {}):
+                _icon(slide, n, ir["_icons"][n["id"]], svg_parts)
                 continue
             if n["kind"]["type"] == "diagram" and n["id"] in ir.get("_scenes", {}):
                 _diagram(slide, n, ir["_scenes"][n["id"]], svg_parts)

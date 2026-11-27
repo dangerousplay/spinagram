@@ -163,7 +163,7 @@ pub fn render_svg(slide: &SlideIr) -> String {
 }
 
 fn diagram_svg(node: &IrNode) -> Option<String> {
-    if node.kind != crate::ir::NodeKind::Diagram {
+    if !matches!(node.kind, crate::ir::NodeKind::Diagram | crate::ir::NodeKind::Icon) {
         return None;
     }
     node.data.as_ref()?.get("svg")?.as_str().map(str::to_string)
@@ -179,9 +179,15 @@ fn nest_svg(doc: &str, r: Rect) -> String {
         let i = tag.find(&key)? + key.len();
         tag[i..].split('"').next()?.trim_end_matches("px").parse().ok()
     };
+    let view: Option<Vec<f32>> = tag.find(" viewBox=\"").and_then(|i| {
+        let v = &tag[i + 10..];
+        let nums: Vec<f32> = v.split('"').next()?.split([' ', ',']).filter_map(|t| t.parse().ok()).collect();
+        (nums.len() == 4).then_some(nums)
+    });
     let (w, h) = (attr("width").unwrap_or(r.w), attr("height").unwrap_or(r.h));
+    let vb = view.map_or_else(|| format!("0 0 {} {}", n(w), n(h)), |v| format!("{} {} {} {}", n(v[0]), n(v[1]), n(v[2]), n(v[3])));
     let body = doc[end + 1..].trim_end().trim_end_matches("</svg>");
-    format!("<svg x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" preserveAspectRatio=\"xMidYMid meet\" overflow=\"hidden\">{body}</svg>", n(r.x), n(r.y), n(r.w), n(r.h), n(w), n(h))
+    format!("<svg x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" viewBox=\"{vb}\" preserveAspectRatio=\"xMidYMid meet\" overflow=\"hidden\">{body}</svg>", n(r.x), n(r.y), n(r.w), n(r.h))
 }
 
 fn chart_layout(node: &IrNode) -> Option<crate::chart::ChartLayout> {

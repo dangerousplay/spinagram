@@ -172,3 +172,8 @@ export const Rail = ({ title, children, tone = "accent" }: { title: string; chil
     <div className="sp-rail-body"><div className="sp-rail-title">{title}</div><div className="sp-rail-text">{children}</div></div>
   </div>
 );
+
+/** An icon from the shared icon packs (`pack:name`, same resolver as diagrams); a picture (SVG + PNG fallback) in PowerPoint. */
+export const Icon = ({ name, size = 64, tone = "auto", id }: { name: string; size?: number; tone?: "light" | "dark" | "auto"; id?: string }) => (
+  <div id={id} data-sp-kind="icon" data-icon={name} data-tone={tone} style={{ width: size, height: size }} />
+);
