@@ -48,7 +48,6 @@ pub enum PngError {
     Encode(String),
 }
 
-#[expect(clippy::cast_precision_loss, reason = "pixel, glyph and count arithmetic on small non-negative values that f64, i64 and usize hold exactly")]
 /// Render `svg` (a `width` x `height` document) at `scale` to PNG bytes of `round(width*scale)` x `round(height*scale)`.
 /// `font_files` are loaded before the system fonts, so a theme's own font wins over a system font of the same name.
 ///
@@ -60,6 +59,11 @@ pub fn render_png(svg: &str, width: f64, height: f64, scale: f64, font_files: &[
     for file in font_files {
         db.load_font_file(file).map_err(|e| PngError::Font { file: file.clone(), reason: e.to_string() })?;
     }
+    render_with(svg, width, height, scale, db)
+}
+
+#[expect(clippy::cast_precision_loss, reason = "pixel, glyph and count arithmetic on small non-negative values that f64, i64 and usize hold exactly")]
+fn render_with(svg: &str, width: f64, height: f64, scale: f64, db: usvg::fontdb::Database) -> Result<Vec<u8>, PngError> {
     let opt = usvg::Options { fontdb: Arc::new(db), ..usvg::Options::default() };
     let tree = usvg::Tree::from_str(svg, &opt).map_err(|e| PngError::Svg(e.to_string()))?;
     let (w, h) = (pixels(width, scale), pixels(height, scale));
@@ -101,10 +105,12 @@ mod tests {
 
     #[test]
     fn text_is_drawn_with_the_given_font_file() {
-        let file = format!("{FONTS}/NotoSansMath-Regular.ttf");
-        let with = render_png(&text_svg(), 120.0, 60.0, 1.0, &[file]).unwrap();
-        let without = render_png(&text_svg(), 120.0, 60.0, 1.0, &[]).unwrap();
-        let blank = render_png(&text_svg().replace('\u{2211}', " "), 120.0, 60.0, 1.0, &[]).unwrap();
+        // independent of the machine's fonts: the databases hold only what the test puts in them
+        let mut db = usvg::fontdb::Database::new();
+        db.load_font_file(format!("{FONTS}/NotoSansMath-Regular.ttf")).unwrap();
+        let with = render_with(&text_svg(), 120.0, 60.0, 1.0, db).unwrap();
+        let without = render_with(&text_svg(), 120.0, 60.0, 1.0, usvg::fontdb::Database::new()).unwrap();
+        let blank = render_with(&text_svg().replace('\u{2211}', " "), 120.0, 60.0, 1.0, usvg::fontdb::Database::new()).unwrap();
         assert_ne!(with, without, "the font file must change the glyphs");
         assert_ne!(with, blank, "the text must draw something");
     }

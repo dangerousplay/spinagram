@@ -202,6 +202,8 @@ fn reroute(py: Python<'_>, scene_json: &str, moves_json: &str) -> PyResult<Strin
     py.detach(|| core_reroute::reroute(scene_json, moves_json)).map_err(value_error)
 }
 
+// pyo3 refers to the underscore-named init function it generates; the module must be called `_core` (spinagram._core)
+#[allow(clippy::used_underscore_items)]
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Linker workaround, see rust/README.md: the macOS 27 linker writes a misaligned string table (and dyld
