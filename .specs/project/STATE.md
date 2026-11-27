@@ -127,6 +127,13 @@
   / headless Chromium; bun is no longer a user requirement. Reuse goals: slides share icon packs, themes and diagrams
   through the Rust core; future milestone: diagrams defined by CSS/TSX/React lowering to the same model.
 
+- 2026-11-26 · Slides native renderer (user, `research/slides-native-renderer.md`): browser only as fallback or on
+  WASM; native path in Rust. JS engine **Boa** (pure Rust) for the native path; layout engine chosen after a ~2 wk
+  **spike** (Takumi vs Blitz vs own Taffy + Parley); preview = **engine render via WASM** (preview = export); **full
+  React** (host event loop with a virtual clock). Future **animations** reuse CSS (`@keyframes`, transitions) and JS
+  (React state, rAF): MVP keeps stable element ids, `transform`/`opacity` in the IR, a time argument (t = 0), parsed
+  keyframes, and a PPTX writer that can append `p:timing`.
+
 ## Deferred ideas
 - UI: QA panel, export buttons, re-theme current spec, extends diff, icon copy-ref /
   tone / vector badges, theme alias map, LAN sharing (from live-ui discussion).

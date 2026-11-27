@@ -48,10 +48,16 @@ diagrams and the shared chart/annotation geometry. Neutral default theme only; o
   module bundling/resolution with **rolldown** (Rust, built on oxc) or, if its library API is not usable,
   oxc-transformed ES modules served with an import map; CSS parse/minify/nesting with **lightningcss** (shares
   `cssparser` with the existing CSS core). Crates-first rule of `rust/DEPENDENCIES.md` applies.
-- React executes only in a browser: the preview, and headless Chromium (existing `png` extra) for DOM → IR export.
-  No JS engine is embedded in Rust.
+- (Superseded 2026-11-26) ~~React executes only in a browser~~ — see "Native renderer" below.
 - Supersedes the earlier "bun auto-installed into the cache" decision. bun stays a contributor tool for the repo's
   own web UI build (CI), not a user requirement.
+
+### Native renderer (user, 2026-11-26 — supersedes "React executes only in a browser")
+- Default path is **native Rust**: oxc compiles TSX; **Boa** runs full React (host event loop + virtual clock);
+  a Rust layout engine (chosen by spike: Takumi / Blitz / own Taffy + Parley) produces boxes → IR → SVG/PNG/PPTX.
+- Browser only as a **fallback** (Chromium DOM path) or on **WASM**, where the browser's JS engine runs the components
+  and the same Rust layout engine (WASM) renders the preview — preview = export.
+- Future **animations** reuse CSS and JS; MVP keeps the seams (see `research/slides-native-renderer.md`).
 
 ### Reuse goals (user directive)
 - Slides reuse spinagram's **icon packs, themes and diagrams** through the Rust core with no copy: icon references
