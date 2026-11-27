@@ -669,6 +669,28 @@ def _heatmap(slide, node: dict, lay: dict) -> None:
                      align=PP_ALIGN.RIGHT, family=fam)
 
 
+def _diagram(slide, node: dict, scene, svg_parts: dict) -> None:
+    """The diagram's own native shapes and bound connectors, grouped and scaled to fit the node box (aspect kept, centred)."""
+    from .pptx import _e, _Slide
+    before = len(slide.shapes)
+    _Slide(None, scene, "vector", svg_parts, slide=slide).build()
+    new = list(slide.shapes)[before:]
+    if not new:
+        return
+    grp = slide.shapes.add_group_shape(new)
+    grp.name = node["id"]
+    r = node["rect"]
+    k = min(r["w"] / scene.width, r["h"] / scene.height)
+    w, h = scene.width * k, scene.height * k
+    xfrm = grp._element.grpSpPr.find(qn("a:xfrm"))  # noqa: SLF001
+    for tag, (a, b) in (("a:chOff", (0, 0)), ("a:chExt", (_e(scene.width), _e(scene.height)))):
+        el = xfrm.find(qn(tag))
+        el.set("x" if tag == "a:chOff" else "cx", str(a))
+        el.set("y" if tag == "a:chOff" else "cy", str(b))
+    grp.left, grp.top = emu(r["x"] + (r["w"] - w) / 2), emu(r["y"] + (r["h"] - h) / 2)
+    grp.width, grp.height = emu(w), emu(h)
+
+
 def _opacity(by_id: dict[str, dict], node: dict) -> float:
     o, cur = node["opacity"], node
     while cur["parent"] is not None and cur["parent"] in by_id:
@@ -707,6 +729,7 @@ def export_pptx(ir: dict[str, Any], path: str | Path) -> Path:
     prs = Presentation()
     prs.slide_width, prs.slide_height = emu(1920), emu(1080)
     blank = prs.slide_layouts[6]
+    svg_parts: dict = {}
     for s in ir["slides"]:
         _check_unsupported(s)
         slide = prs.slides.add_slide(blank)
@@ -728,6 +751,9 @@ def export_pptx(ir: dict[str, Any], path: str | Path) -> Path:
                 continue
             op = _opacity(by_id, n)
             if op <= 0:
+                continue
+            if n["kind"]["type"] == "diagram" and n["id"] in ir.get("_scenes", {}):
+                _diagram(slide, n, ir["_scenes"][n["id"]], svg_parts)
                 continue
             if n["kind"]["type"] == "chart" and n.get("data") and "layout" in n["data"]:
                 _chart(slide, n)

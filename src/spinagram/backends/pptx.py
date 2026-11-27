@@ -112,12 +112,15 @@ def _segments(text: str, b: TextBlock) -> list[tuple[str, object]]:
 
 
 class _Slide:
-    def __init__(self, prs, scene: Scene, svg: str = "vector", svg_parts: dict | None = None):
+    def __init__(self, prs, scene: Scene, svg: str = "vector", svg_parts: dict | None = None, slide=None):
         self.scene = scene
         self.svg = svg
         self.svg_parts = {} if svg_parts is None else svg_parts  # sha256 → SVG Part (one per deck)
-        self.slide = prs.slides.add_slide(prs.slide_layouts[6])
+        self.embedded = slide is not None  # drawn into a slide of another deck (slides feature): no background, no notes
+        self.slide = slide if slide is not None else prs.slides.add_slide(prs.slide_layouts[6])
         self.shapes: dict[str, object] = {}
+        if self.embedded:
+            return
         bg = self.slide.background.fill
         bg.solid()
         bg.fore_color.rgb = _rgb(scene.background)

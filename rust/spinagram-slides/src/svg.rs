@@ -130,6 +130,9 @@ pub fn render_svg(slide: &SlideIr) -> String {
         if let (Some(ring), Some(edge)) = (border_ring(&node.border, r, &node.radii), node.border.top) {
             let _ = write!(g, "<path d=\"{ring}\" fill=\"{}\"{} fill-rule=\"evenodd\"/>", rgb(edge.color), alpha_attr("fill", edge.color));
         }
+        if let Some(svg) = diagram_svg(node) {
+            g.push_str(&nest_svg(&svg, r));
+        }
         if let Some(layout) = chart_layout(node) {
             draw_chart(&mut g, &layout);
         }
@@ -157,6 +160,28 @@ pub fn render_svg(slide: &SlideIr) -> String {
     }
     let defs = if defs.is_empty() { String::new() } else { format!("<defs>{defs}</defs>\n") };
     format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">\n{defs}{body}</svg>\n")
+}
+
+fn diagram_svg(node: &IrNode) -> Option<String> {
+    if node.kind != crate::ir::NodeKind::Diagram {
+        return None;
+    }
+    node.data.as_ref()?.get("svg")?.as_str().map(str::to_string)
+}
+
+/// A diagram's own SVG document placed into `r` (aspect-fit, centred): the root becomes a nested `<svg>`.
+fn nest_svg(doc: &str, r: Rect) -> String {
+    let Some(start) = doc.find("<svg") else { return String::new() };
+    let Some(end) = doc[start..].find('>').map(|i| start + i) else { return String::new() };
+    let tag = &doc[start..end];
+    let attr = |name: &str| -> Option<f32> {
+        let key = format!(" {name}=\"");
+        let i = tag.find(&key)? + key.len();
+        tag[i..].split('"').next()?.trim_end_matches("px").parse().ok()
+    };
+    let (w, h) = (attr("width").unwrap_or(r.w), attr("height").unwrap_or(r.h));
+    let body = doc[end + 1..].trim_end().trim_end_matches("</svg>");
+    format!("<svg x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" preserveAspectRatio=\"xMidYMid meet\" overflow=\"hidden\">{body}</svg>", n(r.x), n(r.y), n(r.w), n(r.h), n(w), n(h))
 }
 
 fn chart_layout(node: &IrNode) -> Option<crate::chart::ChartLayout> {
@@ -365,6 +390,17 @@ mod tests {
         assert!(d.starts_with("M2 0H8A2 2 0 0 1 10 2"), "{d}");
         assert_eq!(n(1.50), "1.5");
         assert_eq!(n(-0.001), "0");
+    }
+
+    #[test]
+    fn a_diagram_svg_is_nested_into_its_box_keeping_the_aspect() {
+        let mut s = SlideIr::new("d");
+        let mut n = IrNode::new("d/g", "div", crate::ir::NodeKind::Diagram, Rect { x: 100.0, y: 50.0, w: 800.0, h: 400.0 });
+        n.data = Some(serde_json::json!({ "svg": "<?xml version=\"1.0\"?><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1920\" height=\"1080\"><rect width=\"10\" height=\"10\"/></svg>\n" }));
+        s.nodes.push(n);
+        let out = render_svg(&s);
+        assert!(out.contains("<svg x=\"100\" y=\"50\" width=\"800\" height=\"400\" viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid meet\""), "{out}");
+        assert!(out.contains("<rect width=\"10\" height=\"10\"/></svg></g>"));
     }
 
     #[test]

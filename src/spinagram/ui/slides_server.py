@@ -49,7 +49,7 @@ class DeckState:
         """Re-render; returns the ``slide`` events for slides that changed."""
         events: list[dict] = []
         try:
-            ir = slides.build_ir(self.folder, tokens=slides.MODES[self.mode])
+            ir = slides.build_ir(self.folder, tokens=slides.MODES[self.mode], mode=self.mode)
         except slides.SlidesError as exc:
             return self._fail(str(exc))
         self.deck_error = None

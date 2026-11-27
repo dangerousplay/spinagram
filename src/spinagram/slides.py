@@ -123,8 +123,41 @@ def deck_config(folder: str | Path) -> dict[str, Any]:
         raise SlidesError(str(exc)) from exc
 
 
+def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
+    """Resolve every ``<Diagram src>`` of the IR through the diagram pipeline: the SVG goes into the node (the SVG writer nests it),
+    the scene stays in ``ir["_scenes"]`` for the PowerPoint writer (keys starting with ``_`` never reach the core)."""
+    from . import api, yaml_io
+    from .backends.svg import to_svg
+    from .theme import Theme
+
+    theme = Theme.load("dark" if mode == "dark" else None)
+    scenes: dict[str, Any] = {}
+    for slide in ir["slides"]:
+        for node in slide["nodes"]:
+            if node["kind"]["type"] != "diagram":
+                continue
+            src = (node.get("data") or {}).get("data-src", "")
+            spec, _, pick = src.partition("#")
+            try:
+                path = _inside(folder, spec)
+                if not path.is_file():
+                    raise SlidesError(f"{spec} not found")
+                diagrams = yaml_io.load(path)
+                chosen = next((d for d in diagrams if not pick or d.id == pick), None)
+                if chosen is None:
+                    raise SlidesError(f"no diagram `{pick}` in {spec}")
+                scene = api.scenes([chosen], theme)[0]
+            except (SlidesError, ValueError, KeyError, OSError) as exc:
+                ir["findings"].append({"rule": "diagram-error", "severity": "error", "slide": slide["id"], "element": node["id"],
+                                       "rect": None, "message": f"<Diagram src=\"{src}\">: {exc}"})
+                continue
+            node["data"]["svg"] = to_svg(scene)
+            scenes[node["id"]] = scene
+    ir["_scenes"] = scenes
+
+
 def build_ir(folder: str | Path, *, t_ms: int = 0, tokens: dict[str, str] | None = None,
-             fonts: list[bytes] | None = None) -> dict[str, Any]:
+             fonts: list[bytes] | None = None, mode: str = "light") -> dict[str, Any]:
     """Render every slide and return the deck IR (``DeckIr``) as a dict; ``findings`` lists what went wrong per slide."""
     files = load_files(folder)
     core = _core()
@@ -137,6 +170,7 @@ def build_ir(folder: str | Path, *, t_ms: int = 0, tokens: dict[str, str] | None
         raise SlidesError(str(exc)) from exc
     ir = json.loads(raw)
     ir["title"] = config["title"]
+    _attach_diagrams(ir, Path(folder), mode)
     return ir
 
 
@@ -161,7 +195,7 @@ def runtime_js() -> str:
 def render_svg(ir: dict[str, Any], slide_id: str) -> str:
     """The SVG of one slide of an IR returned by :func:`build_ir`."""
     # the core re-reads the IR as JSON: the extra keys added by build_ir are ignored by serde
-    return _core().slides_svg(json.dumps(ir), slide_id)
+    return _core().slides_svg(json.dumps({k: v for k, v in ir.items() if not k.startswith("_")}), slide_id)
 
 
 def errors(ir: dict[str, Any]) -> list[dict[str, Any]]:

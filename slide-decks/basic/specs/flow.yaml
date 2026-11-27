@@ -1,0 +1,11 @@
+id: release-flow
+title: Release flow
+nodes:
+  - {id: commit, at: [60, 200, 340, 140], style: dark, title: Commit}
+  - {id: build, at: [520, 200, 340, 140], title: Build, text: Automated}
+  - {id: review, at: [980, 200, 340, 140], style: warning, title: Review, text: Two approvers}
+  - {id: ship, at: [1440, 200, 340, 140], title: Ship, text: Staged rollout}
+edges:
+  - commit -> build
+  - build -> review
+  - "review -> ship: approved"

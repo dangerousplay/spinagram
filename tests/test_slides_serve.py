@@ -80,7 +80,8 @@ def test_browser_bundle_matches_the_committed_wasm_fixture():
     from spinagram import slides
     deck = Path(__file__).resolve().parent.parent / "slide-decks" / "basic"
     ir = slides.build_ir(deck)
-    fresh = {"bundle": slides.browser_bundle(deck), "svgs": {s["id"]: slides.render_svg(ir, s["id"]) for s in ir["slides"]}}
+    fresh = {"bundle": slides.browser_bundle(deck), "svgs": {s["id"]: slides.render_svg(ir, s["id"]) for s in ir["slides"]
+                 if not any(n["kind"]["type"] == "diagram" for n in s["nodes"])}}  # the browser path does not draw <Diagram> yet
     text = json.dumps(fresh, indent=1, sort_keys=True) + "\n"
     if os.environ.get("UPDATE_GOLDEN") == "1":
         FIXTURE.write_text(text)

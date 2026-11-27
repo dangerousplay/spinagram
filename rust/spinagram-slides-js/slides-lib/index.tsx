@@ -116,3 +116,8 @@ export type ChartSpec = {
 export const Chart = ({ spec, width, height, id }: { spec: ChartSpec; width: number; height: number; id?: string }) => (
   <div id={id} data-sp-kind="chart" data-sp-chart={JSON.stringify(spec)} style={{ width, height }} />
 );
+
+/** A spinagram diagram (YAML or Python spec in the deck folder), drawn into this box: native shapes and bound connectors in PowerPoint. */
+export const Diagram = ({ src, width, height, id }: { src: string; width: number; height: number; id?: string }) => (
+  <div id={id} data-sp-kind="diagram" data-src={src} style={{ width, height }} />
+);
