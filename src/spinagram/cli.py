@@ -125,6 +125,7 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("-o", "--out", help="output .html (deck.yaml), or the .pptx file / svg folder (deck build)")
     p.add_argument("--port", type=int, default=8765, help="deck serve: port (0 picks a free one)")
     p.add_argument("--no-open", action="store_true", help="deck serve: do not open the browser")
+    p.add_argument("--archetype", help="deck new: add a slide from a neutral archetype (title, kpis, chart, table, timeline, diagram) to the folder")
     p.add_argument("-f", "--format", default="pptx", help="deck build: pptx, svg or json, or a comma list (default pptx)")
     sk = sub.add_parser("skills", help="agent skills for coding assistants: list, show, path, install")
     ssub = sk.add_subparsers(dest="scmd", required=True)
@@ -183,7 +184,7 @@ def _main(argv: list[str] | None = None) -> int:
 
         if not args.folder:
             ap.error(f"deck {args.deck}: the deck folder is required")
-        return slides.run_cli(args.deck, args.folder, args.format, args.out, port=args.port, open_browser=not args.no_open)
+        return slides.run_cli(args.deck, args.folder, args.format, args.out, port=args.port, open_browser=not args.no_open, archetype=args.archetype)
     if args.cmd == "deck":
         from .deck import build_deck
 
@@ -446,7 +447,7 @@ def _serve(args) -> int:
         print(f"spinagram: serve needs the ui extra ({exc.name} missing): pip install 'spinagram[ui]'",
               file=sys.stderr)
         return 2
-    return run(args.paths, theme=args.theme, layout=args.layout, port=args.port, open_browser=not args.no_open)
+    return run(args.paths, theme=args.theme, layout=args.layout, port=args.port, open_browser=not args.no_open, archetype=args.archetype)
 
 
 def _mcp(args) -> int:

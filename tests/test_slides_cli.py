@@ -82,3 +82,21 @@ def test_build_out_may_be_a_directory_or_a_file_and_formats_may_be_a_list(tmp_pa
     assert main(["deck", "build", str(demo), "-f", "svg,pptx", "-o", str(tmp_path / "one.pptx")]) == 2
     assert main(["deck", "build", str(demo), "-f", "pdf"]) == 2
     assert "unknown format" in capsys.readouterr().err
+
+
+def test_new_archetype_adds_neutral_slides_that_check_and_build(tmp_path, capsys):
+    deck = tmp_path / "arch"
+    for name in ("title", "kpis", "chart", "table", "timeline", "diagram"):
+        assert main(["deck", "new", str(deck), "--archetype", name]) == 0
+    text = (deck / "deck.tsx").read_text()
+    assert text.count("component:") == 6 and 'id: "chart"' in text
+    assert (deck / "slides" / "03-chart.tsx").is_file() and (deck / "specs" / "diagram.yaml").is_file()
+    capsys.readouterr()
+    assert main(["deck", "check", str(deck)]) == 0
+    assert "6 slide(s) rendered, 0 error(s)" in capsys.readouterr().out
+    assert main(["deck", "build", str(deck), "-f", "pptx"]) == 0
+    assert len(pptx.Presentation(deck / "build" / "arch.pptx").slides) == 6
+    assert main(["deck", "new", str(deck), "--archetype", "chart"]) == 0  # the same archetype again gets a unique id
+    assert 'id: "chart-7"' in (deck / "deck.tsx").read_text()
+    assert main(["deck", "new", str(deck), "--archetype", "nope"]) == 2
+    assert "unknown archetype" in capsys.readouterr().err

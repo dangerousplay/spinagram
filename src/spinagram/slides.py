@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -259,6 +260,113 @@ export default () => {
 }
 
 
+ARCHETYPES: dict[str, dict[str, str]] = {
+    "title": {"slide.tsx": """import { Frame, Title, Text } from "@spinagram/slides";
+
+export default () => (
+  <Frame>
+    <Title>Presentation title</Title>
+    <Text>Subtitle, author and date. Synthetic content for illustration.</Text>
+  </Frame>
+);
+"""},
+    "kpis": {"slide.tsx": """import { Frame, Title, Row, Stat } from "@spinagram/slides";
+
+// Replace the literals with fact("id") from a source declared in deck.tsx to make every number traceable.
+export default () => (
+  <Frame>
+    <Title>Key numbers</Title>
+    <Row>
+      <Stat label="Metric A" value="4.2" delta="-18% vs last quarter" />
+      <Stat label="Metric B" value="312" delta="+24% vs last quarter" />
+      <Stat label="Metric C" value="6.1%" />
+    </Row>
+  </Frame>
+);
+"""},
+    "chart": {"slide.tsx": """import { Frame, Title, Chart } from "@spinagram/slides";
+
+export default () => (
+  <Frame>
+    <Title>Chart title</Title>
+    <Chart width={1500} height={560} spec={{ type: "column", categories: ["Q1", "Q2", "Q3", "Q4"], series: [{ name: "Series", values: [200, 240, 280, 420] }], highlight: 3 }} />
+  </Frame>
+);
+"""},
+    "table": {"slide.tsx": """import { Frame, Title, Table } from "@spinagram/slides";
+
+export default () => (
+  <Frame>
+    <Title>Table title</Title>
+    <Table columns={["Name", "Value"]} rows={[["Row one", "1.0"], ["Row two", "2.0"], ["Row three", "3.0"]]} numeric={[1]} />
+  </Frame>
+);
+"""},
+    "timeline": {"slide.tsx": """import { Frame, Title, Timeline } from "@spinagram/slides";
+
+export default () => (
+  <Frame>
+    <Title>Timeline</Title>
+    <Timeline events={[{ date: "Jan", label: "Start" }, { date: "Apr", label: "Milestone" }, { date: "Jul", label: "Launch" }, { date: "Oct", label: "Review" }]} />
+  </Frame>
+);
+"""},
+    "diagram": {"slide.tsx": """import { Frame, Title, Diagram } from "@spinagram/slides";
+
+export default () => (
+  <Frame>
+    <Title>Diagram title</Title>
+    <Diagram src="specs/diagram.yaml" width={1280} height={720} />
+  </Frame>
+);
+""", "specs/diagram.yaml": """id: diagram
+title: Diagram
+nodes:
+  - {id: a, at: [100, 200, 340, 140], style: dark, title: Step one}
+  - {id: b, at: [700, 200, 340, 140], title: Step two}
+  - {id: c, at: [1300, 200, 340, 140], title: Step three}
+edges:
+  - a -> b
+  - b -> c
+"""},
+}
+
+
+def add_archetype(folder: str | Path, name: str) -> list[Path]:
+    """Add a slide from a neutral archetype to a deck folder (creating the deck when ``deck.tsx`` is missing)."""
+    if name not in ARCHETYPES:
+        raise SlidesError(f"unknown archetype `{name}`; available: {', '.join(ARCHETYPES)}")
+    root = Path(folder)
+    written: list[Path] = []
+    deck = root / ENTRY
+    if not deck.exists():
+        root.mkdir(parents=True, exist_ok=True)
+        deck.write_text('import { defineDeck } from "@spinagram/slides";\n\nexport default defineDeck({\n  title: "Untitled deck",\n  slides: [\n  ],\n});\n', encoding="utf-8")
+        written.append(deck)
+    text = deck.read_text(encoding="utf-8")
+    existing = sorted((root / "slides").glob("*.tsx")) if (root / "slides").is_dir() else []
+    n = 1 + max((int(m.group(1)) for p in existing if (m := re.match(r"(\d+)-", p.name)) ), default=0)
+    stem = f"{n:02d}-{name}"
+    ids = set(re.findall(r'id:\s*"([^"]+)"', text))
+    sid = name if name not in ids else f"{name}-{n}"
+    ident = "".join(w.capitalize() for w in re.split(r"[^A-Za-z0-9]+", sid)) + "Slide"
+    for rel, body in ARCHETYPES[name].items():
+        target = root / ("slides/" + stem + ".tsx" if rel == "slide.tsx" else rel)
+        if target.exists() and rel != "slide.tsx":
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body, encoding="utf-8")
+        written.append(target)
+    imports = list(re.finditer(r"^import .*;$", text, re.M))
+    pos = imports[-1].end() if imports else 0
+    text = text[:pos] + f'\nimport {ident} from "./slides/{stem}";' + text[pos:]
+    entry = f'    {{ id: "{sid}", component: {ident} }},\n'
+    close = text.rindex("  ],")
+    text = text[:close] + entry + text[close:]
+    deck.write_text(text, encoding="utf-8")
+    return written
+
+
 def new_deck(folder: str | Path) -> list[Path]:
     """Scaffold a neutral two-slide deck; refuses a folder that already holds a deck."""
     root = Path(folder)
@@ -279,10 +387,14 @@ def format_finding(f: dict[str, Any]) -> str:
 
 
 def run_cli(action: str, folder: str, fmt: str = "pptx", out: str | None = None, *, port: int = 8765,
-            open_browser: bool = True) -> int:
+            open_browser: bool = True, archetype: str | None = None) -> int:
     """``deck new|check|build``: prints findings, returns the exit code (0 only without error findings)."""
     import sys
     if action == "new":
+        if archetype:
+            for p in add_archetype(folder, archetype):
+                print(p)
+            return 0
         for p in new_deck(folder):
             print(p)
         return 0
