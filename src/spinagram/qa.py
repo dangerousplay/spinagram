@@ -528,7 +528,6 @@ def check(scene: Scene) -> list[Issue]:
         issues.append(Issue(scene.id, "layout", "overflow", f"auto layout exceeds its area by {over[0]}px wide, "
                             f"{over[1]}px tall — enlarge layout.area/canvas, shrink nodes or change direction"))
     issues += _hidden_heads(scene)
-    issues += node_text_overlap(scene)
     if not scene.laid_out:  # engines route their own edges and size groups; these check hand-placed diagrams
         issues += edges_through_boxes(scene)
         issues += header_crossings(scene)
@@ -584,6 +583,8 @@ def check(scene: Scene) -> list[Issue]:
     for i in issues:
         if i.fix is None:
             i.fix = fix_for(scene, i)
+    overflowing = {i.item for i in issues if i.kind.startswith("overflow")}
+    issues += [i for i in node_text_overlap(scene) if i.item not in overflowing]  # an overflow already names the node
     return issues
 
 

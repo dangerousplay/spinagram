@@ -48,5 +48,5 @@ def test_check_flags_a_line_that_would_wrap_over_the_next_one(tmp_path):
     body = n.label.blocks[-1]
     # what the old layout produced: the wrapped entry kept as one over-wide line, so the extra line lands on the next one
     n.label.blocks[-1] = dataclasses.replace(body, lines=list(body.paragraphs))
-    found = [i for i in qa.check(sc) if i.kind == "node-text-overlap"]
+    found = qa.node_text_overlap(sc)
     assert found and found[0].severity == "P0" and "overlaps the next line" in found[0].detail

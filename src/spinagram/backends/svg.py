@@ -332,13 +332,14 @@ class _Svg:
         faces = self.faces(chars)
         W, H = s.width, s.height
         vx, vy, vw, vh = s.view or (0, 0, W, H)
+        origin = f' x="{vx:g}" y="{vy:g}"' if s.view else ""
         meta = ""
         if s.sources:
             import json as _json
             meta = f'<metadata id="spinagram-sources">{_esc(_json.dumps(s.sources, ensure_ascii=False))}</metadata>'
         head = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vx:g} {vy:g} {vw:g} {vh:g}" width="{vw:g}" height="{vh:g}">'
         rest = (f'<title>{_esc(s.title)}</title>{meta}<defs><style>{"".join(faces)}</style>{"".join(defs)}'
-                f'</defs><rect x="{vx:g}" y="{vy:g}" width="{vw:g}" height="{vh:g}" fill="{_attr(s.background)}"/>'
+                f'</defs><rect{origin} width="{vw:g}" height="{vh:g}" fill="{_attr(s.background)}"/>'
                 + "".join(back) + "".join(mid) + "".join(front) + "</svg>")
         # content hash of the SVG without this element: identical input, identical hash (CI drift checks)
         digest = hashlib.sha256((head + rest).encode("utf-8")).hexdigest()
