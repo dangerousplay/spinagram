@@ -318,7 +318,7 @@ spinagram-core parts) toward 1.7 MB.
 
 # M3: Remaining P1 (charts, QA, data)
 
-Progress: C1-C7 landed in one commit (one geometry rewrite, ten chart types; example deck slides 04-06 show every type). D2 done (opt-in pixel-diff harness `tests/test_slides_pixel_diff.py`: title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.65 %, parts 2.43 %, compare 1.22 % mean difference). C8 done (`<title>` tooltips per mark, inline SVG in the page). Q1-Q3, D1 open.
+Progress: C1-C7 landed in one commit (one geometry rewrite, ten chart types; example deck slides 04-06 show every type). D2 done (opt-in pixel-diff harness `tests/test_slides_pixel_diff.py`: title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.65 %, parts 2.43 %, compare 1.22 % mean difference). C8 done (`<title>` tooltips per mark, inline SVG in the page). Q1 done (`clipped` via `overflow: hidden` clip rects in the IR; chart `text-on-line` since M1), Q2 done (`palette`: lightness, chroma, contrast, adjacent Delta E under protan/deutan/tritan; the first default palette FAILED three checks and was retuned). Q3, D1 open.
 
 | ID | What | Depends | Gate |
 |---|---|---|---|

@@ -256,6 +256,8 @@ pub struct IrNode {
     pub transform: [f32; 6],
     /// Opacity `0..=1`.
     pub opacity: f32,
+    /// Rectangle the node clips its content to (`overflow: hidden`), absolute.
+    pub clip: Option<Rect>,
     /// Background fills, bottom first.
     pub fills: Vec<Paint>,
     /// Border sides.
@@ -285,6 +287,7 @@ impl IrNode {
             rect,
             transform: IDENTITY,
             opacity: 1.0,
+            clip: None,
             fills: Vec::new(),
             border: Border::default(),
             radii: Radii::default(),

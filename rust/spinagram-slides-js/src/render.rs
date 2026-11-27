@@ -100,6 +100,8 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
 
     let mut slides: Vec<SlideIr> = Vec::new();
     let mut findings: Vec<Finding> = Vec::new();
+    let surface = input.tokens.get("surface").map_or("#ffffff", String::as_str);
+    findings.extend(spinagram_slides::qa::check_palette(&spinagram_slides::chart::Colors::default().palette, surface));
     let mut qa_pending: Vec<usize> = Vec::new();
     for (index, decl) in config.slides.iter().enumerate() {
         let id = decl.id.as_str();
@@ -275,6 +277,14 @@ export default () => <Frame><Title>Deploys</Title>
         let (_, ir) = render_deck(&input(&files)).unwrap();
         let f = ir.findings.iter().find(|f| f.rule == "chart-error").expect("finding");
         assert!(f.message.contains("2 values for 4 categories") && f.element.is_some(), "{f:?}");
+    }
+
+    #[test]
+    fn overflow_hidden_clipping_text_is_found_end_to_end() {
+        let files = deck(&[("slides/title.tsx", r#"import { Frame } from "@spinagram/slides";
+export default () => <Frame><div style={{ width: 200, height: 40, overflow: "hidden" }}><div style={{ width: 600, fontSize: 30, whiteSpace: "nowrap" }}>This sentence is much longer than its box</div></div></Frame>;"#)]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        assert!(ir.findings.iter().any(|f| f.rule == "clipped" && f.slide == "title"), "{:?}", ir.findings);
     }
 
     #[test]

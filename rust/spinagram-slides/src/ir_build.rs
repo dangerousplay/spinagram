@@ -153,6 +153,9 @@ impl Build<'_> {
         ir.class = el.and_then(|e| e.class_name.clone());
         ir.parent = self.nearest_owner(n.parent).map(|p| self.slide.nodes[p].id.clone());
         ir.transform = [a, b, c, d, 0.0, 0.0];
+        if let PKind::Box { overflow_clip: Some(PShape::Rect { rect } | PShape::RoundedRect { rect, .. }), .. } = &n.kind {
+            ir.clip = Some(Rect { x: n.bounds.x + rect.x, y: n.bounds.y + rect.y, w: rect.width, h: rect.height });
+        }
         if let PKind::Box { effects: Some(e), .. } = &n.kind {
             ir.opacity = e.opacity;
             if !e.filters.is_empty() {

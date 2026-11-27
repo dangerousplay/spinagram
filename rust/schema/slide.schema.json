@@ -289,6 +289,17 @@
             "null"
           ]
         },
+        "clip": {
+          "description": "Rectangle the node clips its content to (`overflow: hidden`), absolute.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "data": {
           "description": "Kind specific payload (chart spec, diagram source, ...)."
         },

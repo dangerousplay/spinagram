@@ -1,5 +1,7 @@
 //! Slide QA rules over the IR (design §4.9): what `deck check` reports before anyone exports.
 
+#![expect(clippy::many_single_char_names, clippy::cast_precision_loss, reason = "colour maths: rgb/xyz/lab channel names; 8-bit channels are exact in f32")]
+
 use crate::ir::{ExportMode, Finding, FontFace, IrNode, Rect, Severity, SlideIr, SLIDE_HEIGHT, SLIDE_WIDTH};
 
 /// A glyph box: the font size scaled by 0.92 and centred in the line box (the rule proven on the spike).
@@ -14,6 +16,17 @@ fn paints(n: &IrNode) -> bool {
 
 fn decor(n: &IrNode) -> bool {
     n.data.as_ref().and_then(|d| d.get("data-qa")).and_then(serde_json::Value::as_str) == Some("decor")
+}
+
+fn nearest_clip(slide: &SlideIr, node: &IrNode) -> Option<Rect> {
+    let mut cur = Some(node);
+    while let Some(n) = cur {
+        if n.clip.is_some() {
+            return n.clip;
+        }
+        cur = n.parent.as_deref().and_then(|p| slide.node(p));
+    }
+    None
 }
 
 fn finding(rule: &str, severity: Severity, slide: &SlideIr, node: Option<&IrNode>, message: String) -> Finding {
@@ -58,6 +71,15 @@ pub fn check_slide(slide: &SlideIr, fonts: &[FontFace]) -> Vec<Finding> {
             }
         }
     }
+    for n in slide.nodes.iter().filter(|n| !decor(n)) {
+        let Some(clip) = nearest_clip(slide, n) else { continue };
+        for t in &n.text {
+            let r = t.rect;
+            if r.x < clip.x - 1.0 || r.y < clip.y - 1.0 || r.right() > clip.right() + 1.0 || r.bottom() > clip.bottom() + 1.0 {
+                out.push(finding("clipped", Severity::Error, slide, Some(n), format!("text `{}` of {} is cut off by an `overflow: hidden` ancestor", t.text, n.id)));
+            }
+        }
+    }
     let mut missing: Vec<&str> = Vec::new();
     for t in slide.nodes.iter().flat_map(|n| &n.text) {
         if !fonts.iter().any(|f| f.family == t.family) && !missing.contains(&t.family.as_str()) {
@@ -66,6 +88,84 @@ pub fn check_slide(slide: &SlideIr, fonts: &[FontFace]) -> Vec<Finding> {
     }
     for fam in missing {
         out.push(finding("font-missing", Severity::Warning, slide, None, format!("font `{fam}` is not registered: the preview uses a fallback and PowerPoint substitutes it")));
+    }
+    out
+}
+
+fn srgb_to_linear(c: f32) -> f32 {
+    let c = c / 255.0;
+    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+}
+
+fn rgb_of(hex: &str) -> [f32; 3] {
+    let v = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0);
+    [((v >> 16) & 255) as f32, ((v >> 8) & 255) as f32, (v & 255) as f32].map(srgb_to_linear)
+}
+
+fn lab(lin: [f32; 3]) -> [f32; 3] {
+    let [r, g, b] = lin;
+    let x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+    let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+    let f = |t: f32| if t > 0.008_856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+    let (fx, fy, fz) = (f(x), f(y), f(z));
+    [116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz)]
+}
+
+fn delta_e(a: [f32; 3], b: [f32; 3]) -> f32 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
+/// Colour-vision-deficiency simulations on linear RGB (Machado et al. 2009, severity 1.0): protan, deutan, tritan.
+const CVD: [[[f32; 3]; 3]; 3] = [
+    [[0.152_286, 1.052_583, -0.204_868], [0.114_503, 0.786_281, 0.099_216], [-0.003_882, -0.048_116, 1.051_998]],
+    [[0.367_322, 0.860_646, -0.227_968], [0.280_085, 0.672_501, 0.047_413], [-0.011_820, 0.042_940, 0.968_881]],
+    [[1.255_528, -0.076_749, -0.178_779], [-0.078_411, 0.930_809, 0.147_602], [0.004_733, 0.691_367, 0.303_900]],
+];
+
+fn simulate(m: &[[f32; 3]; 3], c: [f32; 3]) -> [f32; 3] {
+    [0, 1, 2].map(|i| (m[i][0] * c[0] + m[i][1] * c[1] + m[i][2] * c[2]).clamp(0.0, 1.0))
+}
+
+fn contrast(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let l = |c: [f32; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    let (hi, lo) = (l(a).max(l(b)), l(a).min(l(b)));
+    (hi + 0.05) / (lo + 0.05)
+}
+
+/// `palette`: the categorical palette of the theme must hold up (lightness band, chroma floor, adjacent colours distinguishable
+/// under normal vision and the three colour-vision deficiencies with Delta E >= 8, contrast >= 3 against the surface).
+#[must_use]
+pub fn check_palette(palette: &[String], surface: &str) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let mut push = |msg: String| out.push(Finding { rule: "palette".into(), severity: Severity::Error, slide: String::new(), element: None, rect: None, message: msg });
+    let surf = rgb_of(surface);
+    for (i, c) in palette.iter().enumerate() {
+        let [l, a, b] = lab(rgb_of(c));
+        let chroma = a.hypot(b);
+        if !(35.0..=80.0).contains(&l) {
+            push(format!("palette slot {i} ({c}): lightness L* {l:.0} is outside 35..80"));
+        }
+        if chroma < 25.0 {
+            push(format!("palette slot {i} ({c}): chroma {chroma:.0} is below the floor of 25 (it reads as grey)"));
+        }
+        let ratio = contrast(rgb_of(c), surf);
+        if ratio < 3.0 {
+            push(format!("palette slot {i} ({c}): contrast {ratio:.1}:1 against the surface {surface} is below 3:1"));
+        }
+    }
+    for (i, w) in palette.windows(2).enumerate() {
+        let (a, b) = (rgb_of(&w[0]), rgb_of(&w[1]));
+        let mut worst = (delta_e(lab(a), lab(b)), "normal vision");
+        for (m, name) in CVD.iter().zip(["protanopia", "deuteranopia", "tritanopia"]) {
+            let d = delta_e(lab(simulate(m, a)), lab(simulate(m, b)));
+            if d < worst.0 {
+                worst = (d, name);
+            }
+        }
+        if worst.0 < 8.0 {
+            push(format!("palette slots {i} and {} ({} / {}): Delta E {:.1} under {} is below 8", i + 1, w[0], w[1], worst.0, worst.1));
+        }
     }
     out
 }
@@ -152,6 +252,40 @@ mod tests {
         a.export = ExportMode::Image;
         s.nodes = vec![a];
         assert_eq!(rules(&check_slide(&s, &fonts())), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn text_cut_off_by_an_overflow_hidden_ancestor_is_reported() {
+        let mut s = SlideIr::new("s");
+        let mut card = node("s/card", Rect { x: 100.0, y: 100.0, w: 150.0, h: 60.0 });
+        card.clip = Some(card.rect);
+        let mut t = node("s/card/t", Rect { x: 100.0, y: 100.0, w: 600.0, h: 40.0 });
+        t.parent = Some("s/card".into());
+        t.text.push(run("a line far too long for the card", 100.0, 110.0));
+        s.nodes = vec![card, t];
+        let f = check_slide(&s, &fonts());
+        assert_eq!(rules(&f), vec!["clipped"]);
+        s.nodes[1].text[0].rect.w = 100.0;
+        assert_eq!(rules(&check_slide(&s, &fonts())), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn the_default_chart_palette_passes_every_colour_check() {
+        let p = crate::chart::Colors::default().palette;
+        assert_eq!(check_palette(&p, "#ffffff").iter().map(|f| f.message.clone()).collect::<Vec<_>>(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn bad_palettes_name_each_failing_slot_and_pair() {
+        let bad = ["#3b6fd4", "#3d70d6", "#c8c8c8", "#ffff99"].map(String::from);
+        let f = check_palette(&bad, "#ffffff");
+        let msgs = f.iter().map(|f| f.message.as_str()).collect::<Vec<_>>().join("\n");
+        assert!(msgs.contains("slots 0 and 1") && msgs.contains("Delta E"), "{msgs}");
+        assert!(msgs.contains("slot 2 (#c8c8c8): chroma") && msgs.contains("slot 3 (#ffff99): lightness"), "{msgs}");
+        assert!(msgs.contains("slot 3 (#ffff99): contrast"), "{msgs}");
+        // the CVD check catches a red/green pair that looks fine to normal vision
+        let rg = check_palette(&["#d62728".to_string(), "#2ca02c".to_string()], "#ffffff");
+        assert!(rg.iter().any(|f| f.message.contains("deuteranopia") || f.message.contains("protanopia")), "{rg:?}");
     }
 
     #[test]

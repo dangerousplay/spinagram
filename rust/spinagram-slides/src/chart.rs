@@ -79,8 +79,8 @@ pub struct Colors {
 impl Default for Colors {
     fn default() -> Self {
         Self {
-            palette: ["#3b6fd4", "#e0892b", "#2a9d8f", "#8e5bd9", "#c0527a", "#6b7b8c"].map(String::from).to_vec(),
-            highlight: "#e0892b".into(),
+            palette: ["#3b6fd4", "#d1730f", "#2a9d8f", "#8e5bd9", "#c0527a", "#6d8f00"].map(String::from).to_vec(),
+            highlight: "#d1730f".into(),
             grid: "#d9dee5".into(),
             text: "#52606d".into(),
             reference: "#c0392b".into(),

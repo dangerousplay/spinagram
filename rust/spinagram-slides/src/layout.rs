@@ -306,6 +306,8 @@ pub enum PKind {
         content_box: PRect,
         /// Opacity, filters, clip, mask.
         effects: Option<Box<PEffects>>,
+        /// The shape this box clips its content to (`overflow: hidden`).
+        overflow_clip: Option<PShape>,
     },
     /// Text.
     #[serde(rename_all = "camelCase")]
