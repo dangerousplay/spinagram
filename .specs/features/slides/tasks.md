@@ -2,7 +2,7 @@
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
 **Status**: M0 Done (2026-11-26) · M1 In Progress · M2–M6 Planned
-**M1 progress**: T1–T9 done (T8 minimal: Frame/Title/Text/Row/Card/Tag/Stat/Table; Chart arrives with T13); T10–T18 pending
+**M1 progress**: T1–T10 done (T8 minimal: Frame/Title/Text/Row/Card/Tag/Stat/Table; Chart arrives with T13); T11–T18 pending
 
 ## Execution Protocol
 

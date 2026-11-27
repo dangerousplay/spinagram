@@ -17,6 +17,9 @@ use spinagram_core::svg::{self, DrawError};
 use spinagram_core::route::{self as core_route, Crossings, Options, Pt, Rect, Side};
 use spinagram_core::text::{Font, Measurer};
 
+#[cfg(feature = "slides")]
+mod slides;
+
 type FontArgs = (Option<String>, f64, u16);
 
 /// A `ValueError` with the error's message.
@@ -221,5 +224,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(apply_ops, m)?)?;
     m.add_function(wrap_pyfunction!(yaml_srcmap, m)?)?;
     m.add_function(wrap_pyfunction!(reroute, m)?)?;
+    #[cfg(feature = "slides")]
+    slides::register(m)?;
     Ok(())
 }
