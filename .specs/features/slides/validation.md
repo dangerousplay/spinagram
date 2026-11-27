@@ -2,7 +2,7 @@
 
 **Result:** PARTIAL PASS — the native pipeline works end to end; 2 defects found by the verifier, T17 (`deck serve`) open.
 **Verifier:** orchestrator session. The author was a separate Sonnet sub-agent (author ≠ verifier).
-**Diff range:** `a5da833..44df646` on `feat/slides`, 18 commits, one per task (plus design/tasks docs).
+**Diff range:** `a5da833..205657a` on `feat/slides`, 18 commits, one per task (plus design/tasks docs).
 **Date:** 2026-11-27
 
 ## Gates
@@ -53,9 +53,9 @@ for 12 slides. rolldown viable but rejected (16 MB, 2.4 min build) in favour of 
 
 | ID | Status | Commit |
 |---|---|---|
-| V-01 | Resolved: `-o` may be a directory (`<dir>/<deck>.pptx`, trailing `/` accepted) or a file; an unwritable path is a one-line error, exit 2; tests for both | 0090b10 |
-| V-03 | Resolved: `-f svg,pptx` builds several formats (`-o` must then be a directory) | 0090b10 |
-| V-02 | Resolved on both sides: chart geometry moves a value label inside its bar when above it would touch the reference line (the example's 280 and 260), and the new `text-on-line` QA rule (failing test first, then fix) catches a label crossing a reference line | 226722d |
+| V-01 | Resolved: `-o` may be a directory (`<dir>/<deck>.pptx`, trailing `/` accepted) or a file; an unwritable path is a one-line error, exit 2; tests for both | 986da65 |
+| V-03 | Resolved: `-f svg,pptx` builds several formats (`-o` must then be a directory) | 986da65 |
+| V-02 | Resolved on both sides: chart geometry moves a value label inside its bar when above it would touch the reference line (the example's 280 and 260), and the new `text-on-line` QA rule (failing test first, then fix) catches a label crossing a reference line | 58dd2af |
 
 Also: `tests/test_web_unit.py` now passes (`bun install --frozen-lockfile` in `web/`); the earlier failure was only the missing install.
 Still failing here and unrelated to slides: `spinagram-core` `png::tests::text_is_drawn_with_the_given_font_file` (system fonts already draw the
@@ -74,7 +74,7 @@ glyph) and clippy `used_underscore_items` in `spinagram-core-py` under rustc 1.1
 
 ## M3 verification (2026-11-27, orchestrator — author ≠ verifier)
 
-**Diff range:** `f310598..85bc403` (8 commits). Verified: identity (noreply) and 0 attribution lines on all 33 branch
+**Diff range:** `1ca4c97..85bc403` (8 commits). Verified: identity (noreply) and 0 attribution lines on all 33 branch
 commits; hygiene grep 0 hits; `deck check slide-decks/basic` → 6 slides, 0 errors, 0 findings; `deck build -f svg,pptx`
 ok; LibreOffice PPTX render compared by eye with the SVG for `trends`, `parts`, `compare`. Gates (pytest 3263/3225+38
 skipped, cargo, clippy, deny, bun 254/30, diagram parity 49/49, D2 pixel diff ≤ 2.43 %) are author-reported, not re-run.
@@ -85,4 +85,16 @@ Slides wasm 1.66 MB gz with a 1.70 MB CI budget → M2 size deviation closed.
 | V-04 | Medium | Doughnut slice value labels (70 / 33 / 18) are drawn in the SVG but missing in the PPTX doughnut | Native data labels on the doughnut series (or aligned native text shapes) so both outputs show them |
 | V-05 | Low | Bullet chart in PPTX: the measure bar has the full band thickness and hides the qualitative ranges (Revenue row), so the chart reads as a plain bar (author's SPEC_DEVIATION) | Keep the ranges visible: e.g. measure as a separate overlaid native chart/series on the secondary axis with a narrower gap width, or measure drawn as a native shape over the range chart |
 | V-06 | Low | Waterfall value labels sit inside the bars in PPTX, above them in the SVG; chart legends are centred in PPTX and left-aligned in the SVG | Same label position and legend alignment in both outputs |
-| V-07 | Repo hygiene | `0b0e596` committed `rust/target-slides-z/…/spinagram_slides_wasm.wasm` (6.4 MB) and other build output, removed in `1e6c3b9`; the blobs stay in history (`.git` ≈ 37 MB). Branch never pushed | Before the first push, drop the blobs from the branch history (user decision) |
+| V-07 | Repo hygiene | `30c0474` committed `rust/target-slides-z/…/spinagram_slides_wasm.wasm` (6.4 MB) and other build output, removed in `2bccc6e`; the blobs stay in history (`.git` ≈ 37 MB). Branch never pushed | Before the first push, drop the blobs from the branch history (user decision) |
+
+
+## Resolution of V-04 to V-07 (author session)
+
+| ID | Status |
+|---|---|
+| V-04 | Resolved: doughnut series write `showVal=1` (python-pptx writes none by default); read-back test on the 70 / 33 / 18 values |
+| V-05 | Resolved: the bullet chart holds only the ranges; the measure is a native shape per row aligned to the plot, under half the band thickness (a secondary-axis bar group with its own gap was tried first: LibreOffice ignores it, so it could not be verified). No SPEC_DEVIATION remains except that the measure is not chart data |
+| V-06 | Resolved: waterfall value labels are native text shapes above each step (stacked charts allow no outside-end labels); legends carry a manual layout left-aligned over the plot like the SVG |
+| V-07 | Resolved: history rewritten by the orchestrator, blobs dropped from the branch; backup branch `backup/feat-slides-pre-rewrite` is kept until the user deletes it |
+
+D2 after the fixes: title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.62 %, parts 2.36 %, compare 0.52 %.

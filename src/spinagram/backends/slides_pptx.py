@@ -389,6 +389,26 @@ def _pin_plot(chart, lay: dict, box: dict) -> None:
     plot_area.insert(0, layout)
 
 
+def _pin_legend(chart, lay: dict) -> None:
+    """Left-align the legend over the plot like the preview: a manual layout from the legend items' own positions."""
+    items = lay["legend"]
+    if not items:
+        return
+    f = lay["frame"]
+    x0 = items[0]["x"]
+    last = items[-1]
+    x1 = last["x"] + 36 + len(last["name"]) * lay["axis_size"] * 0.6
+    legend = chart._chartSpace.chart.find(qn("c:legend"))  # noqa: SLF001
+    for old in legend.findall(qn("c:layout")):
+        legend.remove(old)
+    layout = etree.Element(qn("c:layout"))
+    ml = etree.SubElement(layout, qn("c:manualLayout"))
+    for tag, val in (("xMode", "edge"), ("yMode", "edge"), ("x", (x0 - f["x"]) / f["w"]), ("y", (items[0]["y"] - f["y"] - 4) / f["h"]),
+                     ("w", (x1 - x0) / f["w"]), ("h", 34 / f["h"])):
+        etree.SubElement(ml, qn(f"c:{tag}")).set("val", val if isinstance(val, str) else f"{val:.6f}")
+    legend.find(qn("c:legendPos")).addnext(layout)
+
+
 def _style_axes(chart, lay: dict, horizontal: bool) -> None:
     colors = lay["colors"]
     va, ca = chart.value_axis, chart.category_axis
@@ -482,7 +502,6 @@ def _chart(slide, node: dict) -> None:
         rng = sorted(spec["ranges"], reverse=True)
         for r in rng:
             data.add_series(f"range {r:g}", [r] * n_cat)
-        data.add_series(spec["series"][0]["name"], order(spec["series"][0]["values"]))
         ctype = XL_CHART_TYPE.BAR_CLUSTERED
     else:
         for s in spec["series"]:
@@ -505,9 +524,10 @@ def _chart(slide, node: dict) -> None:
         chart.legend.position = XL_LEGEND_POSITION.TOP
         chart.legend.font.size = Pt(lay["axis_size"] * PT_PER_PX)
         chart.legend.font.color.rgb = _hex(colors["text"])
+        _pin_legend(chart, lay)
     horizontal = lay["horizontal"]
     if kind in ("column", "bar", "stacked", "waterfall", "bullet"):
-        plot.gap_width = round(lay["gap"] * 100) if kind != "bullet" else 40
+        plot.gap_width = round(lay["gap"] * 100) if kind != "bullet" else 43
         plot.vary_by_categories = False
     if kind in ("stacked", "waterfall"):
         plot.overlap = 100
@@ -523,22 +543,11 @@ def _chart(slide, node: dict) -> None:
             pt = ser.points[b["index"]]
             pt.format.fill.solid()
             pt.format.fill.fore_color.rgb = _hex(b["color"])
-            if spec.get("valueLabels", True):
-                dl = pt.data_label
-                dl.position = XL_LABEL_POSITION.INSIDE_END
-                tf = dl.text_frame
-                tf.text = b["label"]
-                tf.paragraphs[0].runs[0].font.size = Pt(lay["label_size"] * PT_PER_PX)
-                tf.paragraphs[0].runs[0].font.bold = True
-                tf.paragraphs[0].runs[0].font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
     elif kind == "bullet":
         shades, nr = ["#c9d0d8", "#dde2e8", "#eef1f4"], len(spec["ranges"])
         for i, ser in enumerate(plot.series):
             ser.format.fill.solid()
-            if i < nr:  # series run from the widest range down: the widest gets the lightest shade
-                ser.format.fill.fore_color.rgb = _hex(shades[min(nr - 1 - i, 2)])
-            else:
-                ser.format.fill.fore_color.rgb = _hex(series[1]["color"])
+            ser.format.fill.fore_color.rgb = _hex(shades[min(nr - 1 - i, 2)])  # widest range first, lightest shade
     else:
         for i, ser in enumerate(plot.series):
             color = series[i]["color"]
@@ -576,6 +585,16 @@ def _chart(slide, node: dict) -> None:
                 pdl.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
     _style_axes(chart, lay, horizontal)
     _pin_plot(chart, lay, lay["plot"])
+    if kind == "waterfall" and spec.get("valueLabels", True):
+        # stacked charts allow no outside-end data labels: aligned native text above each step, as in the preview
+        for b in series[0]["bars"]:
+            r = b["rect"]
+            _textbox(slide, f"{node['id']}#label{b['index']}", r["x"] - 20, b["label_y"] - lay["label_size"] * 1.1, r["w"] + 40, lay["label_size"] * 1.4,
+                     b["label"], size=lay["label_size"], color="#1F2933", bold=True, align=PP_ALIGN.CENTER, family=lay["font_family"])
+    if kind == "bullet":
+        # one bar group has one thickness, so the thin measure is a native shape aligned to the plot, over the range bands
+        for b in series[1]["bars"]:
+            _rect_shape(slide, f"{node['id']}#measure{b['index']}", b["rect"], b["color"])
     _annotations(slide, node, lay)
     if lay.get("target"):
         x, y0, y1 = lay["target"]
@@ -604,6 +623,7 @@ def _doughnut(slide, node: dict, chart, lay: dict) -> None:
         chart.legend.include_in_layout = False
         chart.legend.position = XL_LEGEND_POSITION.TOP
         chart.legend.font.size = Pt(lay["axis_size"] * PT_PER_PX)
+        _pin_legend(chart, lay)
     plot.vary_by_categories = True
     ser = plot.series[0]
     for i, arc in enumerate(lay["arcs"]):
@@ -621,6 +641,7 @@ def _doughnut(slide, node: dict, chart, lay: dict) -> None:
         dl.font.bold = True
         dl.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
         dl.number_format, dl.number_format_is_linked = "General", False
+        dl.show_value, dl.show_category_name, dl.show_percentage = True, False, False  # python-pptx writes none of them by default
     cx, cy, r = lay["circle"]
     _pin_plot(chart, lay, {"x": cx - r, "y": cy - r, "w": 2 * r, "h": 2 * r})
     if lay.get("center"):
