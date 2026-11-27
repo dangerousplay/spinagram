@@ -137,6 +137,7 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
         slide.notes.clone_from(&decl.notes);
         slide.provenance = provenance;
         findings.extend(spinagram_slides::chart::enrich(&mut slide));
+        findings.extend(spinagram_slides::chart::check(&slide));
         slides.push(slide);
         qa_pending.push(slides.len() - 1);
     }

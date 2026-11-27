@@ -329,6 +329,13 @@ def _chart(slide, node: dict) -> None:
         dl.font.color.rgb = RGBColor(0x1F, 0x29, 0x33)
         dl.number_format = "General"
         dl.number_format_is_linked = False
+        for bar in lay["bars"]:
+            if bar.get("label_inside"):  # above the bar the label would touch the reference line
+                pdl = ser.points[bar["index"]].data_label
+                pdl.position = XL_LABEL_POSITION.INSIDE_END
+                pdl.font.size = Pt(lay["label_size"] * PT_PER_PX)
+                pdl.font.bold = True
+                pdl.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
     va, ca = chart.value_axis, chart.category_axis
     va.minimum_scale, va.maximum_scale, va.major_unit = 0, lay["y_max"], lay["y_step"]
     va.has_major_gridlines = True

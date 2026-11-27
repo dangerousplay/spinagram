@@ -36,3 +36,14 @@ def test_example_deck_checks_clean_and_builds_svg_and_pptx(tmp_path, capsys):
 def test_example_has_no_organisation_specific_content():
     text = " ".join(p.read_text() for p in EXAMPLE.rglob("*") if p.is_file())
     assert "Example Co" in text
+
+
+def test_value_labels_stay_clear_of_the_average_line(tmp_path):
+    from spinagram import slides
+    ir = slides.build_ir(EXAMPLE)
+    assert [f for f in ir["findings"] if f["rule"] == "text-on-line"] == []
+    chart = next(n for n in ir["slides"][2]["nodes"] if n["kind"]["type"] == "chart")
+    inside = [b["label"] for b in chart["data"]["layout"]["bars"] if b["label_inside"]]
+    assert inside == ["280", "260"]
+    from spinagram.backends.slides_pptx import export_pptx
+    export_pptx(ir, tmp_path / "e.pptx")

@@ -87,6 +87,18 @@ pub struct Bar {
     pub label: String,
     /// Highlighted bar.
     pub highlighted: bool,
+    /// Baseline y of the value label.
+    pub label_y: f32,
+    /// The label sits inside the bar top (white) because above the bar it would touch the reference line.
+    pub label_inside: bool,
+}
+
+/// Box of a value label centred on a bar: `(x0, x1, top, bottom)` in slide pixels.
+#[must_use]
+pub fn label_box(bar_x_center: f32, text: &str, size: f32, baseline: f32) -> (f32, f32, f32, f32) {
+    #[expect(clippy::cast_precision_loss, reason = "label lengths are tiny")]
+    let w = text.chars().count() as f32 * size * 0.62;
+    (bar_x_center - w / 2.0, bar_x_center + w / 2.0, baseline - size * 0.8, baseline + size * 0.2)
 }
 
 /// A tick on the value axis.
@@ -158,6 +170,7 @@ pub struct ChartLayout {
 /// Left margin for value-axis labels, bottom for category labels, top for value labels, right padding.
 const MARGIN: (f32, f32, f32, f32) = (96.0, 64.0, 48.0, 32.0);
 const BAR_FRACTION: f32 = 0.6;
+const LABEL_SIZE: f32 = 26.0;
 
 /// A "nice" axis step for `max` aiming at about five ticks.
 #[must_use]
@@ -211,7 +224,19 @@ pub fn layout_chart(spec: &ChartSpec, frame: Rect) -> Result<ChartLayout, String
         .map(|(i, &value)| {
             let x = plot.x + band * i as f32 + (band - bar_w) / 2.0;
             let y = y_of(value);
-            Bar { index: i, value, rect: Rect { x, y, w: bar_w, h: plot.bottom() - y }, label: fmt(value), highlighted: spec.highlight == Some(i) }
+            let rect = Rect { x, y, w: bar_w, h: plot.bottom() - y };
+            let label = fmt(value);
+            let above = y - 12.0;
+            let hits = |base: f32| {
+                spec.reference.as_ref().is_some_and(|r| {
+                    let (_, _, top, bottom) = label_box(x + bar_w / 2.0, &label, LABEL_SIZE, base);
+                    let ry = y_of(r.value);
+                    ry + 2.0 > top && ry - 2.0 < bottom
+                })
+            };
+            let inside = hits(above) && rect.h > LABEL_SIZE + 24.0;
+            let label_y = if inside { y + LABEL_SIZE + 8.0 } else { above };
+            Bar { index: i, value, rect, label, highlighted: spec.highlight == Some(i), label_y, label_inside: inside }
         })
         .collect();
     let categories = spec
@@ -233,9 +258,33 @@ pub fn layout_chart(spec: &ChartSpec, frame: Rect) -> Result<ChartLayout, String
         gap: (1.0 - BAR_FRACTION) / BAR_FRACTION,
         colors: spec.colors.clone(),
         font_family: "Noto Sans".into(),
-        label_size: 26.0,
+        label_size: LABEL_SIZE,
         axis_size: 22.0,
     })
+}
+
+/// `text-on-line`: a value label whose box crosses the reference line of its chart.
+#[must_use]
+pub fn check(slide: &SlideIr) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for node in slide.nodes.iter().filter(|n| n.kind == NodeKind::Chart) {
+        let Some(layout) = node.data.as_ref().and_then(|d| d.get("layout")).and_then(|l| serde_json::from_value::<ChartLayout>(l.clone()).ok()) else { continue };
+        let Some(r) = &layout.reference else { continue };
+        for b in &layout.bars {
+            let (x0, x1, top, bottom) = label_box(b.rect.x + b.rect.w / 2.0, &b.label, layout.label_size, b.label_y);
+            if r.y + 1.5 > top && r.y - 1.5 < bottom && x1 > r.x0 && x0 < r.x1 {
+                out.push(Finding {
+                    rule: "text-on-line".into(),
+                    severity: Severity::Error,
+                    slide: slide.id.clone(),
+                    element: Some(node.id.clone()),
+                    rect: Some(Rect { x: x0, y: top, w: x1 - x0, h: bottom - top }),
+                    message: format!("value label `{}` of {} crosses the reference line `{}`", b.label, node.id, r.label),
+                });
+            }
+        }
+    }
+    out
 }
 
 /// Turns every `chart` node of a slide into a node whose `data` holds `{spec, layout}`; unusable specs become findings.
@@ -320,6 +369,26 @@ mod tests {
         let expect = l.plot.bottom() - (288.0 / 500.0) as f32 * l.plot.h;
         assert!((r.y - expect).abs() < 1e-3 && (r.x0, r.x1) == (l.plot.x, l.plot.right()));
         assert!(r.y > l.bars[3].rect.y && r.y < l.bars[0].rect.y, "between the 200 and 420 bars");
+    }
+
+    #[test]
+    fn a_label_that_would_sit_on_the_reference_line_moves_inside_its_bar() {
+        // the example deck: 260 is just below the 288 average line
+        let s = ChartSpec { series: vec![Series { name: "d".into(), values: vec![200.0, 240.0, 280.0, 260.0, 330.0, 420.0] }], categories: ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"].map(String::from).to_vec(), ..spec() };
+        let l = layout_chart(&s, Rect { x: 0.0, y: 0.0, w: 1500.0, h: 560.0 }).unwrap();
+        assert!(l.bars[3].label_inside && !l.bars[0].label_inside, "{:?}", l.bars.iter().map(|b| b.label_inside).collect::<Vec<_>>());
+        let mut slide = SlideIr::new("s");
+        let mut node = crate::ir::IrNode::new("s/c", "div", NodeKind::Chart, l.frame);
+        node.data = Some(serde_json::json!({ "layout": l.clone() }));
+        slide.nodes.push(node.clone());
+        assert_eq!(check(&slide), vec![]);
+        // forcing the old placement is caught
+        let mut bad = l;
+        bad.bars[3].label_y = bad.bars[3].rect.y - 12.0;
+        node.data = Some(serde_json::json!({ "layout": bad }));
+        slide.nodes = vec![node];
+        let f = check(&slide);
+        assert_eq!((f.len(), f[0].rule.as_str()), (1, "text-on-line"));
     }
 
     #[test]

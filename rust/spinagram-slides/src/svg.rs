@@ -191,7 +191,8 @@ fn draw_chart(g: &mut String, l: &crate::chart::ChartLayout) {
         let fill = if b.highlighted { &c.highlight } else { &c.accent };
         let r = b.rect;
         let _ = write!(g, "<path d=\"{}\" fill=\"{fill}\"/>", rrect(r, &Radii { tl: 6.0, tr: 6.0, br: 0.0, bl: 0.0 }));
-        svg_text(g, (r.x + r.w / 2.0, r.y - 12.0), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color: "#1f2933", family: &l.font_family }, &b.label);
+        let color = if b.label_inside { "#ffffff" } else { "#1f2933" };
+        svg_text(g, (r.x + r.w / 2.0, b.label_y), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color, family: &l.font_family }, &b.label);
     }
     for cat in &l.categories {
         svg_text(g, (cat.x, cat.y + l.axis_size), &TextStyle { size: l.axis_size, weight: 400, anchor: "middle", color: &c.text, family: &l.font_family }, &cat.text);
