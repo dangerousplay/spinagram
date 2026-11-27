@@ -136,6 +136,7 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
         let mut slide = build_slide(id, &doc, &html.data, &css_model, input.t_ms);
         slide.notes.clone_from(&decl.notes);
         slide.provenance = provenance;
+        findings.extend(spinagram_slides::chart::enrich(&mut slide));
         slides.push(slide);
         qa_pending.push(slides.len() - 1);
     }
@@ -240,6 +241,35 @@ export default () => <Frame>
             assert!(rules.contains(&(want, "title")), "{want} missing in {rules:?}");
         }
         assert!(!ir.findings.iter().any(|f| f.slide == "kpis" && f.severity == Severity::Error), "{:?}", ir.findings);
+    }
+
+    const CHART_SLIDE: &str = r#"import { Frame, Title, Chart } from "@spinagram/slides";
+export default () => <Frame><Title>Deploys</Title>
+  <Chart width={1500} height={560} spec={{ type: "column", categories: ["Q1", "Q2", "Q3", "Q4"],
+    series: [{ name: "Deploys", values: [200, 240, 280, 420] }], reference: { value: 288, label: "avg 288" }, highlight: 3 }} /></Frame>;"#;
+
+    #[test]
+    fn a_chart_gets_a_layout_in_the_ir_and_is_drawn_in_the_svg() {
+        let files = deck(&[("slides/kpis.tsx", CHART_SLIDE)]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        assert!(ir.findings.is_empty(), "{:?}", ir.findings);
+        let kpis = &ir.slides[1];
+        let chart = kpis.nodes.iter().find(|n| n.kind == spinagram_slides::ir::NodeKind::Chart).expect("chart node");
+        assert!((chart.rect.w - 1500.0).abs() < 0.01 && (chart.rect.h - 560.0).abs() < 0.01);
+        let layout: spinagram_slides::chart::ChartLayout = serde_json::from_value(chart.data.as_ref().unwrap()["layout"].clone()).unwrap();
+        assert_eq!(layout.bars.len(), 4);
+        assert!(layout.bars[3].highlighted && layout.plot.x > chart.rect.x && layout.plot.bottom() < chart.rect.bottom());
+        let svg = spinagram_slides::svg::render_svg(kpis);
+        assert!(svg.contains(">avg 288<") && svg.contains(">420<") && svg.contains("stroke-dasharray"), "{svg}");
+    }
+
+    #[test]
+    fn a_bad_chart_spec_is_a_finding_naming_the_element() {
+        let bad = CHART_SLIDE.replace("values: [200, 240, 280, 420]", "values: [200, 240]");
+        let files = deck(&[("slides/kpis.tsx", &bad)]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        let f = ir.findings.iter().find(|f| f.rule == "chart-error").expect("finding");
+        assert!(f.message.contains("2 values for 4 categories") && f.element.is_some(), "{f:?}");
     }
 
     #[test]

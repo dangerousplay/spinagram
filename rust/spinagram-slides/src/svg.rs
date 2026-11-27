@@ -130,6 +130,9 @@ pub fn render_svg(slide: &SlideIr) -> String {
         if let (Some(ring), Some(edge)) = (border_ring(&node.border, r, &node.radii), node.border.top) {
             let _ = write!(g, "<path d=\"{ring}\" fill=\"{}\"{} fill-rule=\"evenodd\"/>", rgb(edge.color), alpha_attr("fill", edge.color));
         }
+        if let Some(layout) = chart_layout(node) {
+            draw_chart(&mut g, &layout);
+        }
         for run in &node.text {
             let mut text = String::new();
             html_escape::encode_text_to_string(&run.text, &mut text);
@@ -154,6 +157,49 @@ pub fn render_svg(slide: &SlideIr) -> String {
     }
     let defs = if defs.is_empty() { String::new() } else { format!("<defs>{defs}</defs>\n") };
     format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">\n{defs}{body}</svg>\n")
+}
+
+fn chart_layout(node: &IrNode) -> Option<crate::chart::ChartLayout> {
+    let layout = node.data.as_ref()?.get("layout")?;
+    serde_json::from_value(layout.clone()).ok()
+}
+
+struct TextStyle<'a> {
+    size: f32,
+    weight: u16,
+    anchor: &'a str,
+    color: &'a str,
+    family: &'a str,
+}
+
+fn svg_text(out: &mut String, (x, y): (f32, f32), st: &TextStyle<'_>, text: &str) {
+    let TextStyle { size, weight, anchor, color, family } = *st;
+    let mut t = String::new();
+    html_escape::encode_text_to_string(text, &mut t);
+    let _ = write!(out, "<text x=\"{}\" y=\"{}\" font-family=\"'{family}'\" font-size=\"{}\" font-weight=\"{weight}\" text-anchor=\"{anchor}\" fill=\"{color}\">{t}</text>", n(x), n(y), n(size));
+}
+
+/// Draws a column chart from its layout: grid, baseline, bars, labels and the reference line.
+fn draw_chart(g: &mut String, l: &crate::chart::ChartLayout) {
+    let c = &l.colors;
+    for t in &l.ticks {
+        let stroke = if t.value == 0.0 { &c.text } else { &c.grid };
+        let _ = write!(g, "<path d=\"M{} {}H{}\" stroke=\"{stroke}\" stroke-width=\"{}\" fill=\"none\"/>", n(l.plot.x), n(t.y), n(l.plot.right()), if t.value == 0.0 { "2" } else { "1" });
+        svg_text(g, (l.plot.x - 16.0, t.y + l.axis_size * 0.35), &TextStyle { size: l.axis_size, weight: 400, anchor: "end", color: &c.text, family: &l.font_family }, &t.label);
+    }
+    for b in &l.bars {
+        let fill = if b.highlighted { &c.highlight } else { &c.accent };
+        let r = b.rect;
+        let _ = write!(g, "<path d=\"{}\" fill=\"{fill}\"/>", rrect(r, &Radii { tl: 6.0, tr: 6.0, br: 0.0, bl: 0.0 }));
+        svg_text(g, (r.x + r.w / 2.0, r.y - 12.0), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color: "#1f2933", family: &l.font_family }, &b.label);
+    }
+    for cat in &l.categories {
+        svg_text(g, (cat.x, cat.y + l.axis_size), &TextStyle { size: l.axis_size, weight: 400, anchor: "middle", color: &c.text, family: &l.font_family }, &cat.text);
+    }
+    if let Some(r) = &l.reference {
+        let _ = write!(g, "<path d=\"M{} {}H{}\" stroke=\"{}\" stroke-width=\"3\" stroke-dasharray=\"12 8\" fill=\"none\"/>", n(r.x0), n(r.y), n(r.x1), c.reference);
+        svg_text(g, (r.x1, r.y - 12.0), &TextStyle { size: l.axis_size, weight: 700, anchor: "end", color: &c.reference, family: &l.font_family }, &r.label);
+    }
 }
 
 fn node_index(slide: &SlideIr, node: &IrNode) -> usize {

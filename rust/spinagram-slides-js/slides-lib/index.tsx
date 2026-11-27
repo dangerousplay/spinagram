@@ -83,3 +83,16 @@ export const Table = ({ columns, rows, numeric }: { columns: string[]; rows: (st
     ))}
   </table>
 );
+
+/** A native column chart: declare it once; the preview draws it and PowerPoint gets a data-editable chart. */
+export type ChartSpec = {
+  type: "column";
+  categories: string[];
+  series: { name: string; values: number[] }[];
+  reference?: { value: number; label: string };
+  highlight?: number;
+  valueLabels?: boolean;
+};
+export const Chart = ({ spec, width, height, id }: { spec: ChartSpec; width: number; height: number; id?: string }) => (
+  <div id={id} data-sp-kind="chart" data-sp-chart={JSON.stringify(spec)} style={{ width, height }} />
+);
