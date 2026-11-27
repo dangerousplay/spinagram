@@ -11,7 +11,7 @@ no silent test deletion, `SPEC_DEVIATION` markers where design is not followed. 
 **Memory safety on this machine (it freezes instead of OOM-killing):** every cargo/pytest/bun/wasm build runs through
 `CAP="<repo-parent>/…/scripts/capped"` as `$CAP -m 6G -- <cmd>` with `cargo … -j 4`. Exit 137 is a result to record, not to retry larger.
 
-**Hygiene gate (every commit):** `git grep -nI -i -E "sicredi|devconsole|\\bser cas|epepa"` prints nothing. Examples are neutral ("Example Co", synthetic numbers).
+**Hygiene gate (every commit):** `git grep -nI -i -E "sicredi|devconsole|\bser cas|epepa"` prints nothing. Examples are neutral ("Example Co", synthetic numbers).
 
 ## Test Coverage Matrix (no `.specs/codebase/TESTING.md` exists; this table is the project's for slides)
 
@@ -34,7 +34,7 @@ no silent test deletion, `SPEC_DEVIATION` markers where design is not followed. 
 | full-py | `$CAP -m 6G -- uv run --all-extras pytest -q` and `SPINAGRAM_RUST=0 …` (existing suite stays green, golden diagram SVGs byte-identical) |
 | parity | `$CAP -m 6G -- uv run --all-extras python rust/bench/svg_png_parity.py --svg-only` (diagram SVG bytes unchanged) |
 | wasm | `cd rust && $CAP -m 6G -- cargo build -j 4 -p spinagram-wasm --target wasm32-unknown-unknown --release` (+ `--features slides` from M2) |
-| hygiene | `git grep -nI -i -E "sicredi|devconsole|\\bser cas|epepa"` → empty |
+| hygiene | `git grep -nI -i -E "sicredi|devconsole|\bser cas|epepa"` → empty |
 
 ---
 
