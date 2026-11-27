@@ -1,0 +1,15 @@
+[package]
+name = "spinagram-slides-js"
+description = "spinagram slides, native side: TSX compiler (oxc), module linker and the Boa host that runs React"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+oxc = { version = "0.160", features = ["transformer", "codegen", "semantic"] }
+serde_json = "1"
+thiserror = "2"
+
+[lints]
+workspace = true
