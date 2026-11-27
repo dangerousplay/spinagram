@@ -306,9 +306,12 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 | SLD-37 | P1 Tailwind: slide preset (tokens → theme, rem scale) | - | Done (TW4) |
 | SLD-38 | P1 Tailwind: unresolved @import finding | - | Done (TW6) |
 | SLD-39 | P1 Tailwind: per-side borders, PPTX table headers and rich cells | - | Done (TW7, TW8) |
+| SLD-40 | P1 QA: diagram label collisions with edges/boxes and node text overlap are findings | Q | Pending |
+| SLD-41 | P1 QA: `min-font-size` (warn < 18 px, error < 12 px at 1920 width) | Q | Pending |
+| SLD-42 | P1 QA: text contrast (WCAG 4.5:1, 3:1 large) | Q | Pending |
 | SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned seam (design §9) |
 
-**Coverage:** 39 total, 37 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
+**Coverage:** 42 total, 37 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
 
 ---
 
