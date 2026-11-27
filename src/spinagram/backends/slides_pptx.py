@@ -680,10 +680,11 @@ def _diagram(slide, node: dict, scene, svg_parts: dict) -> None:
     grp = slide.shapes.add_group_shape(new)
     grp.name = node["id"]
     r = node["rect"]
-    k = min(r["w"] / scene.width, r["h"] / scene.height)
-    w, h = scene.width * k, scene.height * k
+    vx, vy, vw, vh = scene.view or (0.0, 0.0, scene.width, scene.height)
+    k = min(r["w"] / vw, r["h"] / vh)  # the same aspect-fit as the SVG writer's nested viewBox (meet, centred)
+    w, h = vw * k, vh * k
     xfrm = grp._element.grpSpPr.find(qn("a:xfrm"))  # noqa: SLF001
-    for tag, (a, b) in (("a:chOff", (0, 0)), ("a:chExt", (_e(scene.width), _e(scene.height)))):
+    for tag, (a, b) in (("a:chOff", (_e(vx), _e(vy))), ("a:chExt", (_e(vw), _e(vh)))):
         el = xfrm.find(qn(tag))
         el.set("x" if tag == "a:chOff" else "cx", str(a))
         el.set("y" if tag == "a:chOff" else "cy", str(b))

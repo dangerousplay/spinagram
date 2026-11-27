@@ -5,6 +5,6 @@ export default () => (
   <Frame>
     <Title>How a change ships</Title>
     <Text>The diagram comes from specs/flow.yaml.</Text>
-    <Diagram src="specs/flow.yaml" width={1280} height={720} />
+    <Diagram src="specs/flow.yaml" />
   </Frame>
 );

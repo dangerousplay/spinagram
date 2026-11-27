@@ -241,6 +241,7 @@ class Scene:
     vendor_hints: dict[str, tuple[str, str, str]] = field(default_factory=dict)  # node → (title, vendor ref, icon)
     glyph_mapped: dict[str, str] = field(default_factory=dict)  # char → replacement (theme text.glyph_map)
     text_sizes: dict[str, tuple[float | None, float | None]] = field(default_factory=dict)  # card → (title, body)
+    view: tuple[float, float, float, float] | None = None  # embedded in a slide: the visible box (x, y, w, h) of the canvas
     text_scale_rows: set[str] = field(default_factory=set)  # rows/columns with same_text_scale on
     version_mismatch: tuple[str, str] | None = None  # (requires, installed) when the spec's pin is not met
 
@@ -269,3 +270,38 @@ class Scene:
                     for c in row:
                         add(c.block)
         return list(seen.values())
+
+
+def item_box(item: Item) -> tuple[float, float, float, float] | None:
+    """The box (x0, y0, x1, y1) an item draws into: shapes, text, connectors (with their labels), lines, images, tables."""
+    from .text import measure
+
+    if isinstance(item, (Shape, Image, TableGrid)):
+        return (item.x, item.y, item.x + item.w, item.y + item.h)
+    if isinstance(item, Line):
+        return (min(item.x1, item.x2), min(item.y1, item.y2), max(item.x1, item.x2), max(item.y1, item.y2))
+    if isinstance(item, Text):
+        b = item.block
+        w = max((measure(ln, b.font) for ln in b.lines), default=0.0)
+        x0 = item.x - (w if item.anchor == "end" else w / 2 if item.anchor == "middle" else 0)
+        return (x0, item.top, x0 + w, item.top + b.height)
+    if isinstance(item, Connector):
+        xs = [p[0] for p in item.points]
+        ys = [p[1] for p in item.points]
+        box = (min(xs), min(ys), max(xs), max(ys))
+        lb = item_box(item.label) if item.label is not None else None
+        return box if lb is None else (min(box[0], lb[0]), min(box[1], lb[1]), max(box[2], lb[2]), max(box[3], lb[3]))
+    return None
+
+
+def embed(scene: Scene, pad: float = 8.0) -> Scene:
+    """The scene as a slide element: no page chrome (bar, title, kicker, footer, logo: the slide owns them), a transparent
+    canvas and a ``view`` cropped to the content, so the diagram fills the element box it is fitted to."""
+    scene.items = [i for i in scene.items if not str(getattr(i, "id", "")).startswith("chrome-")]
+    boxes = [b for b in (item_box(i) for i in scene.items) if b is not None]
+    if boxes:
+        x0, y0 = min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad
+        x1, y1 = max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad
+        scene.view = (x0, y0, x1 - x0, y1 - y0)
+    scene.background = "none"
+    return scene

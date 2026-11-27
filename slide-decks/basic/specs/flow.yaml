@@ -1,10 +1,10 @@
 id: release-flow
 title: Release flow
 nodes:
-  - {id: commit, at: [60, 200, 340, 140], style: dark, title: Commit}
-  - {id: build, at: [520, 200, 340, 140], title: Build, text: Automated}
-  - {id: review, at: [980, 200, 340, 140], style: warning, title: Review, text: Two approvers}
-  - {id: ship, at: [1440, 200, 340, 140], title: Ship, text: Staged rollout}
+  - {id: commit, at: [80, 200, 300, 150], style: dark, title: Commit, text: Merge request}
+  - {id: build, at: [560, 200, 300, 150], title: Build, text: Automated}
+  - {id: review, at: [1040, 200, 300, 150], style: warning, title: Review, text: Two approvers}
+  - {id: ship, at: [1520, 200, 300, 150], title: Ship, text: Staged rollout}
 edges:
   - commit -> build
   - build -> review

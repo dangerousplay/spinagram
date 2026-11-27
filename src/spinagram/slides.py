@@ -133,11 +133,26 @@ def deck_config(folder: str | Path) -> dict[str, Any]:
         raise SlidesError(str(exc)) from exc
 
 
+_LABEL_KINDS = {"label", "label-collision", "edge-through-box"}
+
+
+def _diagram_finding(issue: Any, slide: str, element: str) -> dict[str, Any] | None:
+    """A diagram QA issue as a deck finding: label collisions with edges/boxes are errors (SLD-40), other P0 issues errors, P1 warnings."""
+    if issue.kind in {"outside-safe-area", "text-scale-mismatch"} or issue.item.startswith("chrome-") or issue.severity == "P2":
+        return None
+    label = issue.kind in _LABEL_KINDS
+    rule = "diagram-label-collision" if label else "diagram-issue"
+    severity = "error" if label or issue.severity == "P0" else "warning"
+    return {"rule": rule, "severity": severity, "slide": slide, "element": element, "rect": None,
+            "message": f"diagram `{issue.scene}` {issue.item}: {issue.kind} - {issue.detail}"}
+
+
 def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
     """Resolve every ``<Diagram src>`` of the IR through the diagram pipeline: the SVG goes into the node (the SVG writer nests it),
     the scene stays in ``ir["_scenes"]`` for the PowerPoint writer (keys starting with ``_`` never reach the core)."""
-    from . import api, yaml_io
+    from . import api, qa, yaml_io
     from .backends.svg import to_svg
+    from .scene import embed
     from .theme import Theme
 
     theme = ir.get("_theme") or Theme.load(_dark_dir() if mode == "dark" else None)
@@ -157,6 +172,11 @@ def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
                 if chosen is None:
                     raise SlidesError(f"no diagram `{pick}` in {spec}")
                 scene = api.scenes([chosen], theme)[0]
+                for issue in qa.check(scene):
+                    f = _diagram_finding(issue, slide["id"], node["id"])
+                    if f:
+                        ir["findings"].append(f)
+                scene = embed(scene)
             except (SlidesError, ValueError, KeyError, OSError) as exc:
                 ir["findings"].append({"rule": "diagram-error", "severity": "error", "slide": slide["id"], "element": node["id"],
                                        "rect": None, "message": f"<Diagram src=\"{src}\">: {exc}"})
