@@ -104,3 +104,16 @@ D2 after the fixes: title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.62 %, part
 
 D2 after M4 (8 slides): title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.62 %, parts 2.36 %, compare 0.52 %, flow 0.83 %, components 0.79 %.
 Limitation: the browser (wasm) preview does not draw `<Diagram>` / `<Icon>` (server preview and exports do).
+
+## M4 verification (2026-11-27, orchestrator — author ≠ verifier)
+
+**Diff range:** `f9f65ed..3383765` (9 commits). Verified: 45 branch commits on the noreply identity, 0 attribution
+lines, hygiene grep 0 hits, no blob > 200 KB added; `deck check slide-decks/basic` → 8 slides, 0 errors, 0 findings;
+`deck build -f svg,pptx` ok; LibreOffice render compared by eye with the SVG for `parts`, `compare`, `flow`,
+`components`. V-04 (doughnut labels 70/33/18), V-05 (thin bullet measure, ranges visible), V-06 (waterfall labels above
+the steps, legends left-aligned) confirmed fixed in the PPTX. Components slide matches. Gates are author-reported.
+
+| ID | Severity | Finding | Expected |
+|---|---|---|---|
+| V-08 | Medium | `<Diagram src>` on the `flow` slide renders the diagram **with its own page chrome** (top rule, "Release flow" title, `release-flow` id, footer rule) under the slide's title — SLD-22 says "without its own page chrome" | Embedded diagrams render chrome-less (no bar/title/kicker/footer), like the `theme-slide` variant idea; the slide owns title and source |
+| V-09 | Low | Diagram geometry differs between outputs: in the PPTX the diagram title and boxes are larger than in the SVG, and the `approval` edge label overlaps the arrow and the Review/Ship box edges; the diagram fills only ~⅓ of the slide height, leaving ~40 % empty | Same scale and label placement in SVG and PPTX (one fit rule); the diagram scales to its element box; `deck check` flags a diagram label colliding with an edge/box |
