@@ -217,14 +217,14 @@ fn text_contrast_follows_wcag_for_normal_and_large_text() {
     let found = |classes: &str| -> Vec<spinagram_slides::ir::Severity> {
         preset_deck(css, classes, &[]).findings.iter().filter(|f| f.rule == "text-contrast").map(|f| f.severity).collect()
     };
-    assert!(found("w-[300px] bg-white text-slate-900 text-base").is_empty());
+    assert_eq!(found("w-[300px] bg-white text-slate-900 text-base"), Vec::<spinagram_slides::ir::Severity>::new());
     // dark blue on dark blue: the V-19 defect
     assert_eq!(found("w-[300px] bg-blue-900 text-blue-800 text-base"), vec![spinagram_slides::ir::Severity::Error]);
     // slate-400 on white is ~2.6:1: an error; slate-500 is ~4.8:1 and passes
     assert_eq!(found("w-[300px] bg-white text-slate-400 text-base").len(), 1);
-    assert!(found("w-[300px] bg-white text-slate-500 text-base").is_empty());
+    assert_eq!(found("w-[300px] bg-white text-slate-500 text-base"), Vec::<spinagram_slides::ir::Severity>::new());
     // 3.3:1 passes as large text (>= 24 px) and fails as normal text
-    assert!(found("w-[300px] bg-white text-blue-500 text-2xl").is_empty());
+    assert_eq!(found("w-[300px] bg-white text-blue-500 text-2xl"), Vec::<spinagram_slides::ir::Severity>::new());
     assert_eq!(found("w-[300px] bg-white text-blue-500 text-xs"), vec![spinagram_slides::ir::Severity::Warning]);
 }
 
