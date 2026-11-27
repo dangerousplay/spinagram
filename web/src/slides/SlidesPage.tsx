@@ -1,11 +1,43 @@
 import { useEffect, useRef, useState } from "react";
 import { apply, empty, fromSummary, svgUrl, type DeckState } from "./state";
+import type { SlideOut } from "./browserRuntime";
+import type { SlidesRequest, SlidesResponse } from "./worker";
 
 /** `spinagram deck serve`: every slide at 1920x1080 scaled to the window, updated by `slide` events. */
 export default function SlidesPage({ initial }: { initial: DeckState }) {
   const [deck, setDeck] = useState<DeckState>(initial);
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(960);
+  // "server": the server renders SVG; "browser": React runs in a Web Worker and the slides wasm renders (preview = export)
+  const [engine, setEngine] = useState<"server" | "browser">("server");
+  const [local, setLocal] = useState<Record<string, SlideOut>>({});
+  const worker = useRef<Worker | null>(null);
+  const job = useRef(0);
+  useEffect(() => {
+    if (engine !== "browser") return;
+    let dead = false;
+    const run = async () => {
+      const [bundle, runtime, f0, f1] = await Promise.all([
+        fetch("/api/deck/bundle").then((r) => r.json()),
+        fetch("/api/deck/runtime.js").then((r) => r.text()),
+        fetch("/api/deck/fonts/0").then((r) => r.arrayBuffer()),
+        fetch("/api/deck/fonts/1").then((r) => r.arrayBuffer()),
+      ]);
+      if (dead || bundle.error) return;
+      worker.current ??= new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+      const id = ++job.current;
+      const w = worker.current;
+      w.onmessage = (e: MessageEvent<SlidesResponse>) => {
+        if (dead || e.data.id !== id) return;
+        if (e.data.ok) setLocal(Object.fromEntries(e.data.slides.map((s) => [s.id, s])));
+      };
+      w.postMessage({ id, runtime, bundle, fonts: [f0, f1] } satisfies SlidesRequest);
+    };
+    void run();
+    return () => {
+      dead = true;
+    };
+  }, [engine, deck]);
   useEffect(() => {
     const es = new EventSource("/api/events");
     es.onmessage = (m) => setDeck((d) => apply(d, JSON.parse(m.data)));
@@ -20,14 +52,27 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
   return (
     <div ref={box} style={{ fontFamily: "system-ui", padding: 16, background: "#f1f3f5", minHeight: "100vh" }}>
       <h1 style={{ fontSize: 18, margin: "0 0 12px" }}>{deck.title || "Slides"}</h1>
+      <label style={{ fontSize: 12, display: "block", marginBottom: 8 }}>
+        Render in{" "}
+        <select value={engine} onChange={(e) => setEngine(e.target.value as "server" | "browser")}>
+          <option value="server">server (native)</option>
+          <option value="browser">browser (WASM)</option>
+        </select>
+      </label>
       {deck.error && <pre style={{ background: "#fdecea", color: "#8a1c12", padding: 12, whiteSpace: "pre-wrap" }}>{deck.error}</pre>}
       {deck.slides.map((s) => (
         <section key={s.id} id={s.id} style={{ margin: "0 auto 24px", width }}>
           <div style={{ fontSize: 12, color: "#52606d", marginBottom: 4 }}>{s.id}</div>
           <div style={{ position: "relative", width, height: (width * 9) / 16, background: "#fff", boxShadow: "0 1px 4px rgba(0,0,0,.2)" }}>
-            <img src={svgUrl(s)} alt={s.id} width={width} height={(width * 9) / 16} style={{ display: "block", opacity: s.error ? 0.35 : 1 }} />
-            {s.error && (
-              <pre style={{ position: "absolute", inset: 0, margin: 0, padding: 16, color: "#8a1c12", whiteSpace: "pre-wrap", overflow: "auto", font: "13px ui-monospace, monospace" }}>{s.error}</pre>
+            <img
+              src={engine === "browser" && local[s.id]?.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(local[s.id].svg as string)}` : svgUrl(s)}
+              alt={s.id}
+              width={width}
+              height={(width * 9) / 16}
+              style={{ display: "block", opacity: s.error || local[s.id]?.error ? 0.35 : 1 }}
+            />
+            {(engine === "browser" ? local[s.id]?.error : s.error) && (
+              <pre style={{ position: "absolute", inset: 0, margin: 0, padding: 16, color: "#8a1c12", whiteSpace: "pre-wrap", overflow: "auto", font: "13px ui-monospace, monospace" }}>{engine === "browser" ? local[s.id]?.error : s.error}</pre>
             )}
           </div>
         </section>

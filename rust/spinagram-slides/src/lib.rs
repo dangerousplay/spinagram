@@ -9,4 +9,5 @@ pub mod ir_build;
 pub mod ir;
 pub mod layout;
 pub mod qa;
+pub mod render;
 pub mod svg;

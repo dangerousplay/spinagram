@@ -65,3 +65,33 @@ def test_http_endpoints(deck):
         r = c.get("/api/slides/title.svg")
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and "<svg" in r.text
         assert c.get("/api/slides/nope.svg").status_code == 404
+
+
+FIXTURE = __import__("pathlib").Path(__file__).resolve().parent.parent / "rust" / "spinagram-wasm" / "tests" / "golden" / "slides-basic.json"
+
+
+def test_browser_bundle_matches_the_committed_wasm_fixture():
+    """`rust/spinagram-wasm/tests/slides.test.ts` renders this bundle in a JS engine + wasm and compares it with the native SVGs.
+    Regenerate with UPDATE_GOLDEN=1."""
+    import json
+    import os
+    from pathlib import Path
+
+    from spinagram import slides
+    deck = Path(__file__).resolve().parent.parent / "slide-decks" / "basic"
+    ir = slides.build_ir(deck)
+    fresh = {"bundle": slides.browser_bundle(deck), "svgs": {s["id"]: slides.render_svg(ir, s["id"]) for s in ir["slides"]}}
+    text = json.dumps(fresh, indent=1, sort_keys=True) + "\n"
+    if os.environ.get("UPDATE_GOLDEN") == "1":
+        FIXTURE.write_text(text)
+    assert FIXTURE.read_text() == text, "fixture is stale: UPDATE_GOLDEN=1 uv run pytest tests/test_slides_serve.py"
+
+
+def test_browser_endpoints_serve_bundle_runtime_and_fonts(deck):
+    with TestClient(create_slides_app(deck, watch=False), base_url="http://127.0.0.1") as c:
+        b = c.get("/api/deck/bundle").json()
+        assert b["entry"] == "deck.tsx" and "__sp_define" in b["script"] and len(b["css"]) >= 2
+        assert [s["id"] for s in b["config"]["slides"]] == ["title", "kpis"] and "facts" in b["data"]
+        assert "__sp_mount_slide" in c.get("/api/deck/runtime.js").text
+        assert c.get("/api/deck/fonts/0").content[:4] in (b"\x00\x01\x00\x00", b"true", b"OTTO")
+        assert c.get("/api/deck/fonts/9").status_code == 404

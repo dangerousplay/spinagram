@@ -18,4 +18,10 @@ if command -v wasm-opt >/dev/null 2>&1; then
     wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int -o "$f.opt" "$f" && mv "$f.opt" "$f"
   done
 fi
+# slides preview: a separate wasm (Takumi layout) loaded only by the Slides page; web/src/wasm-slides and pkg-node-slides
+CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo build --manifest-path "$rust/Cargo.toml" -p spinagram-wasm --features slides --target wasm32-unknown-unknown --release --target-dir "$rust/target-slides"
+swasm="$rust/target-slides/wasm32-unknown-unknown/release/spinagram_wasm.wasm"
+wasm-bindgen --remove-name-section --remove-producers-section --target web --out-dir "$rust/../web/src/wasm-slides" --out-name spinagram_wasm "$swasm"
+wasm-bindgen --target nodejs --out-dir "$here/pkg-node-slides" --out-name spinagram_wasm "$swasm"
+echo "slides wasm: $(gzip -c "$rust/../web/src/wasm-slides/spinagram_wasm_bg.wasm" | wc -c | tr -d ' ') bytes gzipped"
 echo "wasm: $(gzip -c "$rust/../web/src/wasm/spinagram_wasm_bg.wasm" | wc -c | tr -d ' ') bytes gzipped"

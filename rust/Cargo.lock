@@ -2739,6 +2739,7 @@ dependencies = [
  "js-sys",
  "serde_json",
  "spinagram-core",
+ "spinagram-slides",
  "wasm-bindgen",
 ]
 

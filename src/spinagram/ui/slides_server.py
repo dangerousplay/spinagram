@@ -123,6 +123,23 @@ def create_slides_app(folder: str | Path, watch: bool = True) -> Starlette:
             return _err(404 if s is None else 422, (s or {}).get("error") or "no such slide")
         return Response(s["svg"], media_type="image/svg+xml", headers=NO_STORE)
 
+    async def bundle(_: Request) -> Response:
+        """What the browser needs to run the deck itself (Slides page, browser engine mode)."""
+        try:
+            return JSONResponse(await run_in_threadpool(slides.browser_bundle, root), headers=NO_STORE)
+        except slides.SlidesError as exc:
+            return _err(422, str(exc))
+
+    async def runtime(_: Request) -> Response:
+        return Response(slides.runtime_js(), media_type="text/javascript", headers=NO_STORE)
+
+    async def font(req: Request) -> Response:
+        fonts = slides.default_fonts()
+        i = int(req.path_params["n"])
+        if not 0 <= i < len(fonts):
+            return _err(404, "no such font")
+        return Response(fonts[i], media_type="font/ttf")
+
     async def events(_: Request) -> Response:
         return StreamingResponse(bus.stream(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
@@ -130,7 +147,8 @@ def create_slides_app(folder: str | Path, watch: bool = True) -> Starlette:
     async def placeholder(_: Request) -> Response:
         return HTMLResponse(PLACEHOLDER)
 
-    routes = [Route("/api/deck", deck), Route("/api/slides/{sid}.svg", slide_svg), Route("/api/events", events)]
+    routes = [Route("/api/deck", deck), Route("/api/slides/{sid}.svg", slide_svg), Route("/api/events", events),
+              Route("/api/deck/bundle", bundle), Route("/api/deck/runtime.js", runtime), Route("/api/deck/fonts/{n:int}", font)]
     routes.append(Mount("/", StaticFiles(directory=STATIC, html=True)) if (STATIC / "index.html").is_file() else Route("/", placeholder))
 
     async def watcher(stop: asyncio.Event) -> None:

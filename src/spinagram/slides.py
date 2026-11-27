@@ -133,6 +133,24 @@ def build_ir(folder: str | Path, *, t_ms: int = 0, tokens: dict[str, str] | None
     return ir
 
 
+def browser_bundle(folder: str | Path, tokens: dict[str, str] | None = None) -> dict[str, Any]:
+    """What the browser needs to render the deck itself: linked ``script``, ``css`` list, loaded ``data`` and the ``config``."""
+    files = load_files(folder)
+    core = _core()
+    try:
+        config = json.loads(core.slides_deck_config(files, ENTRY))
+        data = load_sources(folder, config["data"])
+        b = json.loads(core.slides_bundle(files, ENTRY, json.dumps(tokens or {})))
+    except ValueError as exc:
+        raise SlidesError(str(exc)) from exc
+    return {**b, "entry": ENTRY, "data": data, "config": config}
+
+
+def runtime_js() -> str:
+    """The React runtime script shared by the native host and the browser."""
+    return _core().slides_runtime()
+
+
 def render_svg(ir: dict[str, Any], slide_id: str) -> str:
     """The SVG of one slide of an IR returned by :func:`build_ir`."""
     # the core re-reads the IR as JSON: the extra keys added by build_ir are ignored by serde

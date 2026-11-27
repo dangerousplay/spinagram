@@ -2,11 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use spinagram_slides::css::{CssModel, Tokens, token_css};
-use spinagram_slides::html::{Child, El, to_html};
+use spinagram_slides::css::{Tokens, token_css};
 use spinagram_slides::ir::{DeckIr, FontFace, Finding, Provenance, Severity, SlideIr};
-use spinagram_slides::ir_build::build_slide;
-use spinagram_slides::layout::{LayoutEngine, LayoutInput, TakumiEngine};
+use spinagram_slides::layout::TakumiEngine;
+use spinagram_slides::render::render_slide;
 
 use crate::deck::{DeckConfig, DeckError};
 use crate::host::Host;
@@ -56,15 +55,24 @@ fn finding(rule: &str, severity: Severity, slide: &str, message: String) -> Find
     Finding { rule: rule.into(), severity, slide: slide.into(), element: None, rect: None, message }
 }
 
-fn example_badge(root: &mut El) {
-    let badge = El {
-        ty: "div".into(),
-        key: Some("example-badge".into()),
-        id: None,
-        props: [("className".to_string(), "sp-example".into()), ("data-sp-kind".to_string(), "badge".into())].into(),
-        children: vec![Child::Text("EXAMPLE".into())],
-    };
-    root.children.push(Child::El(Box::new(badge)));
+/// What the browser needs to run the deck itself (design §7): the linked script and the style sheets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bundle {
+    /// Linked modules; run after the runtime with `__sp_mount_slide(entry, i)`.
+    pub script: String,
+    /// Style sheets in cascade order: token block, library CSS, then the deck's CSS imports.
+    pub css: Vec<String>,
+}
+
+/// Links the deck for the browser path.
+///
+/// # Errors
+/// [`DeckError::Compile`] when a file does not compile.
+pub fn bundle(files: &BTreeMap<String, String>, entry: &str, tokens: &Tokens) -> Result<Bundle, DeckError> {
+    let linked = link(files, entry).map_err(DeckError::Compile)?;
+    let mut css = vec![token_css(tokens), crate::SLIDES_CSS.to_string()];
+    css.extend(linked.css);
+    Ok(Bundle { script: linked.script, css })
 }
 
 /// Renders every slide of the deck.
@@ -89,7 +97,6 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
     let engine = TakumiEngine::new(input.fonts.clone())?;
     let mut css = vec![token_css(&input.tokens), crate::SLIDES_CSS.to_string()];
     css.extend(linked.css.iter().cloned());
-    let css_model = CssModel::parse(&css);
 
     let mut slides: Vec<SlideIr> = Vec::new();
     let mut findings: Vec<Finding> = Vec::new();
@@ -113,7 +120,7 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
         if findings.len() > before {
             continue;
         }
-        let Some(mut tree) = host.tree(id)? else {
+        let Some(tree) = host.tree(id)? else {
             findings.push(finding("slide-runtime-error", Severity::Error, id, "the slide rendered nothing".into()));
             continue;
         };
@@ -128,16 +135,12 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
                 example: p["example"].as_bool().unwrap_or(false),
             })
             .collect();
-        if provenance.iter().any(|p| p.example) {
-            example_badge(&mut tree);
-        }
-        let html = to_html(id, &tree).map_err(|e| DeckError::Config(serde::de::Error::custom(e.to_string())))?;
-        let doc = engine.paint(&LayoutInput { html: &html.html, css: &css, viewport: (1920, 1080) }, input.t_ms)?;
-        let mut slide = build_slide(id, &doc, &html.data, &css_model, input.t_ms);
+        let example = provenance.iter().any(|p| p.example);
+        let (mut slide, chart_findings) = render_slide(&engine, id, &tree, &css, example, input.t_ms)
+            .map_err(|e| DeckError::Config(serde::de::Error::custom(e.to_string())))?;
+        findings.extend(chart_findings);
         slide.notes.clone_from(&decl.notes);
         slide.provenance = provenance;
-        findings.extend(spinagram_slides::chart::enrich(&mut slide));
-        findings.extend(spinagram_slides::chart::check(&slide));
         slides.push(slide);
         qa_pending.push(slides.len() - 1);
     }

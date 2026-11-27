@@ -9,7 +9,7 @@ use serde::Deserialize;
 use spinagram_slides::html::El;
 
 /// The committed runtime bundle (`runtime/build.sh` rebuilds it).
-const RUNTIME: &str = include_str!("../runtime/runtime.js");
+pub const RUNTIME: &str = include_str!("../runtime/runtime.js");
 
 /// Most timer callbacks one settle may run before it gives up (an unbounded `setInterval` loop).
 const MAX_STEPS: usize = 200_000;

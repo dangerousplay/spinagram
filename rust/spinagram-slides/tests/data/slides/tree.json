@@ -1,0 +1,5 @@
+{"type":"div","props":{"className":"sp-frame"},"children":[
+ {"type":"h1","props":{"className":"sp-title"},"children":["Preview equals export"]},
+ {"type":"div","props":{"className":"sp-row"},"children":[
+  {"type":"div","props":{"className":"sp-card"},"children":[{"type":"div","props":{"className":"sp-stat-label"},"children":["Lead time"]},{"type":"div","props":{"className":"sp-stat-value"},"children":["4.2"]}]},
+  {"type":"div","props":{"className":"sp-card"},"children":[{"type":"div","props":{"className":"sp-stat-label"},"children":["Deploys"]},{"type":"div","props":{"className":"sp-stat-value"},"children":["312"]}]}]}]}

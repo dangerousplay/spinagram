@@ -51,6 +51,23 @@ fn slides_svg(ir_json: &str, slide: &str) -> PyResult<String> {
     Ok(spinagram_slides::svg::render_svg(s))
 }
 
+/// The browser bundle of a deck as JSON: `{script, css}` (linked modules and style sheets).
+#[pyfunction]
+#[pyo3(signature = (files, entry, tokens_json = "{}"))]
+fn slides_bundle(py: Python<'_>, files: BTreeMap<String, String>, entry: &str, tokens_json: &str) -> PyResult<String> {
+    let overrides: Tokens = serde_json::from_str(tokens_json).map_err(value_error)?;
+    let mut tokens = default_tokens();
+    tokens.extend(overrides);
+    let b = py.detach(|| spinagram_slides_js::render::bundle(&files, entry, &tokens)).map_err(value_error)?;
+    Ok(serde_json::json!({ "script": b.script, "css": b.css }).to_string())
+}
+
+/// The React runtime script the browser evaluates before the deck script.
+#[pyfunction]
+fn slides_runtime() -> &'static str {
+    spinagram_slides_js::host::RUNTIME
+}
+
 /// The slide IR JSON schema.
 #[pyfunction]
 fn slides_schema(py: Python<'_>) -> PyResult<Py<PyBytes>> {
@@ -63,5 +80,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(slides_render, m)?)?;
     m.add_function(wrap_pyfunction!(slides_svg, m)?)?;
     m.add_function(wrap_pyfunction!(slides_schema, m)?)?;
+    m.add_function(wrap_pyfunction!(slides_bundle, m)?)?;
+    m.add_function(wrap_pyfunction!(slides_runtime, m)?)?;
     Ok(())
 }
