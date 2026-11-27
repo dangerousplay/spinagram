@@ -20,7 +20,7 @@ SOURCE_SUFFIXES = {".tsx", ".ts", ".jsx", ".js", ".css"}
 ENTRY = "deck.tsx"
 
 
-class SlidesError(Exception):
+class SlidesError(ValueError):
     """A deck cannot be read or rendered (the message names the file, row or slide)."""
 
 
@@ -141,3 +141,125 @@ def render_svg(ir: dict[str, Any], slide_id: str) -> str:
 def errors(ir: dict[str, Any]) -> list[dict[str, Any]]:
     """The findings that fail ``deck check`` and ``deck build``."""
     return [f for f in ir.get("findings", []) if f["severity"] == "error"]
+
+
+# --- command line: `spinagram deck new|check|build <folder>` -------------------------------------------------------
+
+SLIDE_COMMANDS = ("new", "check", "build", "serve")
+
+TEMPLATE = {
+    "deck.tsx": """import { defineDeck } from "@spinagram/slides";
+import Title from "./slides/01-title";
+import Kpis from "./slides/02-kpis";
+
+// Order, theme and data sources of the deck. Every number on a slide comes from a source declared here.
+export default defineDeck({
+  title: "Example Co quarterly review",
+  data: {
+    facts: { kind: "facts", path: "data/facts.json", example: true },
+    lead: { kind: "csv", path: "data/lead-time.csv", example: true },
+  },
+  slides: [
+    { id: "title", component: Title, notes: "Welcome everyone." },
+    { id: "kpis", component: Kpis, notes: "Lead time fell for the fourth quarter in a row." },
+  ],
+});
+""",
+    "slides/01-title.tsx": """import { Frame, Title, Text } from "@spinagram/slides";
+
+export default () => (
+  <Frame>
+    <Title>Quarterly review</Title>
+    <Text>Example Co engineering. Synthetic numbers for illustration.</Text>
+  </Frame>
+);
+""",
+    "slides/02-kpis.tsx": """import { Frame, Title, Row, Stat, Table, fact, csv } from "@spinagram/slides";
+
+export default () => {
+  const rows = csv("lead");
+  return (
+    <Frame>
+      <Title>Delivery speed improved</Title>
+      <Row>
+        <Stat label="Lead time (days)" value={fact("lead_time")} delta="-18% vs last quarter" />
+        <Stat label="Deploys per week" value={fact("deploys")} />
+      </Row>
+      <Table columns={["Quarter", "Lead time (days)"]} rows={rows.map((r) => [String(r.quarter), String(r.days)])} numeric={[1]} />
+    </Frame>
+  );
+};
+""",
+    "data/facts.json": """{"facts": [
+  {"id": "lead_time", "label": "Median lead time", "format": "float", "decimals": 1, "value": 4.2},
+  {"id": "deploys", "label": "Deploys per week", "format": "int", "value": 312}
+]}
+""",
+    "data/lead-time.csv": "quarter,days\nQ1,4.9\nQ2,4.6\nQ3,4.4\nQ4,4.2\n",
+}
+
+
+def new_deck(folder: str | Path) -> list[Path]:
+    """Scaffold a neutral two-slide deck; refuses a folder that already holds a deck."""
+    root = Path(folder)
+    if (root / ENTRY).exists():
+        raise SlidesError(f"{root}: {ENTRY} already exists")
+    written = []
+    for rel, text in TEMPLATE.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+        written.append(p)
+    return written
+
+
+def format_finding(f: dict[str, Any]) -> str:
+    where = f["slide"] + (f" / {f['element']}" if f.get("element") else "")
+    return f"{f['severity']:7} {f['rule']:22} {where}: {f['message']}"
+
+
+def run_cli(action: str, folder: str, fmt: str = "pptx", out: str | None = None) -> int:
+    """``deck new|check|build``: prints findings, returns the exit code (0 only without error findings)."""
+    import sys
+    if action == "new":
+        for p in new_deck(folder):
+            print(p)
+        return 0
+    if action == "serve":
+        print("spinagram: error: `deck serve` is not available yet (task T17 of .specs/features/slides/tasks.md)", file=sys.stderr)
+        return 2
+    ir = build_ir(folder)
+    for f in ir["findings"]:
+        print(format_finding(f), file=sys.stderr if f["severity"] == "error" else sys.stdout)
+    failed = bool(errors(ir))
+    if action == "check":
+        print(f"{len(ir['slides'])} slide(s) rendered, {len(errors(ir))} error(s), {len(ir['findings'])} finding(s) in total")
+        return 1 if failed else 0
+    if failed:
+        print("spinagram: build failed: fix the errors above (`spinagram deck check` lists them)", file=sys.stderr)
+        return 1
+    root = Path(folder)
+    if fmt == "svg":
+        target = Path(out) if out else root / "build" / "svg"
+        target.mkdir(parents=True, exist_ok=True)
+        for s in ir["slides"]:
+            path = target / f"{s['id']}.svg"
+            path.write_text(render_svg(ir, s["id"]), encoding="utf-8")
+            print(path)
+        return 0
+    if fmt == "pptx":
+        from .backends.slides_pptx import SlideExportError, export_pptx
+        target = Path(out) if out else root / "build" / f"{root.resolve().name}.pptx"
+        try:
+            print(export_pptx(ir, target))
+        except SlideExportError as exc:
+            print(f"spinagram: build failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    if fmt == "json":
+        target = Path(out) if out else root / "build" / "deck.ir.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(ir, indent=1), encoding="utf-8")
+        print(target)
+        return 0
+    raise SlidesError(f"unknown format `{fmt}` (pptx, svg or json)")
