@@ -5,7 +5,7 @@ use crate::chart;
 use crate::css::CssModel;
 use crate::html::{Child, El, HtmlError, to_html};
 use crate::ir::{Finding, SlideIr};
-use crate::ir_build::build_slide;
+use crate::ir_build::build_slide_scoped;
 use crate::layout::{LayoutEngine, LayoutError, LayoutInput};
 
 /// Why a slide could not be rendered.
@@ -49,7 +49,8 @@ pub fn render_slide(
     }
     let html = to_html(slide_id, &tree)?;
     let doc = engine.paint(&LayoutInput { html: &html.html, css, viewport: (1920, 1080) }, t_ms)?;
-    let mut slide = build_slide(slide_id, &doc, &html.data, &CssModel::parse(css), t_ms);
+    let rules = crate::cssmatch::rules(css);
+    let mut slide = build_slide_scoped(slide_id, &doc, &html.data, &CssModel::parse(css), t_ms, Some((&rules, &html.elements)));
     let mut findings = chart::enrich(&mut slide);
     findings.extend(chart::check(&slide));
     Ok((slide, findings))

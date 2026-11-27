@@ -55,6 +55,23 @@ pub struct Html {
     pub ids: Vec<String>,
     /// `data-*` attributes by element id (the engine does not expose attributes; semantics travel here).
     pub data: BTreeMap<String, BTreeMap<String, String>>,
+    /// What selectors can see of each element, in document order (index = position in `ids`).
+    pub elements: Vec<ElementInfo>,
+}
+
+/// An element as CSS selectors see it.
+#[derive(Debug, Clone, Default)]
+pub struct ElementInfo {
+    /// Stable id.
+    pub id: String,
+    /// Tag name.
+    pub tag: String,
+    /// Whitespace-separated `class` tokens.
+    pub classes: Vec<String>,
+    /// Other attributes (strings, numbers, `true` as empty), including `style` as written.
+    pub attrs: BTreeMap<String, String>,
+    /// Index of the parent in `elements`.
+    pub parent: Option<usize>,
 }
 
 const VOID: &[&str] = &["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
@@ -106,10 +123,11 @@ struct Writer {
     ids: Vec<String>,
     seen: HashSet<String>,
     data: BTreeMap<String, BTreeMap<String, String>>,
+    elements: Vec<ElementInfo>,
 }
 
 impl Writer {
-    fn element(&mut self, el: &El, parent_path: &str, index_in_tag: usize) -> Result<(), HtmlError> {
+    fn element(&mut self, el: &El, parent_path: &str, index_in_tag: usize, parent: Option<usize>) -> Result<(), HtmlError> {
         let segment = el.key.clone().unwrap_or_else(|| format!("{}[{index_in_tag}]", el.ty));
         let path = if parent_path.is_empty() { segment } else { format!("{parent_path}/{segment}") };
         let id = el.id.clone().unwrap_or(path);
@@ -150,6 +168,20 @@ impl Writer {
         }
         self.out.push('>');
         self.ids.push(id.clone());
+        let classes = el.props.get("className").or_else(|| el.props.get("class")).and_then(Value::as_str).map_or_else(Vec::new, |c| c.split_whitespace().map(str::to_string).collect());
+        let mut attrs = BTreeMap::new();
+        for (k, v) in &el.props {
+            let val = match v {
+                Value::String(s) => s.clone(),
+                Value::Number(n) => n.to_string(),
+                Value::Bool(true) => String::new(),
+                Value::Object(_) if k == "style" => style_attr(v),
+                _ => continue,
+            };
+            attrs.insert(if k == "htmlFor" { "for".to_string() } else { k.clone() }, val);
+        }
+        let me = self.elements.len();
+        self.elements.push(ElementInfo { id: id.clone(), tag: el.ty.clone(), classes, attrs, parent });
         if VOID.contains(&el.ty.as_str()) {
             return Ok(());
         }
@@ -161,7 +193,7 @@ impl Writer {
                     let n = per_tag.entry(c.ty.as_str()).or_insert(0);
                     let idx = *n;
                     *n += 1;
-                    self.element(c, &id, idx)?;
+                    self.element(c, &id, idx, Some(me))?;
                 }
             }
         }
@@ -183,10 +215,10 @@ pub fn to_html(slide_id: &str, root: &El) -> Result<Html, HtmlError> {
     if root.id.is_none() && root.key.is_none() {
         root.id = Some(slide_id.to_string());
     }
-    let mut w = Writer { out: String::from("<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"), ids: Vec::new(), seen: HashSet::new(), data: BTreeMap::new() };
-    w.element(&root, "", 0)?;
+    let mut w = Writer { out: String::from("<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"), ids: Vec::new(), seen: HashSet::new(), data: BTreeMap::new(), elements: Vec::new() };
+    w.element(&root, "", 0, None)?;
     w.out.push_str("</body></html>");
-    Ok(Html { html: w.out, ids: w.ids, data: w.data })
+    Ok(Html { html: w.out, ids: w.ids, data: w.data, elements: w.elements })
 }
 
 #[cfg(test)]

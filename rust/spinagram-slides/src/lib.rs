@@ -4,6 +4,7 @@
 
 pub mod chart;
 pub mod css;
+pub mod cssmatch;
 pub mod html;
 pub mod ir_build;
 pub mod ir;

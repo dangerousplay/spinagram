@@ -283,6 +283,12 @@ impl Build<'_> {
 /// `data` is [`crate::html::Html::data`]; `t_ms` is the time the document was painted at.
 #[must_use]
 pub fn build_slide(slide_id: &str, doc: &PaintDoc, data: &BTreeMap<String, BTreeMap<String, String>>, css: &CssModel, t_ms: u64) -> SlideIr {
+    build_slide_scoped(slide_id, doc, data, css, t_ms, None)
+}
+
+/// [`build_slide`] with the element tree and style rules, so ignored declarations are attributed to the elements they style.
+#[must_use]
+pub fn build_slide_scoped(slide_id: &str, doc: &PaintDoc, data: &BTreeMap<String, BTreeMap<String, String>>, css: &CssModel, t_ms: u64, scope: Option<(&[crate::cssmatch::SheetRule], &[crate::html::ElementInfo])>) -> SlideIr {
     let mut slide = SlideIr::new(slide_id);
     slide.t_ms = t_ms;
     slide.css.keyframes.clone_from(&css.keyframes);
@@ -298,9 +304,14 @@ pub fn build_slide(slide_id: &str, doc: &PaintDoc, data: &BTreeMap<String, BTree
             }
         }
     }
-    for d in &doc.ignored_declarations {
-        if !d.property.starts_with("transition") && !d.property.starts_with("animation") {
-            b.unsupported("(stylesheet)", &d.property);
+    if let Some((rules, elements)) = scope {
+        for d in &doc.ignored_declarations {
+            if d.property.starts_with("transition") || d.property.starts_with("animation") || crate::cssmatch::is_noop(&d.property) {
+                continue;
+            }
+            for id in crate::cssmatch::declaration_targets(rules, elements, &d.property, &d.value) {
+                b.unsupported(&id, &d.property);
+            }
         }
     }
     b.slide
