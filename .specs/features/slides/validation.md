@@ -215,3 +215,20 @@ SPEC_DEVIATIONs: Q1 and Q2 and Q4 and Q5 share commits (their code is interleave
 pytest 3294 passed (Rust core), 3227 passed / 67 skipped (`SPINAGRAM_RUST=0`); `cargo test` 376 passed, 0 failed (the png font test is now independent of system fonts); `cargo clippy --workspace --all-targets -D warnings` clean
 (the `used_underscore_items` lint of `spinagram-core-py` is allowed on the pyo3 init function, with a comment); `cargo deny check` ok; bun 33 (wasm) + 254 (web) pass, `tsc` clean; diagram SVG parity 49/49 in subset, embed and link font modes;
 slides wasm 1,682,853 B gz against the 1,700,000 budget (was 1,673,981 before Q: +8.9 KB for the new QA rules, dashes, gradients and table CSS); D2 and React+Chromium numbers above.
+
+## Q verification (2026-11-27, orchestrator — author ≠ verifier)
+
+**Diff range:** `e0d1b52..HEAD` (12 commits). Verified: noreply identity on all branch commits, 0 attribution lines,
+hygiene grep 0 hits, clean tree, no new blob > 150 KB (q-review JPEGs 200 KB total). Before/after review images
+(`q-review/`) confirm: embedded diagram without chrome and filling its box, edge label clear of the arrows; chart scaled
+to the slide with `avg 288` clear of the bars; Tailwind KPIs at slide scale with a takeaway banner. Gates are
+author-reported (pytest 3294 / 3227+67 skipped, cargo 376/0, workspace clippy clean, deny ok, bun 33/254, parity 49/49,
+slides wasm 1,682,853 B gz).
+
+**Q3 / `lines:` overlap — closed, not a layout bug.** Reproduced with the original spec (node 400×430 px,
+`lines: [Repositório e pipeline criados, Segredos e observabilidade embutidos, Políticas checadas no MR]`, a private
+theme with Nunito body text) on spinagram 0.6.0 and on this branch: the wrapped line reserves its height and nothing
+overlaps in the PNG (`spinagram check` 0 issues, correctly). The overlap seen earlier came from viewing the SVG through
+an HTML `<img>`, where the browser cannot load the theme's web font, falls back to a wider face and the pre-wrapped lines
+(measured with Nunito) overflow. Follow-up idea (low): when an SVG is meant to be embedded as an image, default to the
+`embed`/`subset` font mode or warn in `check` when the font mode is `link`.
