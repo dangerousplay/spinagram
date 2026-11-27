@@ -26,6 +26,6 @@
 <g id="b5v"><text x="1203.17" y="478.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">330</text></g>
 <g id="b6"><path d="M1409.83 400.39H1513.83A8 8 0 0 1 1521.83 408.39V820.39A0 0 0 0 1 1521.83 820.39H1401.83A0 0 0 0 1 1401.83 820.39V408.39A8 8 0 0 1 1409.83 400.39Z" fill="#e0892b"/></g>
 <g id="b6v"><text x="1439.52" y="388.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">420</text></g>
-<g id="avg"><path d="M122 462.39H1620A0 0 0 0 1 1620 462.39V465.39A0 0 0 0 1 1620 465.39H122A0 0 0 0 1 122 465.39V462.39A0 0 0 0 1 122 462.39ZM125 465.39H1617A0 0 0 0 1 1617 465.39V465.39A0 0 0 0 1 1617 465.39H125A0 0 0 0 1 125 465.39V465.39A0 0 0 0 1 125 465.39Z" fill="#c0392b" fill-rule="evenodd"/></g>
+<g id="avg"><path d="M122 463.89H1620" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="6 3"/></g>
 <g id="avgl"><path d="M1520.78 427.39H1620A0 0 0 0 1 1620 427.39V457.39A0 0 0 0 1 1620 457.39H1520.78A0 0 0 0 1 1520.78 457.39V427.39A0 0 0 0 1 1520.78 427.39Z" fill="#ffffff"/><text x="1528.78" y="451.39" font-family="'Noto Sans'" font-size="22" font-weight="700" fill="#c0392b" xml:space="preserve">avg 288</text></g>
 </svg>

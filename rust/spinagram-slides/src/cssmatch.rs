@@ -633,6 +633,71 @@ fn collapse_duplicates(rules: &[SheetRule], elements: &[ElementInfo], matched: &
     out
 }
 
+/// Resolves `var(--x, fallback)` against the custom properties any rule declares (last declaration wins, four levels deep).
+fn resolve_vars(rules: &[SheetRule], value: &str, depth: usize) -> String {
+    let Some(start) = value.find("var(") else { return value.to_string() };
+    let rest = &value[start + 4..];
+    let mut level = 1;
+    let mut end = rest.len();
+    for (i, c) in rest.char_indices() {
+        match c {
+            '(' => level += 1,
+            ')' => {
+                level -= 1;
+                if level == 0 {
+                    end = i;
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let inner = &rest[..end];
+    let (name, fallback) = inner.split_once(',').map_or((inner.trim(), ""), |(n, f)| (n.trim(), f.trim()));
+    let found = if depth < 4 { rules.iter().rev().flat_map(|r| r.raw.iter().rev()).find(|(p, _)| p == name).map(|(_, v)| resolve_vars(rules, v, depth + 1)) } else { None };
+    let sub = found.unwrap_or_else(|| resolve_vars(rules, fallback, depth + 1));
+    format!("{}{}{}", &value[..start], sub, resolve_vars(rules, &rest[(end + 1).min(rest.len())..], depth + 1))
+}
+
+const GENERIC_FAMILIES: &[&str] = &["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "emoji", "math", "fangsong", "inherit", "initial", "unset"];
+
+fn first_family(list: &str) -> Option<String> {
+    let first = split_top(list, ',').into_iter().map(|f| f.trim().trim_matches(['"', '\'']).trim().to_string()).find(|f| !f.is_empty())?;
+    (!GENERIC_FAMILIES.contains(&first.to_ascii_lowercase().as_str())).then_some(first)
+}
+
+/// `(family, element id)` for the first-choice font of every rendered element, from `font-family` rules and inline styles (`var()`
+/// resolved): what the author asked for, which the engine may have replaced by a fallback.
+#[must_use]
+pub fn requested_families(rules: &[SheetRule], elements: &[ElementInfo]) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut push = |fam: Option<String>, id: &str| {
+        if let Some(f) = fam {
+            if !out.iter().any(|(x, _)| x.eq_ignore_ascii_case(&f)) {
+                out.push((f, id.to_string()));
+            }
+        }
+    };
+    for rule in rules.iter().filter(|r| r.plain) {
+        let Some((_, v)) = rule.raw.iter().rev().find(|(p, _)| p == "font-family") else { continue };
+        let fam = first_family(&resolve_vars(rules, v, 0));
+        for sel in rule.selectors.iter().filter(|s| !s.contains('&')) {
+            for id in matching_elements(sel, elements) {
+                push(fam.clone(), &id);
+            }
+        }
+    }
+    for e in elements {
+        if let Some(style) = e.attrs.get("style") {
+            if let Some(i) = style.find("font-family:") {
+                let v = style[i + 12..].split(';').next().unwrap_or("");
+                push(first_family(&resolve_vars(rules, v, 0)), &e.id);
+            }
+        }
+    }
+    out
+}
+
 /// Visual properties the layout engine drops without reporting, so the lint reads them from the style rules.
 const SILENT: &[&str] = &["backdrop-filter"];
 

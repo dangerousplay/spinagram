@@ -75,6 +75,7 @@ def _fill(shape, paint: dict, opacity: float) -> None:
 
 
 def _shadow(shape, sh: dict) -> None:
+    """An outer shadow; the spread (CSS fourth length) becomes the shadow's scale (`sx`/`sy`: the box grown by the spread on every side)."""
     sp_pr = shape._element.spPr  # noqa: SLF001
     eff = etree.SubElement(sp_pr, qn("a:effectLst"))
     out = etree.SubElement(eff, qn("a:outerShdw"))
@@ -86,6 +87,10 @@ def _shadow(shape, sh: dict) -> None:
     out.set("dir", str(round(ang)))
     out.set("algn", "ctr")
     out.set("rotWithShape", "0")
+    spread = sh.get("spread", 0.0)
+    if spread > 0 and shape.width and shape.height:
+        out.set("sx", str(round((shape.width + 2 * spread * PX) / shape.width * 100000)))
+        out.set("sy", str(round((shape.height + 2 * spread * PX) / shape.height * 100000)))
     clr = etree.SubElement(out, qn("a:srgbClr"))
     clr.set("val", f"{sh['color']['r']:02X}{sh['color']['g']:02X}{sh['color']['b']:02X}")
     a = etree.SubElement(clr, qn("a:alpha"))
@@ -99,7 +104,7 @@ def _edges(border: dict) -> dict[str, dict | None]:
 def _uniform(border: dict) -> dict | None:
     e = _edges(border)
     vals = list(e.values())
-    if all(v is not None for v in vals) and all(v["width"] == vals[0]["width"] and v["color"] == vals[0]["color"] for v in vals):
+    if all(v is not None for v in vals) and all(v["width"] == vals[0]["width"] and v["color"] == vals[0]["color"] and v.get("style") == vals[0].get("style") for v in vals):
         return vals[0]
     return None
 
@@ -118,6 +123,9 @@ def _no_line(shape) -> None:
 def _set_line(shape, edge: dict) -> None:
     shape.line.color.rgb = _rgb(edge["color"])
     shape.line.width = Pt(edge["width"] * PT_PER_PX)
+    dash = {"dashed": MSO_LINE.DASH, "dotted": MSO_LINE.ROUND_DOT}.get(edge.get("style", "solid"))
+    if dash is not None:  # native prstDash
+        shape.line.dash_style = dash
 
 
 def _box(slide, node: dict, opacity: float) -> None:

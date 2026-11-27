@@ -59,6 +59,50 @@ fn stops_svg(stops: &[Stop]) -> String {
     out
 }
 
+fn grow(r: &Radii, by: f32) -> Radii {
+    let g = |v: f32| if v > 0.0 { v + by } else { 0.0 };
+    Radii { tl: g(r.tl), tr: g(r.tr), br: g(r.br), bl: g(r.bl) }
+}
+
+/// The CSS gradient line for `angle` (0 deg points up, clockwise) over `r`: its length is |w sin a| + |h cos a| and it passes through the centre.
+fn gradient_line(angle: f32, r: Rect) -> (f32, f32, f32, f32) {
+    let a = angle.to_radians();
+    let (dx, dy) = (a.sin(), -a.cos());
+    let len = (r.w * dx).abs() + (r.h * dy).abs();
+    let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+    (cx - dx * len / 2.0, cy - dy * len / 2.0, cx + dx * len / 2.0, cy + dy * len / 2.0)
+}
+
+/// Dashed and dotted borders: the centre line stroked with a dash pattern (all four sides as one outline, otherwise one line per side).
+fn draw_dashed(g: &mut String, b: &Border, r: Rect, radii: &Radii) {
+    use crate::ir::LineStyle;
+    let edges = [b.top, b.right, b.bottom, b.left];
+    let Some(first) = edges.iter().flatten().find(|e| e.style != LineStyle::Solid) else { return };
+    let w = first.width;
+    let dash = if first.style == LineStyle::Dotted { format!("0 {}\" stroke-linecap=\"round", n(w * 2.0)) } else { format!("{} {}", n(w * 2.0), n(w)) };
+    let paint = |g: &mut String, d: String, e: crate::ir::Edge, width: f32| {
+        let _ = write!(g, "<path d=\"{d}\" fill=\"none\" stroke=\"{}\"{} stroke-width=\"{}\" stroke-dasharray=\"{dash}\"/>", rgb(e.color), alpha_attr("stroke", e.color), n(width));
+    };
+    if edges.iter().all(Option::is_some) {
+        let half = w / 2.0;
+        let inner = Rect { x: r.x + half, y: r.y + half, w: (r.w - w).max(0.0), h: (r.h - w).max(0.0) };
+        paint(g, rrect(inner, &Radii { tl: (radii.tl - half).max(0.0), tr: (radii.tr - half).max(0.0), br: (radii.br - half).max(0.0), bl: (radii.bl - half).max(0.0) }), *first, w);
+        return;
+    }
+    if let Some(e) = b.top {
+        paint(g, format!("M{} {}H{}", n(r.x), n(r.y + e.width / 2.0), n(r.right())), e, e.width);
+    }
+    if let Some(e) = b.bottom {
+        paint(g, format!("M{} {}H{}", n(r.x), n(r.bottom() - e.width / 2.0), n(r.right())), e, e.width);
+    }
+    if let Some(e) = b.left {
+        paint(g, format!("M{} {}V{}", n(r.x + e.width / 2.0), n(r.y), n(r.bottom())), e, e.width);
+    }
+    if let Some(e) = b.right {
+        paint(g, format!("M{} {}V{}", n(r.right() - e.width / 2.0), n(r.y), n(r.bottom())), e, e.width);
+    }
+}
+
 fn border_ring(b: &Border, r: Rect, radii: &Radii) -> Option<String> {
     let (top, right, bottom, left) = (b.top?.width, b.right?.width, b.bottom?.width, b.left?.width);
     let inner_r = Radii {
@@ -127,7 +171,7 @@ pub fn render_svg(slide: &SlideIr) -> String {
             let _ = write!(
                 g,
                 "<path d=\"{}\" fill=\"{}\"{} filter=\"url(#{id})\"/>",
-                rrect(Rect { x: r.x + shadow.dx, y: r.y + shadow.dy, ..r }, &node.radii),
+                rrect(Rect { x: r.x + shadow.dx - shadow.spread, y: r.y + shadow.dy - shadow.spread, w: r.w + 2.0 * shadow.spread, h: r.h + 2.0 * shadow.spread }, &grow(&node.radii, shadow.spread)),
                 rgb(shadow.color),
                 alpha_attr("fill", shadow.color)
             );
@@ -135,10 +179,11 @@ pub fn render_svg(slide: &SlideIr) -> String {
         for fill in &node.fills {
             let (attr, extra) = match fill {
                 Paint::Solid { color } => (format!("fill=\"{}\"{}", rgb(*color), alpha_attr("fill", *color)), String::new()),
-                Paint::Linear { stops, .. } => {
+                Paint::Linear { angle, stops } => {
                     gradient += 1;
                     let id = format!("g{gradient}");
-                    (format!("fill=\"url(#{id})\""), format!("<linearGradient id=\"{id}\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">{}</linearGradient>", stops_svg(stops)))
+                    let (x1, y1, x2, y2) = gradient_line(*angle, r);
+                    (format!("fill=\"url(#{id})\""), format!("<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\">{}</linearGradient>", n(x1), n(y1), n(x2), n(y2), stops_svg(stops)))
                 }
                 Paint::Radial { stops } => {
                     gradient += 1;
@@ -150,11 +195,15 @@ pub fn render_svg(slide: &SlideIr) -> String {
             defs.push_str(&extra);
             let _ = write!(g, "<path d=\"{}\" {attr}/>", rrect(r, &node.radii));
         }
-        if let (Some(ring), Some(edge)) = (border_ring(&node.border, r, &node.radii), node.border.top) {
+        let dashed = [node.border.top, node.border.right, node.border.bottom, node.border.left].iter().flatten().any(|e| e.style != crate::ir::LineStyle::Solid);
+        if dashed {
+            // drawn as a dashed centre line below
+        } else if let (Some(ring), Some(edge)) = (border_ring(&node.border, r, &node.radii), node.border.top) {
             let _ = write!(g, "<path d=\"{ring}\" fill=\"{}\"{} fill-rule=\"evenodd\"/>", rgb(edge.color), alpha_attr("fill", edge.color));
         } else {
             draw_sides(&mut g, &node.border, r);
         }
+        draw_dashed(&mut g, &node.border, r, &node.radii);
         if let Some(svg) = diagram_svg(node) {
             g.push_str(&nest_svg(&svg, r));
         }

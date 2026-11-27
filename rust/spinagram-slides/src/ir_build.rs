@@ -26,9 +26,17 @@ fn stops(s: &[PStop]) -> Vec<Stop> {
 fn paint(p: &PPaint) -> Paint {
     match p {
         PPaint::Color { color: c } => Paint::Solid { color: color(*c) },
-        PPaint::LinearGradient { stops: s } => Paint::Linear { angle: 0.0, stops: stops(s) },
+        PPaint::LinearGradient { start, end, stops: s } => {
+            // CSS angle: 0 deg points up, clockwise
+            let angle = match (start, end) {
+                (Some(a), Some(b)) => (b.x - a.x).atan2(a.y - b.y).to_degrees().rem_euclid(360.0),
+                _ => 90.0,
+            };
+            Paint::Linear { angle, stops: stops(s) }
+        }
         PPaint::RadialGradient { stops: s } | PPaint::ConicGradient { stops: s } => Paint::Radial { stops: stops(s) },
-        PPaint::Image {} | PPaint::Pattern {} => Paint::Image { src: String::new() },
+        PPaint::Pattern { tile: Some(t) } if matches!(**t, PPaint::LinearGradient { .. } | PPaint::RadialGradient { .. } | PPaint::ConicGradient { .. }) => paint(t),
+        PPaint::Image {} | PPaint::Pattern { .. } => Paint::Image { src: String::new() },
     }
 }
 
@@ -63,6 +71,46 @@ pub fn ring_widths(d: &str) -> Option<[f32; 4]> {
     #[expect(clippy::cast_possible_truncation, reason = "px widths fit f32")]
     let w = |v: f64| ((v * 100.0).round() / 100.0) as f32;
     Some([w(i.1 - o.1), w(o.2 - i.2), w(o.3 - i.3), w(i.0 - o.0)])
+}
+
+/// Border widths from a dashed or dotted stroke's centre line: a closed path sits half a width inside the box (its stroke is drawn
+/// wider than the border to fill the clip), a single side's line is stroked at the border width.
+#[must_use]
+pub fn stroke_border_widths(d: &str, local: Rect, line_width: f32) -> Option<[f32; 4]> {
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    let mut contours = 0;
+    for seg in SimplifyingPathParser::from(d) {
+        let pts: Vec<(f64, f64)> = match seg.ok()? {
+            SimplePathSegment::MoveTo { x, y } => {
+                contours += 1;
+                vec![(x, y)]
+            }
+            SimplePathSegment::LineTo { x, y } => vec![(x, y)],
+            SimplePathSegment::Quadratic { x1, y1, x, y } => vec![(x1, y1), (x, y)],
+            SimplePathSegment::CurveTo { x1, y1, x2, y2, x, y } => vec![(x1, y1), (x2, y2), (x, y)],
+            SimplePathSegment::ClosePath => vec![],
+        };
+        for (x, y) in pts {
+            x0 = x0.min(x);
+            y0 = y0.min(y);
+            x1 = x1.max(x);
+            y1 = y1.max(y);
+        }
+    }
+    if contours != 1 {
+        return None;
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "px values fit f32")]
+    let (x0, y0, x1, y1) = (x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+    let r = |v: f32| (v * 100.0).round() / 100.0;
+    if (y1 - y0).abs() < 0.01 && x1 - x0 > 0.01 {
+        return Some(if y0 < local.h / 2.0 { [line_width, 0.0, 0.0, 0.0] } else { [0.0, 0.0, line_width, 0.0] });
+    }
+    if (x1 - x0).abs() < 0.01 && y1 - y0 > 0.01 {
+        return Some(if x0 < local.w / 2.0 { [0.0, 0.0, 0.0, line_width] } else { [0.0, line_width, 0.0, 0.0] });
+    }
+    let w = r(2.0 * x0.min(y0));
+    (w > 0.0).then_some([w; 4])
 }
 
 /// Widths of a border painted as one bar (`border-b`, a table row rule): the contour's box against the element's box.
@@ -184,6 +232,7 @@ impl Build<'_> {
     }
 
     #[expect(clippy::many_single_char_names, reason = "the six affine matrix entries are conventionally a..f")]
+    #[expect(clippy::too_many_lines, reason = "one pass over the drawables of a box")]
     fn add_box(&mut self, ix: usize, n: &PaintNode, id: &str) {
         let el = n.element.as_ref();
         let tag = el.and_then(|e| e.tag_name.clone()).unwrap_or_else(|| "div".into());
@@ -247,11 +296,12 @@ impl Build<'_> {
         // drawables are in the node's own coordinates
         let local = Rect { x: 0.0, y: 0.0, w: ir.rect.w, h: ir.rect.h };
         let mut ring: Option<(Rgba, [f32; 4])> = None;
+        let mut border_style = LineStyle::Solid;
         for dr in &n.drawables {
 
             match dr {
                 PDrawable::Fill { role: PRole::Background | PRole::InlineBackground, shape, paint: p } => {
-                    if matches!(p, PPaint::LinearGradient { .. } | PPaint::RadialGradient { .. } | PPaint::ConicGradient { .. } | PPaint::Pattern {}) {
+                    if matches!(p, PPaint::LinearGradient { .. } | PPaint::RadialGradient { .. } | PPaint::ConicGradient { .. } | PPaint::Pattern { .. }) {
                         self.unsupported(id, "background-image");
                     }
                     if let PShape::RoundedRect { radii, .. } = shape {
@@ -271,11 +321,29 @@ impl Build<'_> {
                         ring = Some(ring.map_or((*c, w), |(c0, w0)| (c0, [w0[0].max(w[0]), w0[1].max(w[1]), w0[2].max(w[2]), w0[3].max(w[3])])));
                     }
                 }
-                PDrawable::Stroke { role: PRole::Border, stroke, paint: PPaint::Color { color: c }, .. } => {
-                    ring = Some((*c, [stroke.width; 4]));
+                PDrawable::Stroke { role: PRole::Border, shape, stroke, paint: PPaint::Color { color: c } } => {
+                    let dashed = stroke.dash.is_some();
+                    if dashed {
+                        border_style = if stroke.cap.as_deref() == Some("round") { LineStyle::Dotted } else { LineStyle::Dashed };
+                    }
+                    let widths = match shape {
+                        PShape::Path { d } if dashed => stroke_border_widths(d, local, stroke.width),
+                        _ => None,
+                    };
+                    let w = widths.unwrap_or([stroke.width; 4]);
+                    // dotted borders arrive as one stroke per side: merge them
+                    ring = Some(ring.map_or((*c, w), |(c0, w0)| (c0, [w0[0].max(w[0]), w0[1].max(w[1]), w0[2].max(w[2]), w0[3].max(w[3])])));
                 }
-                PDrawable::Shadow { role: PRole::BoxShadow, offset, blur, color: c, .. } => {
-                    ir.shadows.push(Shadow { dx: offset.x, dy: offset.y, blur: *blur, color: color(*c) });
+                PDrawable::Shadow { role: PRole::BoxShadow, shape, offset, blur, color: c, visible } => {
+                    if visible.as_deref() == Some("inside") {
+                        self.unsupported(id, "box-shadow: inset");
+                    } else {
+                        let spread = match shape {
+                            PShape::Rect { rect } | PShape::RoundedRect { rect, .. } => ((rect.width - ir.rect.w) / 2.0).max(0.0),
+                            PShape::Path { .. } => 0.0,
+                        };
+                        ir.shadows.push(Shadow { dx: offset.x, dy: offset.y, blur: *blur, spread, color: color(*c) });
+                    }
                 }
                 PDrawable::Fill { role: PRole::TextStroke, .. } | PDrawable::Stroke { role: PRole::TextStroke, .. } => {
                     self.unsupported(id, "-webkit-text-stroke");
@@ -284,7 +352,7 @@ impl Build<'_> {
             }
         }
         if let Some((c, w)) = ring {
-            let edge = |width: f32| (width > 0.0).then_some(Edge { width, color: color(c), style: LineStyle::Solid });
+            let edge = |width: f32| (width > 0.0).then_some(Edge { width, color: color(c), style: border_style });
             ir.border = Border { top: edge(w[0]), right: edge(w[1]), bottom: edge(w[2]), left: edge(w[3]) };
         }
         let at = self.slide.nodes.len();

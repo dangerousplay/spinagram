@@ -44,6 +44,11 @@ pub trait LayoutEngine {
     /// # Errors
     /// [`LayoutError`] when the document or a font is rejected, or the engine fails.
     fn paint(&self, input: &LayoutInput<'_>, t_ms: u64) -> Result<PaintDoc, LayoutError>;
+
+    /// The font families this engine has registered (empty when it cannot tell).
+    fn families(&self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// A rectangle as the engine reports it.
@@ -97,6 +102,12 @@ pub enum PPaint {
     },
     /// A linear gradient.
     LinearGradient {
+        /// Where offset 0 sits, in the node's own space.
+        #[serde(default)]
+        start: Option<PPoint>,
+        /// Where offset 1 sits.
+        #[serde(default)]
+        end: Option<PPoint>,
         /// Stops.
         stops: Vec<PStop>,
     },
@@ -116,7 +127,11 @@ pub enum PPaint {
     Image {},
     /// A tiled pattern.
     #[serde(rename_all = "camelCase")]
-    Pattern {},
+    Pattern {
+        /// The repeated tile's paint (a gradient background is one tile over the box).
+        #[serde(default)]
+        tile: Option<Box<PPaint>>,
+    },
 }
 
 /// One corner radius pair.
@@ -196,6 +211,12 @@ pub enum PRole {
 pub struct PStroke {
     /// Width in px.
     pub width: f32,
+    /// Alternating dash and gap lengths; absent for a solid line.
+    #[serde(default)]
+    pub dash: Option<Vec<f32>>,
+    /// The cap at each end of a dash (`butt` or `round`).
+    #[serde(default)]
+    pub cap: Option<String>,
 }
 
 /// One painted thing.
@@ -234,6 +255,9 @@ pub enum PDrawable {
         blur: f32,
         /// Colour.
         color: Rgba,
+        /// `inside` for an inset shadow.
+        #[serde(default)]
+        visible: Option<String>,
     },
     /// A text run's glyphs.
     Glyphs {

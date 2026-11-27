@@ -770,6 +770,12 @@
           "description": "Vertical offset.",
           "type": "number",
           "format": "float"
+        },
+        "spread": {
+          "description": "Spread: how far the shadow's box grows on every side before the blur (CSS `box-shadow` fourth length).",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
         }
       },
       "required": [

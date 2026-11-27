@@ -14,6 +14,7 @@ use super::{LayoutEngine, LayoutError, LayoutInput, PaintDoc};
 /// Takumi as a [`LayoutEngine`]. Fonts are registered once and reused by every render.
 pub struct TakumiEngine {
     fonts: Fonts,
+    families: Vec<String>,
 }
 
 impl TakumiEngine {
@@ -23,14 +24,23 @@ impl TakumiEngine {
     /// [`LayoutError::Font`] when a file is not a font.
     pub fn new(font_files: impl IntoIterator<Item = Vec<u8>>) -> Result<Self, LayoutError> {
         let mut fonts = Fonts::default();
+        let mut families: Vec<String> = Vec::new();
         for data in font_files {
-            fonts.register(FontResource::new(data)).map_err(|e| LayoutError::Font(e.to_string()))?;
+            for f in fonts.register(FontResource::new(data)).map_err(|e| LayoutError::Font(e.to_string()))? {
+                if !families.contains(&f.name) {
+                    families.push(f.name);
+                }
+            }
         }
-        Ok(Self { fonts })
+        Ok(Self { fonts, families })
     }
 }
 
 impl LayoutEngine for TakumiEngine {
+    fn families(&self) -> Vec<String> {
+        self.families.clone()
+    }
+
     fn paint(&self, input: &LayoutInput<'_>, t_ms: u64) -> Result<PaintDoc, LayoutError> {
         let parsed = parse_html(input.html, FromHtmlOptions::builder().document(true).build())
             .map_err(|e| LayoutError::Html(e.to_string()))?;

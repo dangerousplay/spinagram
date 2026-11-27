@@ -56,6 +56,22 @@ pub fn render_slide(
     let model = CssModel::parse(css);
     let mut slide = build_slide_scoped(slide_id, &doc, &html.data, &model, t_ms, Some((&rules, &html.elements)));
     let mut findings = chart::enrich(&mut slide);
+    // the author's first-choice fonts that the engine does not have: the preview used a fallback, PowerPoint substitutes (font-missing)
+    let registered = engine.families();
+    if !registered.is_empty() {
+        for (family, element) in crate::cssmatch::requested_families(&rules, &html.elements) {
+            if !registered.iter().any(|r| r.eq_ignore_ascii_case(&family)) {
+                findings.push(Finding {
+                    rule: "font-missing".into(),
+                    severity: Severity::Warning,
+                    slide: slide_id.into(),
+                    element: Some(element),
+                    rect: None,
+                    message: format!("font `{family}` is not registered: the preview uses a fallback ({}) and PowerPoint substitutes it unless it is installed", registered.join(", ")),
+                });
+            }
+        }
+    }
     for url in &model.imports {
         findings.push(Finding {
             rule: "unresolved-import".into(),

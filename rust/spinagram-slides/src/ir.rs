@@ -168,6 +168,9 @@ pub struct Shadow {
     pub dy: f32,
     /// Blur radius.
     pub blur: f32,
+    /// Spread: how far the shadow's box grows on every side before the blur (CSS `box-shadow` fourth length).
+    #[serde(default)]
+    pub spread: f32,
     /// Colour.
     pub color: Color,
 }
