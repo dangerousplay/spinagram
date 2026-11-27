@@ -24,7 +24,7 @@ export default defineDeck({ slides: [{ id: "a", component: A }] });
 RICH_SLIDE = """export default () => <table id="t" className="w-full border-collapse text-2xl">
   <thead><tr className="border-b-2 border-slate-900"><th className="px-4 py-2 text-left">Service</th><th className="px-4 py-2 text-left">Status</th></tr></thead>
   <tbody>
-    <tr className="border-b border-slate-200"><td className="px-4 py-2">Billing</td><td className="px-4 py-2"><span className="inline-block rounded-full bg-emerald-500 px-3 py-1 text-white">Healthy</span></td></tr>
+    <tr className="border-b border-slate-200"><td className="px-4 py-2">Billing</td><td className="px-4 py-2"><span className="inline-block rounded-full bg-emerald-700 px-3 py-1 text-white">Healthy</span></td></tr>
     <tr className="border-b border-slate-200"><td className="px-4 py-2">Search</td><td className="px-4 py-2">Degraded</td></tr>
   </tbody></table>;
 """

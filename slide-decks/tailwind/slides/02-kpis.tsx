@@ -6,14 +6,14 @@ const kpis = [
 ];
 
 export default () => (
-  <div className="w-[1920px] h-[1080px] bg-slate-50 p-24 flex flex-col gap-8 text-slate-900 font-sans">
+  <div className="w-[1920px] h-[1080px] bg-slate-50 px-20 py-16 flex flex-col gap-8 text-slate-900 font-sans">
     <h1 className="text-5xl font-bold">Key numbers</h1>
-    <div className="grid grid-cols-4 gap-8 mt-16">
+    <div className="grid grid-cols-4 gap-6 mt-8">
       {kpis.map((k) => (
-        <div key={k.label} className="rounded-2xl border border-slate-200 bg-white p-9 shadow-sm flex flex-col gap-4">
-          <div className="text-lg text-slate-500">{k.label}</div>
+        <div key={k.label} className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm flex flex-col gap-4">
+          <div className="text-lg text-slate-600">{k.label}</div>
           <div className="text-6xl font-bold tracking-tight text-slate-900">{k.value}</div>
-          <div className={k.good ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}>{k.delta}</div>
+          <div className={k.good ? "text-base text-emerald-700 font-semibold" : "text-base text-red-700 font-semibold"}>{k.delta}</div>
         </div>
       ))}
     </div>

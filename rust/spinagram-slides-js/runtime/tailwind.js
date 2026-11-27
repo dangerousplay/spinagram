@@ -1913,11 +1913,14 @@ input:where([type='button'], [type='reset'], [type='submit']),
   --default-font-family: var(--sp-font-body);
 }
 
-/* The slide canvas is 1920 x 1080 px: rem is 16 px unless the deck sets the \`rem\` token (e.g. 20px scales every rem-based
-   utility, spacing and type, by 1.25). */
+/* The slide canvas is 1920 x 1080 px, so the root is 24 px (1.5 x the web default): \`text-base\` is 24 px body text, \`text-xs\` an 18 px label,
+   \`p-8\` 48 px. Set the \`rem\` token to rescale every rem-based utility (spacing and type together), e.g. 20px or 16px for web-scale classes. */
 @layer base {
+  :where(:root) {
+    --sp-rem: 24px;
+  }
   html {
-    font-size: var(--sp-rem, 16px);
+    font-size: var(--sp-rem);
     color: var(--sp-text);
     background: var(--sp-surface);
   }

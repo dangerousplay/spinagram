@@ -51,7 +51,7 @@ def _baseline_pngs(tmp: Path) -> dict[str, Path]:
     css = OFFICIAL.read_text() + (
         f"@font-face{{font-family:'Noto Sans';font-weight:400;src:url('{(FONTS / 'NotoSans-Regular.ttf').as_uri()}')}}"
         f"@font-face{{font-family:'Noto Sans';font-weight:700;src:url('{(FONTS / 'NotoSans-Bold.ttf').as_uri()}')}}"
-        ":root{--font-sans:'Noto Sans'} html,.font-sans{font-family:'Noto Sans'}")
+        ":root{--font-sans:'Noto Sans'} html,.font-sans{font-family:'Noto Sans'} html{font-size:24px} body{text-rendering:geometricPrecision}")
     page = tmp / "baseline.html"
     page.write_text(f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body><div id='root'></div><script src='{out.name}'></script></body></html>")
     pngs: dict[str, Path] = {}

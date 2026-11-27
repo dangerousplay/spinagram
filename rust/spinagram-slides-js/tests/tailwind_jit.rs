@@ -9,7 +9,7 @@ use spinagram_slides_js::render::{RenderInput, default_tokens, render_deck};
 const FONTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../spinagram-slides/tests/data/fonts");
 const OFFICIAL: &str = include_str!("../../spikes/tailwind/official/official-deck.css");
 /// The font token the harness maps `font-sans` to (the engine only has Noto Sans); identical for both variants.
-const FONT: &str = "\n:root{--font-sans:'Noto Sans'} html,.font-sans{font-family:'Noto Sans'}\n";
+const FONT: &str = "\n:root{--font-sans:'Noto Sans'} html,.font-sans{font-family:'Noto Sans'} html{font-size:24px}\n";
 
 fn deck_files(css: &str) -> BTreeMap<String, String> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../slide-decks/tailwind");
@@ -130,10 +130,10 @@ fn fill_of(ir: &DeckIr) -> String {
 #[test]
 fn the_slide_preset_maps_theme_tokens_to_tailwind_names() {
     let css = "@import \"@spinagram/slides/tailwind.css\";";
-    let ir = preset_deck(css, "bg-accent w-[200px] h-[50px]", &[("accent", "#112233")]);
+    let ir = preset_deck(css, "bg-accent text-white w-[200px] h-[50px]", &[("accent", "#112233")]);
     assert!(ir.findings.iter().all(|f| f.severity != spinagram_slides::ir::Severity::Error), "{:?}", ir.findings);
     assert_eq!(fill_of(&ir), "#112233", "bg-accent follows the --sp-accent token");
-    let ir = preset_deck(css, "bg-accent w-[200px] h-[50px]", &[("accent", "#445566")]);
+    let ir = preset_deck(css, "bg-accent text-white w-[200px] h-[50px]", &[("accent", "#445566")]);
     assert_eq!(fill_of(&ir), "#445566", "a re-themed deck re-colours without a rebuild of the sheet");
 }
 
@@ -144,8 +144,8 @@ fn the_preset_scales_rem_with_the_rem_token() {
         let ir = preset_deck(css, "w-16 h-8 bg-accent", tokens);
         ir.slides[0].nodes.iter().find(|n| n.id.ends_with('r')).unwrap().rect.w
     };
-    assert!((w(&[]) - 64.0).abs() < 0.5, "16 px root: w-16 = 4 rem = 64 px");
-    assert!((w(&[("rem", "20px")]) - 80.0).abs() < 0.5, "20 px root scales rem utilities by 1.25");
+    assert!((w(&[]) - 96.0).abs() < 0.5, "24 px slide root: w-16 = 4 rem = 96 px");
+    assert!((w(&[("rem", "20px")]) - 80.0).abs() < 0.5, "a 20 px root scales rem utilities down from the slide default");
 }
 
 #[test]
@@ -194,4 +194,36 @@ fn a_table_row_border_reaches_its_cells_and_header_rows_are_kept() {
     assert!(ir.findings.iter().all(|f| f.severity != spinagram_slides::ir::Severity::Error), "{:?}", ir.findings);
     let cells: Vec<_> = ir.slides[0].nodes.iter().filter_map(|n| if let spinagram_slides::ir::NodeKind::Cell { row, col } = n.kind { Some((row, col, n.border.bottom.map(|e| e.width))) } else { None }).collect();
     assert_eq!(cells, vec![(0, 0, Some(2.0)), (0, 1, Some(2.0)), (1, 0, Some(1.0)), (1, 1, Some(1.0)), (2, 0, Some(1.0)), (2, 1, Some(1.0))]);
+}
+
+#[test]
+fn min_font_size_warns_below_18_and_errors_below_12() {
+    let css = "@import \"@spinagram/slides/tailwind.css\";";
+    let rules = |classes: &str| -> Vec<(String, spinagram_slides::ir::Severity)> {
+        preset_deck(css, classes, &[]).findings.iter().filter(|f| f.rule == "min-font-size").map(|f| (f.message.clone(), f.severity)).collect()
+    };
+    assert!(rules("w-[300px] text-base").is_empty(), "24 px body is fine");
+    assert!(rules("w-[300px] text-xs").is_empty(), "18 px label is fine");
+    let small = rules("w-[300px] text-[14px]");
+    assert_eq!(small.len(), 1, "{small:?}");
+    assert_eq!(small[0].1, spinagram_slides::ir::Severity::Warning);
+    let tiny = rules("w-[300px] text-[10px]");
+    assert_eq!(tiny[0].1, spinagram_slides::ir::Severity::Error);
+}
+
+#[test]
+fn text_contrast_follows_wcag_for_normal_and_large_text() {
+    let css = "@import \"@spinagram/slides/tailwind.css\";";
+    let found = |classes: &str| -> Vec<spinagram_slides::ir::Severity> {
+        preset_deck(css, classes, &[]).findings.iter().filter(|f| f.rule == "text-contrast").map(|f| f.severity).collect()
+    };
+    assert!(found("w-[300px] bg-white text-slate-900 text-base").is_empty());
+    // dark blue on dark blue: the V-19 defect
+    assert_eq!(found("w-[300px] bg-blue-900 text-blue-800 text-base"), vec![spinagram_slides::ir::Severity::Error]);
+    // slate-400 on white is ~2.6:1: an error; slate-500 is ~4.8:1 and passes
+    assert_eq!(found("w-[300px] bg-white text-slate-400 text-base").len(), 1);
+    assert!(found("w-[300px] bg-white text-slate-500 text-base").is_empty());
+    // 3.3:1 passes as large text (>= 24 px) and fails as normal text
+    assert!(found("w-[300px] bg-white text-blue-500 text-2xl").is_empty());
+    assert_eq!(found("w-[300px] bg-white text-blue-500 text-xs"), vec![spinagram_slides::ir::Severity::Warning]);
 }

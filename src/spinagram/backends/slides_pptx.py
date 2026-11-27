@@ -226,6 +226,13 @@ def _bullet(para, marker: dict, text_x: float, box_x: float) -> None:
         etree.SubElement(ppr, qn("a:buChar")).set("char", "•" if t == "•" else t)
 
 
+def _pitch(runs: list[dict]) -> float:
+    """The distance between the lines of a paragraph: the CSS line-height (the run rect is only the font's own line box)."""
+    if len(runs) > 1:
+        return max(1.0, runs[1]["rect"]["y"] - runs[0]["rect"]["y"])
+    return runs[0]["rect"]["h"]
+
+
 def _text(slide, node: dict, opacity: float) -> None:
     marker, runs = _split_marker(node)
     x0 = min(r["rect"]["x"] for r in runs)
@@ -245,7 +252,7 @@ def _text(slide, node: dict, opacity: float) -> None:
     para.alignment = {"left": PP_ALIGN.LEFT, "right": PP_ALIGN.RIGHT, "center": PP_ALIGN.CENTER}[_alignment(runs)]
     if marker:
         _bullet(para, marker, text_x, x0)
-    para.line_spacing = Pt(round(runs[0]["rect"]["h"] * PT_PER_PX, 2))  # exact: the engine's line height
+    para.line_spacing = Pt(round(_pitch(runs) * PT_PER_PX, 2))  # exact: the engine's line pitch (CSS line-height), not the glyph box
     for i, tr in enumerate(runs):
         if i:
             para.add_line_break()
@@ -301,7 +308,7 @@ def _table(slide, table: dict, cells: list[dict], opacity: float) -> None:
             tf.word_wrap = False
             para = tf.paragraphs[0]
             para.alignment = PP_ALIGN.RIGHT if right else PP_ALIGN.LEFT
-            para.line_spacing = Pt(round(tr0["rect"]["h"] * PT_PER_PX, 2))
+            para.line_spacing = Pt(round(_pitch(c["text"]) * PT_PER_PX, 2))
             for i, tr in enumerate(c["text"]):
                 if i:
                     para.add_line_break()

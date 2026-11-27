@@ -6,24 +6,24 @@ const rows = [
 ];
 
 export default () => (
-  <div className="w-[1920px] h-[1080px] bg-slate-50 p-24 flex flex-col gap-8 text-slate-900 font-sans">
+  <div className="w-[1920px] h-[1080px] bg-slate-50 px-20 py-16 flex flex-col gap-8 text-slate-900 font-sans">
     <h1 className="text-5xl font-bold">Regions</h1>
-    <table className="w-full text-left border-collapse text-2xl mt-8">
+    <table className="w-full border-collapse text-2xl mt-4">
       <thead>
-        <tr className="border-b-2 border-slate-900 text-slate-500 font-semibold">
-          <th className="px-5 py-4">Region</th>
-          <th className="px-5 py-4 text-right">Lead time</th>
-          <th className="px-5 py-4 text-right">Deploys</th>
-          <th className="px-5 py-4 text-right">Failure rate</th>
+        <tr className="border-b-2 border-slate-900 text-slate-600 font-semibold">
+          <th className="px-6 py-4 text-left">Region</th>
+          <th className="px-6 py-4 text-right">Lead time</th>
+          <th className="px-6 py-4 text-right">Deploys</th>
+          <th className="px-6 py-4 text-right">Failure rate</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
           <tr key={r[0]} className="border-b border-slate-200">
-            <td className="px-5 py-4 font-medium">{r[0]}</td>
-            <td className="px-5 py-4 text-right tabular-nums">{r[1]}</td>
-            <td className="px-5 py-4 text-right tabular-nums">{r[2]}</td>
-            <td className="px-5 py-4 text-right tabular-nums">{r[3]}</td>
+            <td className="px-6 py-4 text-left font-medium">{r[0]}</td>
+            <td className="px-6 py-4 text-right tabular-nums">{r[1]}</td>
+            <td className="px-6 py-4 text-right tabular-nums">{r[2]}</td>
+            <td className="px-6 py-4 text-right tabular-nums">{r[3]}</td>
           </tr>
         ))}
       </tbody>

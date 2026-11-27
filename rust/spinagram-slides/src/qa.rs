@@ -81,6 +81,7 @@ pub fn check_slide(slide: &SlideIr, fonts: &[FontFace]) -> Vec<Finding> {
             }
         }
     }
+    out.extend(check_type(slide));
     let mut missing: Vec<&str> = Vec::new();
     for t in slide.nodes.iter().flat_map(|n| &n.text) {
         if !fonts.iter().any(|f| f.family == t.family) && !missing.contains(&t.family.as_str()) {
@@ -89,6 +90,63 @@ pub fn check_slide(slide: &SlideIr, fonts: &[FontFace]) -> Vec<Finding> {
     }
     for fam in missing {
         out.push(finding("font-missing", Severity::Warning, slide, None, format!("font `{fam}` is not registered: the preview uses a fallback and PowerPoint substitutes it")));
+    }
+    out
+}
+
+/// Smallest readable text at 1920 px width: a warning under 18 px, an error under 12 px (`min-font-size`, SLD-41).
+pub const MIN_FONT_WARN: f32 = 18.0;
+/// Below this size text is unreadable on any screen.
+pub const MIN_FONT_ERROR: f32 = 12.0;
+
+/// The colour a node's text sits on: its ancestors' solid fills composited over the slide surface (white), nearest first.
+fn backdrop(slide: &SlideIr, node: &IrNode) -> Option<[f32; 3]> {
+    let mut layers: Vec<crate::ir::Color> = Vec::new();
+    let mut cur = Some(node);
+    while let Some(n) = cur {
+        for f in &n.fills {
+            match f {
+                crate::ir::Paint::Solid { color } if color.a > 0.0 => layers.push(*color),
+                crate::ir::Paint::Linear { .. } | crate::ir::Paint::Radial { .. } | crate::ir::Paint::Image { .. } => return None,
+                crate::ir::Paint::Solid { .. } => {}
+            }
+        }
+        if layers.last().is_some_and(|c| c.a >= 0.999) {
+            break;
+        }
+        cur = n.parent.as_deref().and_then(|p| slide.node(p));
+    }
+    let mut rgb = [1.0_f32; 3];
+    for c in layers.iter().rev() {
+        let src = [c.r, c.g, c.b].map(|v| srgb_to_linear(f32::from(v)));
+        for i in 0..3 {
+            rgb[i] = src[i] * c.a + rgb[i] * (1.0 - c.a);
+        }
+    }
+    Some(rgb)
+}
+
+/// `min-font-size` and `text-contrast` (SLD-41, SLD-42): type that cannot be read at presentation distance.
+fn check_type(slide: &SlideIr) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for n in slide.nodes.iter().filter(|n| !decor(n) && n.export != ExportMode::Image) {
+        for t in &n.text {
+            if t.size < MIN_FONT_ERROR {
+                out.push(finding("min-font-size", Severity::Error, slide, Some(n), format!("`{}` is {:.0} px: below {MIN_FONT_ERROR:.0} px it cannot be read (aim for 24 px body, 18 px labels at 1920 px width)", t.text, t.size)));
+            } else if t.size < MIN_FONT_WARN {
+                out.push(finding("min-font-size", Severity::Warning, slide, Some(n), format!("`{}` is {:.0} px: labels should be at least {MIN_FONT_WARN:.0} px at 1920 px width", t.text, t.size)));
+            }
+            let Some(bg) = backdrop(slide, n) else { continue };
+            let fg = [t.color.r, t.color.g, t.color.b].map(|v| srgb_to_linear(f32::from(v)));
+            let fg = if t.color.a < 1.0 { [0, 1, 2].map(|i| fg[i] * t.color.a + bg[i] * (1.0 - t.color.a)) } else { fg };
+            let ratio = contrast(fg, bg);
+            let large = t.size >= 24.0 || (t.weight >= 700.0 && t.size >= 18.66);
+            let need = if large { 3.0 } else { 4.5 };
+            if ratio < need {
+                let severity = if ratio < 3.0 { Severity::Error } else { Severity::Warning };
+                out.push(finding("text-contrast", severity, slide, Some(n), format!("`{}` has contrast {ratio:.1}:1 on its background (needs {need}:1 for {} text): change the text or the fill colour", t.text, if large { "large" } else { "normal" })));
+            }
+        }
     }
     out
 }
