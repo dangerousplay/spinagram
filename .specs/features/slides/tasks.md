@@ -2,7 +2,7 @@
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
 **Status**: M0 Done (2026-11-26) · M1 In Progress · M2–M6 Planned
-**M1 progress**: T1–T10 done (T8 minimal: Frame/Title/Text/Row/Card/Tag/Stat/Table; Chart arrives with T13); T11–T18 pending
+**M1 progress**: T1–T12 done (T8 minimal: Frame/Title/Text/Row/Card/Tag/Stat/Table; Chart arrives with T13); T13–T18 pending
 
 ## Execution Protocol
 
@@ -396,5 +396,7 @@ stable ids (T1/T3), transform+opacity in IR (T1/T4), `t_ms` (T2), `CssModel` (T3
 ## Known gaps found while building M1
 
 - Dashed/dotted borders arrive from Takumi as painted dashes, not as a style: `ring_widths` yields a solid ring (average line of the reference chart draws solid). Needs a `Stroke`-based path in T4 follow-up or the chart geometry draws its own lines (T13 does).
+- Collapsed table borders (`border-collapse` + `th`/`td` `border-bottom`) are not in the IR: neither the SVG preview nor the PPTX table draws the header rule yet (the engine paints them on the table, not the cell; follow-up in T4/T12).
+- LibreOffice check (T11/T12): a 1-slide deck (title, wrapped paragraph, two KPI cards, table) converted PPTX to PDF matches the SVG preview by eye (text, cards, table alignment); the EXAMPLE badge and cards need `p:style` removed or LibreOffice adds theme shadows (done in `_unstyle`).
 - SVG shadows use `feGaussianBlur` (blur/2); inner shadows and spread are not drawn.
 - Gradient angle is not carried into the IR (`Paint::Linear.angle` is 0); gradients are only reported as `unsupported-css`.

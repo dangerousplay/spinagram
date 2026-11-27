@@ -1,0 +1,110 @@
+"""Slides to PowerPoint (design T11/T12): native shapes, text runs and tables; no pictures; unsupported CSS fails."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from spinagram import rust, slides
+
+pytest.importorskip("pptx")
+from pptx import Presentation  # noqa: E402
+from pptx.util import Emu  # noqa: E402
+
+from spinagram.backends.slides_pptx import PX, SlideExportError, SlideXml, export_pptx  # noqa: E402
+
+pytestmark = pytest.mark.skipif(rust.core() is None, reason="slides need the Rust core")
+
+DECK = """import { defineDeck } from "@spinagram/slides";
+import A from "./slides/a";
+export default defineDeck({ title: "Example Co", data: { facts: { kind: "facts", path: "facts.json", example: true } },
+  slides: [{ id: "a", component: A, notes: "Say hello" }] });
+"""
+SLIDE = """import { Frame, Title, Text, Row, Stat, Table, fact } from "@spinagram/slides";
+export default () => <Frame>
+  <Title>Quarterly review</Title>
+  <Text>A paragraph long enough that the layout engine has to wrap it onto at least two lines inside the frame width.</Text>
+  <Row><Stat label="Lead time" value={fact("lead_time")} delta="-18%" /><Stat label="Deploys" value="312" /></Row>
+  <Table columns={["Region", "Days"]} rows={[["North", "3.8"], ["South", "4.9"]]} numeric={[1]} />
+</Frame>;
+"""
+FACTS = {"facts": [{"id": "lead_time", "label": "Lead time", "format": "float", "decimals": 1, "value": 4.2}]}
+
+
+@pytest.fixture
+def ir(tmp_path):
+    (tmp_path / "deck.tsx").write_text(DECK)
+    (tmp_path / "slides").mkdir()
+    (tmp_path / "slides" / "a.tsx").write_text(SLIDE)
+    (tmp_path / "facts.json").write_text(json.dumps(FACTS))
+    out = slides.build_ir(tmp_path)
+    assert out["findings"] == []
+    return out
+
+
+def _shapes(prs):
+    return list(prs.slides[0].shapes)
+
+
+def test_every_text_card_and_table_is_native_and_no_pictures(ir, tmp_path):
+    path = export_pptx(ir, tmp_path / "d.pptx")
+    prs = Presentation(path)
+    assert (prs.slide_width, prs.slide_height) == (Emu(1920 * PX), Emu(1080 * PX))
+    kinds = [s.shape_type for s in _shapes(prs)]
+    assert 13 not in [int(k) for k in kinds if k is not None], "no pictures"
+    text = " ".join(s.text_frame.text for s in _shapes(prs) if s.has_text_frame)
+    for needle in ("Quarterly review", "Lead time", "4.2", "312", "EXAMPLE"):
+        assert needle in text
+    tables = [s for s in _shapes(prs) if s.has_table]
+    assert len(tables) == 1
+    cells = [[c.text for c in r.cells] for r in tables[0].table.rows]
+    assert cells == [["Region", "Days"], ["North", "3.8"], ["South", "4.9"]]
+
+
+def test_positions_match_the_ir_within_one_pixel(ir, tmp_path):
+    prs = Presentation(export_pptx(ir, tmp_path / "d.pptx"))
+    by_name = {s.name: s for s in _shapes(prs)}
+    s = ir["slides"][0]
+    title = next(n for n in s["nodes"] if n["text"] and n["text"][0]["text"] == "Quarterly review")
+    box = by_name[f"{title['id']}#text"]
+    run = title["text"][0]["rect"]
+    assert abs(box.left - run["x"] * PX) <= PX and abs(box.top - run["y"] * PX) <= PX
+    card = next(n for n in s["nodes"] if n["border"].get("top") and n["radii"]["tl"] > 0)
+    shape = by_name[card["id"]]
+    w = card["border"]["top"]["width"]
+    assert abs(shape.left - (card["rect"]["x"] + w / 2) * PX) <= PX
+
+
+def test_wrapped_text_keeps_the_engine_line_breaks_and_wrap_is_off(ir, tmp_path):
+    prs = Presentation(export_pptx(ir, tmp_path / "d.pptx"))
+    s = ir["slides"][0]
+    para = next(n for n in s["nodes"] if n["text"] and n["text"][0]["text"].startswith("A paragraph"))
+    assert len(para["text"]) >= 2
+    shape = next(x for x in _shapes(prs) if x.name == f"{para['id']}#text")
+    assert shape.text_frame.word_wrap is False
+    breaks = shape.text_frame._txBody.xpath(".//a:br")  # noqa: SLF001
+    assert len(breaks) == len(para["text"]) - 1
+
+
+def test_notes_carry_speaker_notes_and_provenance(ir, tmp_path):
+    prs = Presentation(export_pptx(ir, tmp_path / "d.pptx"))
+    notes = prs.slides[0].notes_slide.notes_text_frame.text
+    assert "Say hello" in notes and "facts `lead_time` from `facts`: 4.2 [EXAMPLE]" in notes
+
+
+def test_unsupported_css_fails_unless_the_element_is_an_image(ir, tmp_path):
+    bad = json.loads(json.dumps(ir))
+    node = bad["slides"][0]["nodes"][1]
+    bad["slides"][0]["css"]["unsupported"].append({"element": node["id"], "property": "background-image"})
+    with pytest.raises(SlideExportError, match=r"a`.*background-image"):
+        export_pptx(bad, tmp_path / "x.pptx")
+    node["export"] = "image"
+    export_pptx(bad, tmp_path / "x.pptx")
+
+
+def test_slide_xml_has_the_timing_hook_and_leaves_output_unchanged(ir, tmp_path):
+    from pptx import Presentation as P
+    slide = P().slides.add_slide(P().slide_layouts[6])
+    before = slide._element.xml  # noqa: SLF001
+    SlideXml(slide).append_timing([{"anything": 1}])
+    assert slide._element.xml == before  # noqa: SLF001
