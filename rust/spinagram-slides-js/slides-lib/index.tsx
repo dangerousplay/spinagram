@@ -121,3 +121,54 @@ export const Chart = ({ spec, width, height, id }: { spec: ChartSpec; width: num
 export const Diagram = ({ src, width, height, id }: { src: string; width: number; height: number; id?: string }) => (
   <div id={id} data-sp-kind="diagram" data-src={src} style={{ width, height }} />
 );
+
+type Tone = "accent" | "positive" | "warning" | "muted";
+
+/** A full-width highlighted message bar. */
+export const Banner = ({ children, tone = "accent" }: { children?: ReactNode; tone?: Tone }) => <div className={`sp-banner sp-tone-${tone}`}>{children}</div>;
+
+/** A small filled pill. */
+export const Badge = ({ children, tone = "accent" }: { children?: ReactNode; tone?: Tone }) => <span className={`sp-badge sp-tone-${tone}`}>{children}</span>;
+
+/** A labelled progress bar; `value` is 0..100. Track and fill are plain rounded boxes, so both export as native shapes. */
+export const Progress = ({ label, value }: { label: string; value: number }) => {
+  const v = Math.max(0, Math.min(100, value));
+  return (
+    <div className="sp-progress">
+      <div className="sp-progress-head"><span>{label}</span><span className="sp-progress-value">{`${v}%`}</span></div>
+      <div className="sp-progress-track"><div className="sp-progress-fill" style={{ width: `${v}%` }} /></div>
+    </div>
+  );
+};
+
+/** A horizontal timeline: a rule with a dot, a date and a label per event. */
+export const Timeline = ({ events }: { events: { date: string; label: string }[] }) => (
+  <div className="sp-timeline">
+    <div className="sp-timeline-rule" />
+    {events.map((e, i) => (
+      <div key={`e${i}`} className="sp-timeline-item">
+        <div className="sp-timeline-dot" />
+        <div className="sp-timeline-date">{e.date}</div>
+        <div className="sp-timeline-label">{e.label}</div>
+      </div>
+    ))}
+  </div>
+);
+
+/** Process steps joined by chevrons (text glyphs, so they stay editable text in PowerPoint). */
+export const Chevron = ({ steps }: { steps: string[] }) => (
+  <div className="sp-chevrons">
+    {steps.flatMap((s, i) => [
+      <div key={`s${i}`} className="sp-step">{s}</div>,
+      i < steps.length - 1 ? <div key={`c${i}`} className="sp-chevron">{"\u203A"}</div> : null,
+    ])}
+  </div>
+);
+
+/** A content block with a coloured rail on its left edge. */
+export const Rail = ({ title, children, tone = "accent" }: { title: string; children?: ReactNode; tone?: Tone }) => (
+  <div className="sp-rail">
+    <div className={`sp-rail-bar sp-bg-${tone}`} />
+    <div className="sp-rail-body"><div className="sp-rail-title">{title}</div><div className="sp-rail-text">{children}</div></div>
+  </div>
+);

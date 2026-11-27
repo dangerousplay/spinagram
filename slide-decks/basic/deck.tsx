@@ -6,6 +6,7 @@ import Trends from "./slides/04-trends";
 import Parts from "./slides/05-parts";
 import Compare from "./slides/06-compare";
 import FlowSlide from "./slides/07-diagram";
+import Components from "./slides/08-components";
 
 // Order, theme and data sources of the deck. Every number on a slide comes from a source declared here.
 export default defineDeck({
@@ -22,5 +23,6 @@ export default defineDeck({
     { id: "parts", component: Parts, notes: "Doughnut, ring and waterfall." },
     { id: "compare", component: Compare, notes: "Bars, bullet and heatmap." },
     { id: "flow", component: FlowSlide, notes: "A diagram from the shared diagram pipeline." },
+    { id: "components", component: Components, notes: "The slide vocabulary." },
   ],
 });

@@ -16,11 +16,11 @@ EXAMPLE = Path(__file__).resolve().parent.parent / "slide-decks" / "basic"
 
 def test_example_deck_checks_clean_and_builds_svg_and_pptx(tmp_path, capsys):
     assert main(["deck", "check", str(EXAMPLE)]) == 0
-    assert "7 slide(s) rendered, 0 error(s)" in capsys.readouterr().out
+    assert "8 slide(s) rendered, 0 error(s)" in capsys.readouterr().out
     out = tmp_path / "example.pptx"
     assert main(["deck", "build", str(EXAMPLE), "-f", "pptx", "-o", str(out)]) == 0
     prs = pptx.Presentation(out)
-    assert len(prs.slides) == 7
+    assert len(prs.slides) == 8
     shapes = [s for sl in prs.slides for s in sl.shapes]
     assert not [s for s in shapes if s.shape_type == 13], "no pictures: everything is native"
     assert any(s.has_table for s in shapes) and sum(1 for s in shapes if s.has_chart) == 8
@@ -30,7 +30,7 @@ def test_example_deck_checks_clean_and_builds_svg_and_pptx(tmp_path, capsys):
     assert "Quarter 6 is the highest on record." in notes[2] and "facts `lead_time`" in notes[1]
     svg_dir = tmp_path / "svg"
     assert main(["deck", "build", str(EXAMPLE), "-f", "svg", "-o", str(svg_dir)]) == 0
-    assert sorted(p.name for p in svg_dir.glob("*.svg")) == ["chart.svg", "compare.svg", "flow.svg", "kpis.svg", "parts.svg", "title.svg", "trends.svg"]
+    assert sorted(p.name for p in svg_dir.glob("*.svg")) == ["chart.svg", "compare.svg", "components.svg", "flow.svg", "kpis.svg", "parts.svg", "title.svg", "trends.svg"]
 
 
 def test_example_has_no_organisation_specific_content():
@@ -117,3 +117,13 @@ def test_waterfall_labels_sit_above_the_steps_and_legends_are_left_aligned(tmp_p
     trends = next(s.chart for s in prs.slides[3].shapes if s.has_chart and "<c:lineChart" in s.chart._chartSpace.xml)  # noqa: SLF001
     ml = trends._chartSpace.xpath(".//c:legend/c:layout/c:manualLayout")  # noqa: SLF001
     assert ml and float(ml[0].xpath("c:x/@val")[0]) > 0
+
+
+def test_component_vocabulary_exports_as_native_shapes_and_text(tmp_path):
+    prs = _example_pptx(tmp_path)
+    sl = prs.slides[7]
+    texts = " ".join(s.text_frame.text for s in sl.shapes if s.has_text_frame)
+    for needle in ("Delivery speed improved", "Plan", "Ship", "Kick-off", "Migration", "72%", "Why it matters", "Draft"):
+        assert needle in texts, needle
+    assert not [s for s in sl.shapes if s.shape_type == 13], "no pictures"
+    assert sum(1 for s in sl.shapes if s.shape_type == 1) >= 8, "boxes, bars and dots are autoshapes"
