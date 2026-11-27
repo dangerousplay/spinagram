@@ -42,7 +42,7 @@ def call(server, tool, args):
 
 def test_tools_listed(root):  # MCP-01
     names = run(srv.build(Tools(root)), lambda c: c.list_tools())
-    assert sorted(t.name for t in names.tools) == ["check", "icons_search", "layout", "render", "styles"]
+    assert sorted(t.name for t in names.tools) == ["check", "deck_build", "icons_search", "layout", "render", "slide_check", "styles"]
 
 
 def test_render_returns_paths_and_previews_in_order(root, monkeypatch):  # MCP-02, MCP-03

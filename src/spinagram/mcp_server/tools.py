@@ -41,6 +41,49 @@ class Tools:
             raise ValueError("no diagrams found")
         return diagrams
 
+    def slide_check(self, folder: str) -> dict:
+        """`spinagram deck check` for a slide deck folder under the root: slide count, error count and one string per finding."""
+        from .. import slides
+        ir = slides.build_ir(self.path(folder))
+        return {"slides": len(ir["slides"]), "errors": len(slides.errors(ir)),
+                "findings": [slides.format_finding(f) for f in ir["findings"]]}
+
+    def deck_build(self, folder: str, formats: list[str] | None = None, out: str | None = None) -> dict:
+        """`spinagram deck build`: svg / pptx / json into `out` (default `<folder>/build`, always under the root); refuses to build
+        while the deck has error findings (they are returned)."""
+        from .. import slides
+        from ..backends.slides_pptx import SlideExportError, export_pptx
+        root = self.path(folder)
+        ir = slides.build_ir(root)
+        findings = [slides.format_finding(f) for f in ir["findings"]]
+        if slides.errors(ir):
+            return {"written": [], "findings": findings, "built": False}
+        dest = self.path(out) if out else root / "build"
+        wanted = formats or ["pptx"]
+        bad = [f for f in wanted if f not in ("pptx", "svg", "json")]
+        if bad:
+            raise ValueError(f"unknown format {', '.join(bad)} (pptx, svg, json)")
+        written: list[Path] = []
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in wanted:
+            if f == "svg":
+                for sl in ir["slides"]:
+                    p = dest / "svg" / f"{sl['id']}.svg"
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_text(slides.render_svg(ir, sl["id"]), encoding="utf-8")
+                    written.append(p)
+            elif f == "pptx":
+                try:
+                    written.append(export_pptx(ir, dest / f"{root.name}.pptx"))
+                except SlideExportError as exc:
+                    return {"written": [], "findings": findings + [str(exc)], "built": False}
+            else:
+                import json as _json
+                p = dest / "deck.ir.json"
+                p.write_text(_json.dumps({k: v for k, v in ir.items() if not k.startswith("_")}, indent=1), encoding="utf-8")
+                written.append(p)
+        return {"written": [Path(p).resolve().relative_to(self.root).as_posix() for p in written], "findings": findings, "built": True}
+
     def render(self, paths: list[str], formats: list[str] | None = None, only: list[str] | None = None,
                out: str | None = None, theme: str | None = None, layout: str | None = None) -> dict:
         diagrams = self.diagrams(paths, only)
