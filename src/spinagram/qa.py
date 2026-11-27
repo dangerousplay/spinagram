@@ -16,7 +16,7 @@ SEVERITY = {"overflow-x": "P0", "overflow-y": "P0", "overflow": "P0", "label-col
             "zone-underused": "P2", "edge-crossings": "P2", "icon-size-mismatch": "P2", "not-straight": "P2",
             "version-mismatch": "P2", "style": "P2", "edge-through-box": "P1",
             "edge-crosses-zone-header": "P0", "icon-overlaps-text": "P0", "icon-generic-for-service": "P2",
-            "glyph-mapped": "P2", "text-scale-mismatch": "P2"}
+            "glyph-mapped": "P2", "text-scale-mismatch": "P2", "node-text-overlap": "P0"}
 
 
 @dataclass
@@ -492,6 +492,29 @@ def text_scale_issues(scene: Scene) -> list[Issue]:
     return out
 
 
+def node_text_overlap(scene: Scene) -> list[Issue]:
+    """Text blocks inside a node that overlap each other: a line wider than the text area (a renderer that reflows, PowerPoint,
+    wraps it and the extra line lands on the next one) or two blocks whose placed boxes intersect."""
+    out: list[Issue] = []
+    for sh in scene.items:
+        label = getattr(sh, "label", None)
+        if not isinstance(sh, Shape) or label is None:
+            continue
+        bw = label.box[2]
+        placed = label.place()
+        for b, _x, _top in placed:
+            for ln in b.lines:
+                w = measure(ln, b.font)
+                if w > bw + 1.0:
+                    out.append(Issue(scene.id, sh.id, "node-text-overlap",
+                                     f"line '{ln[:40]}' is {w:.0f}px in a {bw:.0f}px text area: where it wraps it overlaps the next line; "
+                                     "widen the node, shorten the text or lower body_size"))
+        for (a, _ax, atop), (b, _bx, btop) in zip(placed, placed[1:]):
+            if btop < atop + a.height - 0.5:
+                out.append(Issue(scene.id, sh.id, "node-text-overlap", f"'{b.lines[0][:30]}' starts {atop + a.height - btop:.0f}px inside the block above"))
+    return out
+
+
 def check(scene: Scene) -> list[Issue]:
     issues: list[Issue] = [Issue(scene.id, item, "behavior", msg) for item, msg in scene.model_issues]
     issues += [Issue(scene.id, "css", "style", msg) for msg in scene.style_warnings]
@@ -505,6 +528,7 @@ def check(scene: Scene) -> list[Issue]:
         issues.append(Issue(scene.id, "layout", "overflow", f"auto layout exceeds its area by {over[0]}px wide, "
                             f"{over[1]}px tall — enlarge layout.area/canvas, shrink nodes or change direction"))
     issues += _hidden_heads(scene)
+    issues += node_text_overlap(scene)
     if not scene.laid_out:  # engines route their own edges and size groups; these check hand-placed diagrams
         issues += edges_through_boxes(scene)
         issues += header_crossings(scene)
