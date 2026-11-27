@@ -71,3 +71,18 @@ glyph) and clippy `used_underscore_items` in `spinagram-core-py` under rustc 1.1
 - Known deviations: the bullet chart's measure bar has the same thickness as the range bars in PowerPoint (one chart cannot vary bar
   thickness per series), the preview draws it thinner; line forecast segments are dashed in the preview, dash styling of PowerPoint line
   points is best effort.
+
+## M3 verification (2026-11-27, orchestrator — author ≠ verifier)
+
+**Diff range:** `f310598..85bc403` (8 commits). Verified: identity (noreply) and 0 attribution lines on all 33 branch
+commits; hygiene grep 0 hits; `deck check slide-decks/basic` → 6 slides, 0 errors, 0 findings; `deck build -f svg,pptx`
+ok; LibreOffice PPTX render compared by eye with the SVG for `trends`, `parts`, `compare`. Gates (pytest 3263/3225+38
+skipped, cargo, clippy, deny, bun 254/30, diagram parity 49/49, D2 pixel diff ≤ 2.43 %) are author-reported, not re-run.
+Slides wasm 1.66 MB gz with a 1.70 MB CI budget → M2 size deviation closed.
+
+| ID | Severity | Finding | Expected |
+|---|---|---|---|
+| V-04 | Medium | Doughnut slice value labels (70 / 33 / 18) are drawn in the SVG but missing in the PPTX doughnut | Native data labels on the doughnut series (or aligned native text shapes) so both outputs show them |
+| V-05 | Low | Bullet chart in PPTX: the measure bar has the full band thickness and hides the qualitative ranges (Revenue row), so the chart reads as a plain bar (author's SPEC_DEVIATION) | Keep the ranges visible: e.g. measure as a separate overlaid native chart/series on the secondary axis with a narrower gap width, or measure drawn as a native shape over the range chart |
+| V-06 | Low | Waterfall value labels sit inside the bars in PPTX, above them in the SVG; chart legends are centred in PPTX and left-aligned in the SVG | Same label position and legend alignment in both outputs |
+| V-07 | Repo hygiene | `0b0e596` committed `rust/target-slides-z/…/spinagram_slides_wasm.wasm` (6.4 MB) and other build output, removed in `1e6c3b9`; the blobs stay in history (`.git` ≈ 37 MB). Branch never pushed | Before the first push, drop the blobs from the branch history (user decision) |
