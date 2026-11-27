@@ -13,6 +13,10 @@ from typing import Any
 
 from lxml import etree
 from pptx import Presentation
+from pptx.chart.data import CategoryChartData
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_MARK
+from pptx.enum.dml import MSO_LINE
+from pptx.enum.shapes import MSO_CONNECTOR
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -286,6 +290,92 @@ def _cell_borders(cell, border: dict) -> None:
         tcpr.insert(0, ln)
 
 
+def _hex(color: str) -> RGBColor:
+    return RGBColor.from_string(color.lstrip("#").upper())
+
+
+def _chart(slide, node: dict) -> None:
+    """A native, data-editable column chart; its plot area is pinned to the IR layout so the annotation shapes line up."""
+    spec, lay = node["data"]["spec"], node["data"]["layout"]
+    series = spec["series"][0]
+    data = CategoryChartData()
+    data.categories = spec["categories"]
+    data.add_series(series["name"], series["values"])
+    f = lay["frame"]
+    gf = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, emu(f["x"]), emu(f["y"]), emu(f["w"]), emu(f["h"]), data)
+    gf.name = node["id"]
+    chart = gf.chart
+    chart.has_legend = False
+    chart.has_title = False
+    chart.font.name = lay["font_family"]
+    colors = lay["colors"]
+    plot = chart.plots[0]
+    plot.gap_width = round(lay["gap"] * 100)
+    plot.vary_by_categories = False
+    ser = plot.series[0]
+    ser.format.fill.solid()
+    ser.format.fill.fore_color.rgb = _hex(colors["accent"])
+    for bar in lay["bars"]:
+        if bar["highlighted"]:
+            pt = ser.points[bar["index"]]
+            pt.format.fill.solid()
+            pt.format.fill.fore_color.rgb = _hex(colors["highlight"])
+    if spec.get("valueLabels", True):
+        plot.has_data_labels = True
+        dl = plot.data_labels
+        dl.position = XL_LABEL_POSITION.OUTSIDE_END
+        dl.font.size = Pt(lay["label_size"] * PT_PER_PX)
+        dl.font.bold = True
+        dl.font.color.rgb = RGBColor(0x1F, 0x29, 0x33)
+        dl.number_format = "General"
+        dl.number_format_is_linked = False
+    va, ca = chart.value_axis, chart.category_axis
+    va.minimum_scale, va.maximum_scale, va.major_unit = 0, lay["y_max"], lay["y_step"]
+    va.has_major_gridlines = True
+    va.major_gridlines.format.line.color.rgb = _hex(colors["grid"])
+    va.major_gridlines.format.line.width = Pt(0.5)
+    va.format.line.fill.background()
+    va.major_tick_mark = XL_TICK_MARK.NONE
+    for axis in (va, ca):
+        axis.tick_labels.font.size = Pt(lay["axis_size"] * PT_PER_PX)
+        axis.tick_labels.font.color.rgb = _hex(colors["text"])
+    ca.format.line.color.rgb = _hex(colors["text"])
+    ca.format.line.width = Pt(1)
+    ca.major_tick_mark = XL_TICK_MARK.NONE
+    plot_area = chart._chartSpace.chart.plotArea  # noqa: SLF001
+    for old in plot_area.findall(qn("c:layout")):
+        plot_area.remove(old)
+    p = lay["plot"]
+    layout = etree.Element(qn("c:layout"))
+    ml = etree.SubElement(layout, qn("c:manualLayout"))
+    for tag, val in (("layoutTarget", "inner"), ("xMode", "edge"), ("yMode", "edge"),
+                     ("x", (p["x"] - f["x"]) / f["w"]), ("y", (p["y"] - f["y"]) / f["h"]),
+                     ("w", p["w"] / f["w"]), ("h", p["h"] / f["h"])):
+        etree.SubElement(ml, qn(f"c:{tag}")).set("val", val if isinstance(val, str) else f"{val:.6f}")
+    plot_area.insert(0, layout)
+    ref = lay.get("reference")
+    if ref:
+        line = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, emu(ref["x0"]), emu(ref["y"]), emu(ref["x1"]), emu(ref["y"]))
+        line.name = f"{node['id']}#reference"
+        _unstyle(line)
+        line.line.color.rgb = _hex(colors["reference"])
+        line.line.width = Pt(3 * PT_PER_PX)
+        line.line.dash_style = MSO_LINE.DASH
+        box = slide.shapes.add_textbox(emu(ref["x1"] - 300), emu(ref["y"] - 12 - lay["axis_size"] * 1.4), emu(300), emu(lay["axis_size"] * 1.4))
+        box.name = f"{node['id']}#reference-label"
+        tf = box.text_frame
+        tf.word_wrap = True  # a fixed-width box: right alignment is relative to it (wrap=none boxes anchor left)
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        para = tf.paragraphs[0]
+        para.alignment = PP_ALIGN.RIGHT
+        run = para.add_run()
+        run.text = ref["label"]
+        run.font.name = lay["font_family"]
+        run.font.size = Pt(lay["axis_size"] * PT_PER_PX)
+        run.font.bold = True
+        run.font.color.rgb = _hex(colors["reference"])
+
+
 def _opacity(by_id: dict[str, dict], node: dict) -> float:
     o, cur = node["opacity"], node
     while cur["parent"] is not None and cur["parent"] in by_id:
@@ -345,6 +435,9 @@ def export_pptx(ir: dict[str, Any], path: str | Path) -> Path:
                 continue
             op = _opacity(by_id, n)
             if op <= 0:
+                continue
+            if n["kind"]["type"] == "chart" and n.get("data") and "layout" in n["data"]:
+                _chart(slide, n)
                 continue
             if n["kind"]["type"] == "table":
                 cells = [c for c in s["nodes"] if c["kind"]["type"] == "cell" and in_table(c) and _table_of(by_id, c) == n["id"]]

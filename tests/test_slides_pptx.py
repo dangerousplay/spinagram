@@ -108,3 +108,53 @@ def test_slide_xml_has_the_timing_hook_and_leaves_output_unchanged(ir, tmp_path)
     before = slide._element.xml  # noqa: SLF001
     SlideXml(slide).append_timing([{"anything": 1}])
     assert slide._element.xml == before  # noqa: SLF001
+
+
+CHART_SLIDE = """import { Frame, Title, Chart } from "@spinagram/slides";
+export default () => <Frame><Title>Deploys per week</Title>
+  <Chart width={1500} height={560} spec={{ type: "column", categories: ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"],
+    series: [{ name: "Deploys", values: [200, 240, 280, 260, 330, 420] }], reference: { value: 288, label: "avg 288" }, highlight: 5 }} /></Frame>;
+"""
+
+
+@pytest.fixture
+def chart_ir(tmp_path):
+    (tmp_path / "deck.tsx").write_text(
+        'import { defineDeck } from "@spinagram/slides";\nimport A from "./a";\nexport default defineDeck({ slides: [{ id: "c", component: A }] });\n')
+    (tmp_path / "a.tsx").write_text(CHART_SLIDE)
+    out = slides.build_ir(tmp_path)
+    assert out["findings"] == []
+    return out
+
+
+def test_chart_is_native_with_embedded_data_and_a_pinned_plot_area(chart_ir, tmp_path):
+    prs = Presentation(export_pptx(chart_ir, tmp_path / "c.pptx"))
+    gfs = [s for s in _shapes(prs) if s.has_chart]
+    assert len(gfs) == 1
+    chart = gfs[0].chart
+    assert list(chart.plots[0].categories) == ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]
+    assert list(chart.plots[0].series[0].values) == [200, 240, 280, 260, 330, 420]
+    assert chart.part.chart_workbook.xlsx_part is not None, "Edit data needs the embedded workbook"
+    node = next(n for n in chart_ir["slides"][0]["nodes"] if n["kind"]["type"] == "chart")
+    lay, f = node["data"]["layout"], node["data"]["layout"]["frame"]
+    manual = chart._chartSpace.xpath(".//c:plotArea/c:layout/c:manualLayout")[0]  # noqa: SLF001
+    vals = {el.tag.split("}")[1]: el.get("val") for el in manual}
+    assert vals["layoutTarget"] == "inner"
+    assert float(vals["x"]) * f["w"] + f["x"] == pytest.approx(lay["plot"]["x"], abs=0.01)
+    assert float(vals["h"]) * f["h"] == pytest.approx(lay["plot"]["h"], abs=0.01)
+    va = chart.value_axis
+    assert (va.minimum_scale, va.maximum_scale, va.major_unit) == (0, lay["y_max"], lay["y_step"])
+
+
+def test_reference_line_and_label_are_shapes_aligned_within_two_pixels(chart_ir, tmp_path):
+    prs = Presentation(export_pptx(chart_ir, tmp_path / "c.pptx"))
+    node = next(n for n in chart_ir["slides"][0]["nodes"] if n["kind"]["type"] == "chart")
+    ref = node["data"]["layout"]["reference"]
+    shapes = {s.name: s for s in _shapes(prs)}
+    line = shapes[f"{node['id']}#reference"]
+    assert abs(line.top - ref["y"] * PX) <= 2 * PX and abs(line.left - ref["x0"] * PX) <= 2 * PX
+    assert abs(line.width - (ref["x1"] - ref["x0"]) * PX) <= 2 * PX
+    assert shapes[f"{node['id']}#reference-label"].text_frame.text == "avg 288"
+    # the highlighted bar differs from the others in the chart XML
+    chart = next(s for s in _shapes(prs) if s.has_chart).chart
+    assert chart.plots[0].series[0].points[5].format.fill.fore_color.rgb != chart.plots[0].series[0].format.fill.fore_color.rgb
