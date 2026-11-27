@@ -1,0 +1,85 @@
+// @spinagram/slides: the slide component library and the data accessors (design §4.10).
+// Compiled by the same oxc pipeline as the deck and linked as the module "@spinagram/slides".
+import type { ReactNode } from "react";
+
+declare const __sp_data: Record<string, any>;
+declare const __sp_current: string;
+
+type Source = { kind: "facts" | "csv" | "json"; path: string; example?: boolean };
+type SlideDef = { id: string; component: (props: any) => any; notes?: string; props?: Record<string, unknown> };
+export type Deck = { title?: string; theme?: string; data?: Record<string, Source>; slides: SlideDef[] };
+
+export const defineDeck = (deck: Deck): Deck => deck;
+
+const prov: any[] = ((globalThis as any).__sp_prov = (globalThis as any).__sp_prov || []);
+const record = (source: string, kind: string, id: string, value: string, example: boolean) => {
+  prov.push({ slide: (globalThis as any).__sp_current, source, kind, id, value, example: !!example });
+};
+const missing = (what: string, id: string) => {
+  throw new Error(`data-missing: ${what} \`${id}\` is not in any declared source`);
+};
+
+/** Formatted value of a fact; `fact.raw(id)` returns the number. Missing id fails the build. */
+export function fact(id: string): string {
+  for (const [name, src] of Object.entries(__sp_data || {})) {
+    if (src.kind === "facts" && Object.prototype.hasOwnProperty.call(src.facts, id)) {
+      const f = src.facts[id];
+      record(name, "facts", id, f.text, src.example);
+      return f.text;
+    }
+  }
+  return missing("fact", id);
+}
+fact.raw = (id: string): number | string => {
+  fact(id);
+  for (const src of Object.values(__sp_data || {})) if (src.kind === "facts" && src.facts[id]) return src.facts[id].value;
+  return missing("fact", id);
+};
+
+/** Rows of a CSV source (numeric cells are numbers). */
+export function csv(name: string): Record<string, number | string>[] {
+  const src = (__sp_data || {})[name];
+  if (!src || src.kind !== "csv") return missing("csv source", name);
+  record(name, "csv", name, `${src.rows.length} rows`, src.example);
+  return src.rows;
+}
+
+/** Value of a JSON source. */
+export function json<T = unknown>(name: string): T {
+  const src = (__sp_data || {})[name];
+  if (!src || src.kind !== "json") return missing("json source", name);
+  record(name, "json", name, "json", src.example);
+  return src.value as T;
+}
+
+type P = { children?: ReactNode; id?: string; className?: string; style?: Record<string, string | number> };
+const cls = (base: string, extra?: string) => (extra ? `${base} ${extra}` : base);
+
+/** The slide root: 1920x1080, theme background. */
+export const Frame = ({ children, className, style }: P) => (
+  <div className={cls("sp-frame", className)} style={style}>{children}</div>
+);
+export const Title = ({ children, className }: P) => <h1 className={cls("sp-title", className)}>{children}</h1>;
+export const Text = ({ children, className }: P) => <p className={cls("sp-text", className)}>{children}</p>;
+export const Row = ({ children, className, style }: P) => <div className={cls("sp-row", className)} style={style}>{children}</div>;
+export const Card = ({ children, className, style }: P) => <div className={cls("sp-card", className)} style={style}>{children}</div>;
+export const Tag = ({ children }: P) => <span className="sp-tag">{children}</span>;
+
+/** A KPI: label, big value, optional delta line. */
+export const Stat = ({ label, value, delta, id }: { label: string; value: ReactNode; delta?: ReactNode; id?: string }) => (
+  <Card>
+    <div className="sp-stat-label">{label}</div>
+    <div className="sp-stat-value">{value}</div>
+    {delta ? <div className="sp-stat-delta">{delta}</div> : null}
+  </Card>
+);
+
+/** A native table: columns are header labels, rows are arrays of cells. */
+export const Table = ({ columns, rows, numeric }: { columns: string[]; rows: (string | number)[][]; numeric?: number[] }) => (
+  <table className="sp-table">
+    <tr>{columns.map((c, i) => <th key={`h${i}`} className={numeric?.includes(i) ? "n" : undefined}>{c}</th>)}</tr>
+    {rows.map((r, ri) => (
+      <tr key={`r${ri}`}>{r.map((c, i) => <td key={`c${i}`} className={numeric?.includes(i) ? "n" : undefined}>{c}</td>)}</tr>
+    ))}
+  </table>
+);

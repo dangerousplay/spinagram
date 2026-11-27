@@ -133,6 +133,42 @@ impl Host {
         Ok(Settle { virtual_ms, steps, pending_timers })
     }
 
+    /// Evaluates the deck entry's `defineDeck` object without rendering: JSON `{title, theme, data, slides}`.
+    ///
+    /// # Errors
+    /// [`HostError::Js`] when the entry has no default deck export.
+    pub fn deck_config(&mut self, entry: &str) -> Result<String, HostError> {
+        self.eval_string(&format!("__sp_deck({})", serde_json::Value::String(entry.to_string())))
+    }
+
+    /// Makes the loaded data sources visible to `fact`, `csv` and `json`.
+    ///
+    /// # Errors
+    /// [`HostError::Js`] when the JSON is rejected.
+    pub fn set_data(&mut self, data: &serde_json::Value) -> Result<(), HostError> {
+        let json = serde_json::Value::String(data.to_string());
+        self.eval(&format!("__sp_set_data({json})"))?;
+        Ok(())
+    }
+
+    /// Mounts slide `index` of the deck exported by `entry`.
+    ///
+    /// # Errors
+    /// [`HostError::Js`] on a missing slide.
+    pub fn mount_slide(&mut self, entry: &str, index: usize) -> Result<(), HostError> {
+        self.eval(&format!("__sp_mount_slide({}, {index})", serde_json::Value::String(entry.to_string())))?;
+        self.drain_jobs()
+    }
+
+    /// Data accesses recorded while `slide` rendered, as JSON objects.
+    ///
+    /// # Errors
+    /// [`HostError::Tree`] on a malformed report.
+    pub fn provenance(&mut self, slide: &str) -> Result<Vec<serde_json::Value>, HostError> {
+        let json = self.eval_string(&format!("__sp_take_prov({})", serde_json::Value::String(slide.to_string())))?;
+        Ok(serde_json::from_str(&json)?)
+    }
+
     /// The element tree of a mounted slide, or `None` before the first commit.
     ///
     /// # Errors

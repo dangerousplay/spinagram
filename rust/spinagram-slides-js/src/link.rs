@@ -9,7 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::compile::{Diagnostic, compile_module};
 
 /// Modules the runtime provides itself (never looked up in the deck).
-pub const RUNTIME_MODULES: &[&str] = &["react", "react/jsx-runtime", "react/jsx-dev-runtime", "@spinagram/slides"];
+pub const RUNTIME_MODULES: &[&str] = &["react", "react/jsx-runtime", "react/jsx-dev-runtime"];
+
+/// Module id of the embedded component library (`import { Card } from "@spinagram/slides"`).
+pub const LIB_ID: &str = "@spinagram/slides";
 
 /// The linked deck.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +52,9 @@ fn resolve(from: &str, spec: &str, files: &BTreeMap<String, String>) -> Option<S
 /// Compile diagnostics of any reachable file, plus `unresolved import` for a relative specifier with no file and
 /// for a bare specifier that is not a runtime module.
 pub fn link(files: &BTreeMap<String, String>, entry: &str) -> Result<Linked, Vec<Diagnostic>> {
+    let mut files = files.clone();
+    files.entry(LIB_ID.to_string()).or_insert_with(|| crate::SLIDES_LIB.to_string());
+    let files = &files;
     let mut script = String::new();
     let mut css = Vec::new();
     let mut modules = Vec::new();
@@ -63,7 +69,8 @@ pub fn link(files: &BTreeMap<String, String>, entry: &str) -> Result<Linked, Vec
             errors.push(Diagnostic { file: id.clone(), line: 1, col: 1, message: "file not found".into() });
             continue;
         };
-        let module = match compile_module(&id, source) {
+        let compile_as = if id == LIB_ID { "spinagram-slides-lib.tsx" } else { id.as_str() };
+        let module = match compile_module(compile_as, source) {
             Ok(m) => m,
             Err(mut e) => {
                 errors.append(&mut e);
@@ -90,6 +97,9 @@ pub fn link(files: &BTreeMap<String, String>, entry: &str) -> Result<Linked, Vec
                     }
                     None => errors.push(Diagnostic { file: id.clone(), line: 1, col: 1, message: format!("unresolved import `{spec}`") }),
                 }
+            } else if spec == LIB_ID {
+                todo.push(LIB_ID.to_string());
+                map.insert(spec.clone(), LIB_ID.to_string());
             } else if RUNTIME_MODULES.contains(&spec.as_str()) {
                 map.insert(spec.clone(), spec.clone());
             } else {

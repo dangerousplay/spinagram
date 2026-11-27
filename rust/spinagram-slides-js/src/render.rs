@@ -1,0 +1,241 @@
+//! Deck to IR: link, run React per slide, lay out, build the IR, collect findings (design §1 "Data flow of one render").
+
+use std::collections::BTreeMap;
+
+use spinagram_slides::css::{CssModel, Tokens, token_css};
+use spinagram_slides::html::{Child, El, to_html};
+use spinagram_slides::ir::{DeckIr, FontFace, Finding, Provenance, Severity, SlideIr};
+use spinagram_slides::ir_build::build_slide;
+use spinagram_slides::layout::{LayoutEngine, LayoutInput, TakumiEngine};
+
+use crate::deck::{DeckConfig, DeckError};
+use crate::host::Host;
+use crate::link::link;
+
+/// Longest virtual time a slide may take to settle.
+pub const SETTLE_LIMIT_MS: f64 = 5000.0;
+
+/// Everything a render needs.
+pub struct RenderInput<'a> {
+    /// The deck folder as `path -> source` (TSX, CSS), relative paths, `/` separators.
+    pub files: &'a BTreeMap<String, String>,
+    /// Entry module, normally `deck.tsx`.
+    pub entry: &'a str,
+    /// Loaded sources: `{name: {kind, example, facts | rows | value}}` (see `slides-lib`).
+    pub data: serde_json::Value,
+    /// Font files (TTF/OTF/WOFF/WOFF2).
+    pub fonts: Vec<Vec<u8>>,
+    /// Theme tokens.
+    pub tokens: Tokens,
+    /// Time argument (animation seam): 0 in the MVP.
+    pub t_ms: u64,
+}
+
+/// The neutral default theme tokens.
+#[must_use]
+pub fn default_tokens() -> Tokens {
+    [
+        ("surface", "#ffffff"),
+        ("card", "#ffffff"),
+        ("text", "#1f2933"),
+        ("text-muted", "#52606d"),
+        ("border", "#d9dee5"),
+        ("accent", "#3b6fd4"),
+        ("positive", "#1b8a5a"),
+        ("warning", "#c0392b"),
+        ("tag-bg", "#e6eefc"),
+        ("tag-fg", "#2a55a8"),
+        ("font-body", "'Noto Sans'"),
+    ]
+    .iter()
+    .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+    .collect()
+}
+
+fn finding(rule: &str, severity: Severity, slide: &str, message: String) -> Finding {
+    Finding { rule: rule.into(), severity, slide: slide.into(), element: None, rect: None, message }
+}
+
+fn example_badge(root: &mut El) {
+    let badge = El {
+        ty: "div".into(),
+        key: Some("example-badge".into()),
+        id: None,
+        props: [("className".to_string(), "sp-example".into()), ("data-sp-kind".to_string(), "badge".into())].into(),
+        children: vec![Child::Text("EXAMPLE".into())],
+    };
+    root.children.push(Child::El(Box::new(badge)));
+}
+
+/// Renders every slide of the deck.
+///
+/// A slide that fails (React error, missing data id, unsettled timers) is reported as a finding and left out; the
+/// others still render (SLD-29). Compile errors anywhere stop the render (`DeckError::Compile`).
+///
+/// # Errors
+/// [`DeckError`] for compile errors, host failures, an invalid `deck.tsx` or a layout failure.
+pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), DeckError> {
+    let linked = link(input.files, input.entry).map_err(DeckError::Compile)?;
+    let mut host = Host::new()?;
+    host.load(&linked.script)?;
+    let config: DeckConfig = serde_json::from_str(&host.deck_config(input.entry)?)?;
+    let mut seen = std::collections::BTreeSet::new();
+    for s in &config.slides {
+        if !seen.insert(s.id.clone()) {
+            return Err(DeckError::DuplicateSlide(s.id.clone()));
+        }
+    }
+    host.set_data(&input.data)?;
+    let engine = TakumiEngine::new(input.fonts.clone())?;
+    let mut css = vec![token_css(&input.tokens), crate::SLIDES_CSS.to_string()];
+    css.extend(linked.css.iter().cloned());
+    let css_model = CssModel::parse(&css);
+
+    let mut slides: Vec<SlideIr> = Vec::new();
+    let mut findings: Vec<Finding> = Vec::new();
+    for (index, decl) in config.slides.iter().enumerate() {
+        let id = decl.id.as_str();
+        let before = findings.len();
+        if let Err(e) = host.mount_slide(input.entry, index) {
+            findings.push(finding("slide-runtime-error", Severity::Error, id, e.to_string()));
+            continue;
+        }
+        let settle = host.run_until_settled(SETTLE_LIMIT_MS)?;
+        for e in host.take_errors()? {
+            let rule = if e.message.contains("data-missing:") { "data-missing" } else { "slide-runtime-error" };
+            let message = e.message.trim_start_matches("Error: ").to_string();
+            findings.push(finding(rule, Severity::Error, id, message));
+        }
+        if settle.pending_timers > 0 {
+            findings.push(finding("slide-not-settled", Severity::Error, id, format!("{} timer(s) still pending after {SETTLE_LIMIT_MS} ms of virtual time", settle.pending_timers)));
+        }
+        if findings.len() > before {
+            continue;
+        }
+        let Some(mut tree) = host.tree(id)? else {
+            findings.push(finding("slide-runtime-error", Severity::Error, id, "the slide rendered nothing".into()));
+            continue;
+        };
+        let provenance: Vec<Provenance> = host
+            .provenance(id)?
+            .into_iter()
+            .map(|p| Provenance {
+                source: p["source"].as_str().unwrap_or_default().into(),
+                id: p["id"].as_str().unwrap_or_default().into(),
+                kind: p["kind"].as_str().unwrap_or_default().into(),
+                value: p["value"].as_str().unwrap_or_default().into(),
+                example: p["example"].as_bool().unwrap_or(false),
+            })
+            .collect();
+        if provenance.iter().any(|p| p.example) {
+            example_badge(&mut tree);
+        }
+        let html = to_html(id, &tree).map_err(|e| DeckError::Config(serde::de::Error::custom(e.to_string())))?;
+        let doc = engine.paint(&LayoutInput { html: &html.html, css: &css, viewport: (1920, 1080) }, input.t_ms)?;
+        let mut slide = build_slide(id, &doc, &html.data, &css_model, input.t_ms);
+        slide.notes.clone_from(&decl.notes);
+        slide.provenance = provenance;
+        slides.push(slide);
+    }
+    let fonts = engine_fonts(&slides);
+    Ok((config, DeckIr { version: 1, slides, theme: input.tokens.get("theme-name").cloned().unwrap_or_else(|| "default".into()), fonts, findings }))
+}
+
+fn engine_fonts(slides: &[SlideIr]) -> Vec<FontFace> {
+    let mut out: Vec<FontFace> = Vec::new();
+    for r in slides.iter().flat_map(|s| s.nodes.iter()).flat_map(|n| n.text.iter()) {
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "weights are 100..=900")]
+        let f = FontFace { family: r.family.clone(), weight: r.weight as u16, italic: r.italic };
+        if !out.contains(&f) {
+            out.push(f);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FONTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../spinagram-slides/tests/data/fonts");
+
+    fn deck(extra: &[(&str, &str)]) -> BTreeMap<String, String> {
+        let mut m: BTreeMap<String, String> = [
+            ("deck.tsx", r#"import { defineDeck } from "@spinagram/slides";
+import Title from "./slides/title";
+import Kpis from "./slides/kpis";
+export default defineDeck({ title: "Example Co", data: { facts: { kind: "facts", path: "data/facts.yaml", example: true } },
+  slides: [{ id: "title", component: Title, notes: "Welcome" }, { id: "kpis", component: Kpis }] });"#),
+            ("slides/title.tsx", r#"import { Frame, Title, Text } from "@spinagram/slides";
+export default () => <Frame><Title>Quarterly review</Title><Text>Synthetic numbers for illustration.</Text></Frame>;"#),
+            ("slides/kpis.tsx", r#"import { Frame, Row, Stat, Table, fact } from "@spinagram/slides";
+export default () => <Frame><Row><Stat label="Lead time" value={fact("lead_time")} delta="-18%" /><Stat label="Deploys" value="312" /></Row>
+<Table columns={["Region", "Days"]} rows={[["North", "3.8"], ["South", "4.9"]]} numeric={[1]} /></Frame>;"#),
+        ]
+        .iter()
+        .chain(extra.iter())
+        .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+        .collect();
+        m.entry("data/x".into()).or_default();
+        m
+    }
+
+    fn input(files: &BTreeMap<String, String>) -> RenderInput<'_> {
+        let fonts = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"].map(|f| std::fs::read(format!("{FONTS}/{f}")).unwrap()).to_vec();
+        RenderInput {
+            files,
+            entry: "deck.tsx",
+            data: serde_json::json!({ "facts": { "kind": "facts", "example": true, "facts": { "lead_time": { "value": 4.2, "text": "4.2 d" } } } }),
+            fonts,
+            tokens: default_tokens(),
+            t_ms: 0,
+        }
+    }
+
+    #[test]
+    fn renders_slides_with_notes_provenance_and_example_badge() {
+        let files = deck(&[]);
+        let (config, ir) = render_deck(&input(&files)).unwrap();
+        assert_eq!(config.slides.len(), 2);
+        assert!(ir.findings.is_empty(), "{:?}", ir.findings);
+        let [title, kpis] = &ir.slides[..] else { panic!("two slides") };
+        assert_eq!(title.notes, "Welcome");
+        assert!(title.node("title/h1[0]").is_some_and(|n| n.text[0].text == "Quarterly review" && n.text[0].size > 60.0), "{:?}", title.nodes.iter().map(|n| &n.id).collect::<Vec<_>>());
+        assert_eq!(kpis.provenance.len(), 1);
+        assert_eq!((kpis.provenance[0].id.as_str(), kpis.provenance[0].value.as_str(), kpis.provenance[0].example), ("lead_time", "4.2 d", true));
+        assert!(kpis.nodes.iter().any(|n| n.tag == "div" && n.text.iter().any(|t| t.text == "EXAMPLE")), "example badge");
+        assert!(!title.nodes.iter().any(|n| n.text.iter().any(|t| t.text == "EXAMPLE")), "no badge without data");
+        assert!(kpis.nodes.iter().any(|n| matches!(n.kind, spinagram_slides::ir::NodeKind::Cell { row: 1, col: 1 })), "table cells");
+        assert!(kpis.css.unsupported.is_empty(), "{:?}", kpis.css.unsupported);
+    }
+
+    #[test]
+    fn a_missing_fact_fails_that_slide_only_and_names_it() {
+        let files = deck(&[("slides/kpis.tsx", r#"import { Frame, fact } from "@spinagram/slides";
+export default () => <Frame>{fact("lead_tme")}</Frame>;"#)]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        assert_eq!(ir.slides.len(), 1, "the other slide still renders");
+        let f = ir.findings.iter().find(|f| f.rule == "data-missing").expect("finding");
+        assert_eq!(f.slide, "kpis");
+        assert!(f.message.contains("lead_tme"), "{}", f.message);
+    }
+
+    #[test]
+    fn compile_errors_stop_the_render_with_file_and_line() {
+        let files = deck(&[("slides/title.tsx", "export default () => <div>;")]);
+        let e = render_deck(&input(&files)).map(|_| ()).unwrap_err();
+        assert!(e.to_string().contains("slides/title.tsx:1:"), "{e}");
+    }
+
+    #[test]
+    fn unsettled_timers_and_duplicate_ids_are_reported() {
+        let files = deck(&[("slides/title.tsx", r#"import { useEffect } from "react";
+export default () => { useEffect(() => { const i = setInterval(() => {}, 100); return () => clearInterval(i); }, []); return <div />; };"#)]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        assert!(ir.findings.iter().any(|f| f.rule == "slide-not-settled" && f.slide == "title"), "{:?}", ir.findings);
+        let dup = deck(&[("deck.tsx", r#"import { defineDeck } from "@spinagram/slides";
+import A from "./slides/title";
+export default defineDeck({ slides: [{ id: "x", component: A }, { id: "x", component: A }] });"#)]);
+        assert!(matches!(render_deck(&input(&dup)).map(|_| ()).unwrap_err(), DeckError::DuplicateSlide(id) if id == "x"));
+    }
+}
