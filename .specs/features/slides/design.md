@@ -390,7 +390,7 @@ the registry linker in §4.2: nothing in M1 may assume that every host type is H
 | PPTX | python-pptx round-trip: shape/text/table/chart counts and positions from IR; no picture except declared; XML schema-valid; LibreOffice → PNG diff harness (≤ 2.5 % / 3 %) in an opt-in test |
 | CLI | `deck new` → `deck check` → `deck build` on a temp folder; exit codes |
 | Regression | existing pytest, cargo tests, parity harnesses and diagram golden SVGs stay byte-identical |
-| Hygiene | `git grep -nI -i -E "sicredi|devconsole|ser cas|epepa"` must print nothing |
+| Hygiene | `git grep -nI -i -E "sicr[e]di|devcons[o]le|\bser c[a]s|ep[e]pa"` must print nothing |
 
 ## 12. Tech Decisions (non-obvious)
 

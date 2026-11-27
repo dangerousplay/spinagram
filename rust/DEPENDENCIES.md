@@ -31,6 +31,7 @@ documented algorithm cannot give the required result; the case shows why).
 | Selector parsing, matching, specificity (including `:not()`) | `css.rs` | `cssparser`, `selectors` | **crates** (already) | Glue only: element tree, three pseudo-elements, node kinds as type names. `selectors` computes specificity (see the specificity note below) |
 | PNG rendering | `png.rs` | `resvg`, `usvg`, `tiny-skia` | **crates** (already) | |
 | Slide IR and schema | `spinagram-slides/src/ir.rs` | `serde`, `schemars` (hand-written types are the model itself) | **crates** (already) | The structs derive both; the committed `rust/schema/slide.schema.json` is checked for staleness like the scene schema |
+| Slide layout and paint document | `spinagram-slides/src/layout/takumi.rs` | `takumi-core` 0.39 (`paint-tree`), `blitz-*` 0.3 beta, own Taffy 0.16 + Parley 0.13 prototype, `taffy`/`parley` directly | **crate** (`takumi-core`, pinned `=`, one adapter file) | Measured in the M0 spike (`.specs/research/slides-spike-results.md`) on 3 reference slides vs Chromium: Takumi max error 0.0 px and equal line counts, Blitz and the prototype 0.4 px on flex/text but 35 px on tables (Taffy has no table layout); Takumi 2.6-3.4 ms/slide in WASM. Its paint document is the starting point of the slide IR. `paint-tree` is outside the stable `takumi` facade, hence the pin and the adapter |
 | Element tree for `selectors` | `css.rs` (`Tree`, `Node`, `El`) | none: the trait impl is the glue | **keep** | The crate defines `Element`; any user supplies the tree |
 
 ## Notes
