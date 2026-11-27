@@ -65,3 +65,20 @@ def test_pptx_rich_cell_content_is_drawn_over_the_table(tmp_path):
     assert Emu(badge.width).pt > 0
     texts = [sh.text_frame.text for sh in prs.slides[0].shapes if sh.has_text_frame]
     assert "Healthy" in texts
+
+
+def test_pptx_table_header_alignment_follows_the_column(tmp_path):
+    """V-18: a centred `th`, a left column and a right column keep their alignment in the PowerPoint table."""
+    d = tmp_path / "deck"
+    d.mkdir()
+    (d / "deck.tsx").write_text(RICH)
+    (d / "a.tsx").write_text("""export default () => <table id="t" className="w-full text-2xl">
+  <thead><tr><th className="px-6 py-4 text-left">Left</th><th className="px-6 py-4">Centre</th><th className="px-6 py-4 text-right">Right</th></tr></thead>
+  <tbody><tr><td className="px-6 py-4 text-left">a</td><td className="px-6 py-4 text-center">b</td><td className="px-6 py-4 text-right">c</td></tr></tbody></table>;
+""")
+    prs = _pptx(slides.build_ir(d), tmp_path)
+    t = next(sh for sh in prs.slides[0].shapes if sh.has_table).table
+    algn = lambda r, c: t.cell(r, c).text_frame.paragraphs[0].alignment  # noqa: E731
+    from pptx.enum.text import PP_ALIGN
+    assert [algn(0, c) for c in range(3)] == [PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.RIGHT]
+    assert [algn(1, c) for c in range(3)] == [PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.RIGHT]

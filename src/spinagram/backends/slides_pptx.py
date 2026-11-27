@@ -295,19 +295,23 @@ def _table(slide, table: dict, cells: list[dict], opacity: float) -> None:
         cr = c["rect"]
         if c["text"]:
             tr0 = c["text"][0]
-            right = (tr0["rect"]["x"] - cr["x"]) > (cr["w"] - tr0["rect"]["w"]) / 2 + 1
-            # the padding stays on the text side only, so the other side is slack and PowerPoint never wraps a tight cell
             pad_l = tr0["rect"]["x"] - cr["x"]
             pad_r = (cr["x"] + cr["w"]) - (tr0["rect"]["x"] + tr0["rect"]["w"])
-            cell.margin_left = emu(0 if right else max(0.0, pad_l))
+            # V-18: left, right or centred as the engine placed the text (a `th` is centred by the user agent unless text-align says otherwise)
+            right = pad_l > pad_r + 2
+            centred = not right and abs(pad_l - pad_r) <= 2 and pad_l > 8
+            # the padding stays on the text side only, so the other side is slack and PowerPoint never wraps a tight cell
+            cell.margin_left = emu(0 if right or centred else max(0.0, pad_l))
             cell.margin_right = emu(max(0.0, pad_r) if right else 0)
+            if centred:
+                cell.margin_left = cell.margin_right = 0
             cell.margin_top = emu(max(0.0, tr0["rect"]["y"] - cr["y"]))
             cell.margin_bottom = 0
             cell.vertical_anchor = MSO_ANCHOR.TOP
             tf = cell.text_frame
             tf.word_wrap = False
             para = tf.paragraphs[0]
-            para.alignment = PP_ALIGN.RIGHT if right else PP_ALIGN.LEFT
+            para.alignment = PP_ALIGN.RIGHT if right else PP_ALIGN.CENTER if centred else PP_ALIGN.LEFT
             para.line_spacing = Pt(round(_pitch(c["text"]) * PT_PER_PX, 2))
             for i, tr in enumerate(c["text"]):
                 if i:

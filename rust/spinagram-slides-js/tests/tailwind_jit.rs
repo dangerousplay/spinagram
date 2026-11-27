@@ -227,3 +227,41 @@ fn text_contrast_follows_wcag_for_normal_and_large_text() {
     assert!(found("w-[300px] bg-white text-blue-500 text-2xl").is_empty());
     assert_eq!(found("w-[300px] bg-white text-blue-500 text-xs"), vec![spinagram_slides::ir::Severity::Warning]);
 }
+
+fn table_cells(slide: &str) -> Vec<(usize, usize, [Option<f32>; 4])> {
+    let mut files = BTreeMap::new();
+    files.insert("deck.tsx".to_string(), "import { defineDeck } from \"@spinagram/slides\";\nimport \"@spinagram/slides/tailwind.css\";\nimport A from \"./a\";\nexport default defineDeck({ slides: [{ id: \"a\", component: A }] });".to_string());
+    files.insert("a.tsx".into(), slide.into());
+    let ir = render(&files);
+    ir.slides[0]
+        .nodes
+        .iter()
+        .filter_map(|n| match n.kind {
+            spinagram_slides::ir::NodeKind::Cell { row, col } => Some((row, col, [n.border.top, n.border.right, n.border.bottom, n.border.left].map(|e| e.map(|e| e.width)))),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_cells_own_border_beats_the_row_border_handed_down() {
+    let cells = table_cells(
+        r#"export default () => <table><tbody><tr className="border-b border-slate-200"><td className="border-b-4 border-slate-900 p-2">A</td><td className="p-2">B</td></tr></tbody></table>;"#,
+    );
+    assert_eq!(cells[0].2[2], Some(4.0), "the cell's own border-b-4 wins: {cells:?}");
+    assert_eq!(cells[1].2[2], Some(1.0), "the other cell gets the row's border: {cells:?}");
+}
+
+#[test]
+fn shared_collapsed_borders_are_drawn_once() {
+    let cells = table_cells(
+        r#"export default () => <table><tbody><tr><td className="border border-slate-300 p-2">A</td><td className="border border-slate-300 p-2">B</td></tr><tr><td className="border border-slate-300 p-2">C</td><td className="border border-slate-300 p-2">D</td></tr></tbody></table>;"#,
+    );
+    let d = cells.iter().find(|c| (c.0, c.1) == (1, 1)).unwrap().2;
+    assert_eq!(d[0], None, "D's top is A... the cell above's bottom: {cells:?}");
+    assert_eq!(d[3], None, "D's left is C's right");
+    assert_eq!(d[1], Some(1.0));
+    assert_eq!(d[2], Some(1.0));
+    let a = cells.iter().find(|c| (c.0, c.1) == (0, 0)).unwrap().2;
+    assert_eq!(a, [Some(1.0); 4], "the first cell keeps all four sides");
+}

@@ -494,37 +494,143 @@ fn separate_tables_css(rules: &[SheetRule], elements: &[ElementInfo]) -> String 
     out
 }
 
-/// Row rules for the layout engine, which draws borders on cells but not on `tr`: in a collapsed table a `tr` border is the
-/// border of each of its cells (`border-b border-slate-200` on a row, shadcn `TableRow`). For every unconditional rule with
-/// border declarations that selects a `tr`, this returns `@layer x { :where(sel) > td, :where(sel) > th { ... } }` so the cells
-/// carry the same border. `:where` keeps specificity at the tag, so a cell's own border classes still win.
-#[must_use]
-pub fn row_border_css(rules: &[SheetRule], elements: &[ElementInfo]) -> Option<String> {
-    let mut out = separate_tables_css(rules, elements);
-    for rule in rules.iter().filter(|r| r.plain) {
-        let borders: Vec<&(String, String)> = rule.raw.iter().filter(|(p, _)| is_border_line(p)).collect();
-        if borders.is_empty() {
-            continue;
-        }
-        for sel in rule.selectors.iter().filter(|s| !s.contains('&')) {
-            let hits_row = matching_elements(sel, elements).iter().any(|id| elements.iter().any(|e| &e.id == id && e.tag == "tr"));
-            if !hits_row {
-                continue;
-            }
-            let mut body = String::new();
-            for (p, v) in &borders {
-                let _ = write!(body, "{p}:{v};");
-            }
-            let rule_css = format!(":where({sel}) > td,:where({sel}) > th{{{body}}}");
-            match &rule.layer {
-                Some(layer) => {
-                    let _ = write!(out, "@layer {layer}{{{rule_css}}}");
+fn width_nonzero(v: &str) -> bool {
+    let v = v.split_whitespace().next().unwrap_or("");
+    if v.starts_with("var(") || matches!(v, "thin" | "medium" | "thick") {
+        return true;
+    }
+    v.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%').parse::<f32>().is_ok_and(|n| n > 0.0)
+}
+
+/// Which sides `[top, right, bottom, left]` of an element carry a border (non-zero width) after the cascade, source order.
+fn border_sides(rules: &[SheetRule], matched: &[Vec<usize>], el: usize) -> [bool; 4] {
+    let mut sides = [false; 4];
+    for (ri, rule) in rules.iter().enumerate().filter(|(i, r)| r.plain && matched[*i].contains(&el)) {
+        let _ = ri;
+        for (p, v) in &rule.raw {
+            let nz = width_nonzero(v);
+            match p.as_str() {
+                "border" => sides = [nz; 4],
+                "border-width" => {
+                    let t: Vec<bool> = v.split_whitespace().map(width_nonzero).collect();
+                    sides = match t.as_slice() {
+                        [all] => [*all; 4],
+                        [vert, horiz] => [*vert, *horiz, *vert, *horiz],
+                        [top, horiz, bottom] => [*top, *horiz, *bottom, *horiz],
+                        [top, right, bottom, left] => [*top, *right, *bottom, *left],
+                        _ => sides,
+                    };
                 }
-                None => out.push_str(&rule_css),
+                "border-top" | "border-top-width" => sides[0] = nz,
+                "border-right" | "border-right-width" => sides[1] = nz,
+                "border-bottom" | "border-bottom-width" => sides[2] = nz,
+                "border-left" | "border-left-width" => sides[3] = nz,
+                _ => {}
             }
         }
     }
+    sides
+}
+
+fn attr_selector(id: &str) -> String {
+    format!("[id=\"{}\"]", id.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+/// Row rules and collapsed borders for the layout engine, which draws borders on cells but not on `tr`, and only in
+/// `separate` tables (see [`separate_tables_css`]).
+///
+/// - A `tr` border is the border of each of its cells (`border-b border-slate-200` on a row, shadcn `TableRow`): for every
+///   unconditional rule with border declarations that selects a `tr`, each cell gets the declarations as `[id=...]` rules in the
+///   rule's `@layer`, except the properties the cell declares itself (a cell's own border wins).
+/// - In a collapsed table two adjacent cells share one border: where a cell's top or left border meets a border on the cell above
+///   or to the left, its own is dropped so the line is drawn once, not twice.
+#[must_use]
+pub fn row_border_css(rules: &[SheetRule], elements: &[ElementInfo]) -> Option<String> {
+    let mut out = separate_tables_css(rules, elements);
+    let idx: std::collections::HashMap<&str, usize> = elements.iter().enumerate().map(|(i, e)| (e.id.as_str(), i)).collect();
+    // which elements each border-bearing rule selects (rules without border declarations are irrelevant here)
+    let matched: Vec<Vec<usize>> = rules
+        .iter()
+        .map(|r| {
+            if !r.plain || !r.decls.iter().any(|(p, _)| is_border_line(p)) {
+                return Vec::new();
+            }
+            let mut m: Vec<usize> = Vec::new();
+            for sel in r.selectors.iter().filter(|s| !s.contains('&')) {
+                m.extend(matching_elements(sel, elements).iter().filter_map(|id| idx.get(id.as_str()).copied()));
+            }
+            m
+        })
+        .collect();
+    let cells_of = |tr: usize| -> Vec<usize> { elements.iter().enumerate().filter(|(_, e)| e.parent == Some(tr) && (e.tag == "td" || e.tag == "th")).map(|(i, _)| i).collect() };
+    let mut hand_down = String::new();
+    for (ri, rule) in rules.iter().enumerate().filter(|(_, r)| r.plain) {
+        let borders: Vec<&(String, String)> = rule.raw.iter().filter(|(p, _)| is_border_line(p)).collect();
+        for &tr in matched[ri].iter().filter(|&&e| elements[e].tag == "tr") {
+            for cell in cells_of(tr) {
+                // properties the cell sets itself win over the row's
+                let own: Vec<&str> = rules.iter().enumerate().filter(|(i, _)| matched[*i].contains(&cell)).flat_map(|(_, r)| r.decls.iter().map(|(p, _)| p.as_str())).collect();
+                let body: String = borders.iter().filter(|(p, _)| !own.contains(&p.as_str())).fold(String::new(), |mut a, (p, v)| {
+                    let _ = write!(a, "{p}:{v};");
+                    a
+                });
+                if body.is_empty() {
+                    continue;
+                }
+                let css = format!("{}{{{body}}}", attr_selector(&elements[cell].id));
+                match &rule.layer {
+                    Some(layer) => {
+                        let _ = write!(hand_down, "@layer {layer}{{{css}}}");
+                    }
+                    None => hand_down.push_str(&css),
+                }
+            }
+        }
+    }
+    out.push_str(&hand_down);
+    out.push_str(&collapse_duplicates(rules, elements, &matched, &cells_of));
     (!out.is_empty()).then_some(out)
+}
+
+/// `[id=cell]{border-top-width:0}` / `{border-left-width:0}` for cells whose top or left border sits on a neighbour's bottom or
+/// right border in a collapsed table.
+fn collapse_duplicates(rules: &[SheetRule], elements: &[ElementInfo], matched: &[Vec<usize>], cells_of: &dyn Fn(usize) -> Vec<usize>) -> String {
+    let mut out = String::new();
+    let collapsed: Vec<usize> = elements
+        .iter()
+        .enumerate()
+        .filter(|(i, e)| e.tag == "table" && rules.iter().any(|r| r.plain && r.decls.iter().any(|(p, v)| p == "border-collapse" && v == "collapse") && r.selectors.iter().any(|s| !s.contains('&') && matching_elements(s, elements).contains(&elements[*i].id))))
+        .map(|(i, _)| i)
+        .collect();
+    let under = |mut e: usize, table: usize| -> bool {
+        while let Some(p) = elements[e].parent {
+            if p == table {
+                return true;
+            }
+            e = p;
+        }
+        false
+    };
+    for table in collapsed {
+        let rows: Vec<usize> = elements.iter().enumerate().filter(|(i, e)| e.tag == "tr" && under(*i, table)).map(|(i, _)| i).collect();
+        let sides_of = |tr: usize, cell: usize| -> [bool; 4] {
+            let (c, r) = (border_sides(rules, matched, cell), border_sides(rules, matched, tr));
+            [c[0] || r[0], c[1], c[2] || r[2], c[3]]
+        };
+        let grid: Vec<Vec<(usize, [bool; 4])>> = rows.iter().map(|&tr| cells_of(tr).into_iter().map(|c| (c, sides_of(tr, c))).collect()).collect();
+        for (r, row) in grid.iter().enumerate() {
+            for (c, (cell, sides)) in row.iter().enumerate() {
+                let id = attr_selector(&elements[*cell].id);
+                if r > 0 && sides[0] && grid[r - 1].get(c).is_some_and(|(_, up)| up[2]) {
+                    let _ = write!(out, "{id}{{border-top-width:0}}");
+                }
+                if c > 0 && sides[3] && row[c - 1].1[1] {
+                    let _ = write!(out, "{id}{{border-left-width:0}}");
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Visual properties the layout engine drops without reporting, so the lint reads them from the style rules.
