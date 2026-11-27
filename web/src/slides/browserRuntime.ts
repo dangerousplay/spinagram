@@ -133,6 +133,11 @@ export async function buildTailwind(session: Session, tailwindJs: string, sheets
 
 /** Renders every slide of a bundle with the browser engine plus the slides wasm. */
 export async function renderDeck(runtime: string, bundle: Bundle, wasm: SlidesWasm, tailwindJs?: string | null): Promise<SlideOut[]> {
+  return (await renderDeckWithCss(runtime, bundle, wasm, tailwindJs)).slides;
+}
+
+/** Like {@link renderDeck}, also returning the style sheets the slides were drawn with (Tailwind sheets already built): the DOM fallback uses the same ones. */
+export async function renderDeckWithCss(runtime: string, bundle: Bundle, wasm: SlidesWasm, tailwindJs?: string | null): Promise<{ slides: SlideOut[]; css: string[] }> {
   const session = new Session(runtime, bundle);
   const rendered: Rendered[] = [];
   for (let i = 0; i < bundle.config.slides.length; i++) rendered.push(await session.renderSlide(i));
@@ -153,5 +158,5 @@ export async function renderDeck(runtime: string, bundle: Bundle, wasm: SlidesWa
       out.push({ id: r.id, svg: null, error: String((e as Error).message ?? e), findings: [] });
     }
   }
-  return out;
+  return { slides: out, css: sheets };
 }

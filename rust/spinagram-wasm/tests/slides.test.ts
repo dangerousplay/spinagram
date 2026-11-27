@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const wasm = require("../pkg-node-slides/spinagram_wasm.js");
-import { renderDeck } from "../../../web/src/slides/browserRuntime";
+import { renderDeck, renderDeckWithCss } from "../../../web/src/slides/browserRuntime";
 
 const D = join(import.meta.dir, "../../spinagram-slides/tests/data");
 const text = (p: string) => readFileSync(join(D, p), "utf8");
@@ -90,6 +90,13 @@ describe("Tailwind in the browser engine", () => {
     expect(out[0].error).toBeNull();
     expect(out[0].svg).toContain("H300"); // w-[300px] reached the layout
     expect(out[0].svg).toContain("#00bc7d"); // bg-emerald-500
+  });
+  test("V-16: the DOM fallback gets the built sheets and the same html, so it is a usable reference", async () => {
+    const { slides, css } = await renderDeckWithCss(runtime, bundle(['@import "tailwindcss";'], true), wasm, tailwind);
+    expect(css.some((c) => c.includes('@import "tailwindcss"'))).toBe(false); // the raw import would leave the iframe unstyled
+    expect(css.join("\n")).toContain("w-\\[300px\\]");
+    expect(slides[0].error).toBeNull();
+    expect(slides[0].html).toContain('id="r"'); // the same element ids the native path draws
   });
   test("without the import the Tailwind script is never evaluated", async () => {
     const g = globalThis as unknown as Record<string, unknown>;

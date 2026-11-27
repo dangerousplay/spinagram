@@ -50,7 +50,10 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
       const w = worker.current;
       w.onmessage = (e: MessageEvent<SlidesResponse>) => {
         if (dead || e.data.id !== id) return;
-        if (e.data.ok) setLocal(Object.fromEntries(e.data.slides.map((s) => [s.id, s])));
+        if (e.data.ok) {
+          setLocal(Object.fromEntries(e.data.slides.map((s) => [s.id, s])));
+          setCss(e.data.css); // the sheets the slides were drawn with, Tailwind already built: the DOM fallback shows the same page
+        }
       };
       w.postMessage({ id, runtime, bundle, tailwind, fonts: [f0, f1] } satisfies SlidesRequest);
     };
