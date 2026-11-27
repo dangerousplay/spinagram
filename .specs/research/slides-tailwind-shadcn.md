@@ -68,6 +68,9 @@ shadcn experience.
 - The engine honours a root `font-size` for `rem` (probe: `1rem` 16 → 24 px with `html{font-size:24px}`, `16px`
   unchanged); every Tailwind size is `rem`, so one root setting scales web-sized shadcn components to slide size.
 
+> **Decision (2026-11-27, user): support Tailwind; do not proceed with shadcn.** Fix 5 is dropped and fix 4
+> keeps only the Tailwind theme mapping (no shadcn names). See STATE.md.
+
 ### Fixes, in order
 
 | # | Fix | What | Effort |

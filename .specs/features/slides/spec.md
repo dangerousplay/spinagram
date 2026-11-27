@@ -167,6 +167,31 @@ and update the deck.
 
 ---
 
+### P1: Tailwind CSS styling ⭐ (added 2026-11-27)
+
+**User Story**: As a deck author, I want to style slides with Tailwind CSS v4 utility classes, with no extra tool to
+install, and get the same result in the preview and an editable PowerPoint.
+
+**Acceptance Criteria**:
+1. WHEN the deck CSS contains `@import "tailwindcss"` (or the slide preset) THEN the build SHALL compile Tailwind in
+   the runtime from the class names present in the rendered element tree (classes built at runtime included), natively
+   and on WASM, with no Node/bun/CLI required.
+2. WHEN Tailwind utilities live in `@layer utilities` THEN they SHALL override the library's base styles (library CSS in
+   a lower layer); unlayered author CSS SHALL also win over the library.
+3. WHEN the stylesheet contains declarations the engine ignores THEN `deck check` SHALL report only those that apply to
+   a rendered element (attributed to it) and SHALL ignore non-visual properties; a Tailwind reset alone SHALL NOT fail
+   a deck.
+4. WHEN a Tailwind class produces CSS that PowerPoint cannot draw natively THEN the finding SHALL name the class.
+5. WHEN the slide preset is imported THEN spinagram theme tokens SHALL be available as Tailwind theme values (colours,
+   fonts, radius, light/dark) and the root font-size SHALL scale rem-based utilities to the 1920×1080 canvas.
+6. WHEN a CSS `@import` cannot be resolved THEN `deck check` SHALL report it (no silent unstyled slide).
+7. WHEN an element has per-side borders (e.g. `border-b`) THEN SVG and PPTX SHALL draw them; PPTX tables SHALL keep
+   header rows and draw non-text cell content.
+
+**Out of scope**: shadcn/ui (helpers, Radix, docs) — user decision 2026-11-27.
+
+---
+
 ### P2: Diagrams inside slides
 
 **User Story**: As a deck author, I want to place a spinagram diagram on a slide and get the editable diagram in PPTX.
@@ -274,9 +299,16 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 | SLD-29 | P1 author: per-slide compile error, others keep rendering | Specify | Done (T6,T17) |
 | SLD-30 | P2 reuse: icons through the shared resolver | - | Done (P4) |
 | SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | Done (P5) |
+| SLD-33 | P1 Tailwind: in-runtime JIT from the element tree (native + WASM) | - | Pending |
+| SLD-34 | P1 Tailwind: library CSS in a low layer | - | Pending |
+| SLD-35 | P1 Tailwind: element-scoped CSS QA, non-visual allowlist | - | Pending |
+| SLD-36 | P1 Tailwind: class-level export findings | - | Pending |
+| SLD-37 | P1 Tailwind: slide preset (tokens → theme, rem scale) | - | Pending |
+| SLD-38 | P1 Tailwind: unresolved @import finding | - | Pending |
+| SLD-39 | P1 Tailwind: per-side borders, PPTX table headers and rich cells | - | Pending |
 | SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned seam (design §9) |
 
-**Coverage:** 32 total, 32 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
+**Coverage:** 39 total, 32 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
 
 ---
 
