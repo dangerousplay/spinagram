@@ -65,3 +65,20 @@ def test_deck_yaml_mode_still_dispatches_to_the_html_deck(tmp_path, monkeypatch,
     monkeypatch.setattr("spinagram.deck.build_deck", fake)
     assert main(["deck", str(tmp_path / "deck.yaml"), "-o", "x.html"]) == 0
     assert seen["args"] == (str(tmp_path / "deck.yaml"), None, "x.html") and "built.html" in capsys.readouterr().out
+
+
+def test_build_out_may_be_a_directory_or_a_file_and_formats_may_be_a_list(tmp_path, capsys):
+    demo = tmp_path / "demo"
+    main(["deck", "new", str(demo)])
+    out = tmp_path / "out"
+    out.mkdir()
+    assert main(["deck", "build", str(demo), "-f", "pptx", "-o", str(out)]) == 0
+    assert (out / "demo.pptx").is_file()
+    assert main(["deck", "build", str(demo), "-f", "pptx", "-o", str(tmp_path / "x" / "f.pptx")]) == 0
+    assert (tmp_path / "x" / "f.pptx").is_file()
+    both = tmp_path / "both"
+    assert main(["deck", "build", str(demo), "-f", "svg,pptx", "-o", str(both) + "/"]) == 0
+    assert (both / "demo.pptx").is_file() and (both / "svg" / "title.svg").is_file()
+    assert main(["deck", "build", str(demo), "-f", "svg,pptx", "-o", str(tmp_path / "one.pptx")]) == 2
+    assert main(["deck", "build", str(demo), "-f", "pdf"]) == 2
+    assert "unknown format" in capsys.readouterr().err

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -239,27 +240,40 @@ def run_cli(action: str, folder: str, fmt: str = "pptx", out: str | None = None)
         print("spinagram: build failed: fix the errors above (`spinagram deck check` lists them)", file=sys.stderr)
         return 1
     root = Path(folder)
-    if fmt == "svg":
-        target = Path(out) if out else root / "build" / "svg"
-        target.mkdir(parents=True, exist_ok=True)
-        for s in ir["slides"]:
-            path = target / f"{s['id']}.svg"
-            path.write_text(render_svg(ir, s["id"]), encoding="utf-8")
-            print(path)
-        return 0
-    if fmt == "pptx":
-        from .backends.slides_pptx import SlideExportError, export_pptx
-        target = Path(out) if out else root / "build" / f"{root.resolve().name}.pptx"
-        try:
-            print(export_pptx(ir, target))
-        except SlideExportError as exc:
-            print(f"spinagram: build failed: {exc}", file=sys.stderr)
-            return 1
-        return 0
-    if fmt == "json":
-        target = Path(out) if out else root / "build" / "deck.ir.json"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(ir, indent=1), encoding="utf-8")
-        print(target)
-        return 0
-    raise SlidesError(f"unknown format `{fmt}` (pptx, svg or json)")
+    formats = [f.strip() for f in fmt.split(",") if f.strip()]
+    bad = [f for f in formats if f not in ("pptx", "svg", "json")]
+    if bad or not formats:
+        raise SlidesError(f"unknown format `{','.join(bad) or fmt}` (pptx, svg or json; a comma list builds several)")
+    many = len(formats) > 1
+    out_is_dir = out is not None and (Path(out).is_dir() or out.endswith(("/", os.sep)))
+    if many and out and not out_is_dir and Path(out).suffix:
+        raise SlidesError("-o must be a directory when several formats are built")
+    for f in formats:
+        if f == "svg":
+            target = Path(out) / ("svg" if many else "") if out else root / "build" / "svg"
+            target.mkdir(parents=True, exist_ok=True)
+            for s in ir["slides"]:
+                path = target / f"{s['id']}.svg"
+                path.write_text(render_svg(ir, s["id"]), encoding="utf-8")
+                print(path)
+        elif f == "pptx":
+            from .backends.slides_pptx import SlideExportError, export_pptx
+            name = f"{root.resolve().name}.pptx"
+            if out is None:
+                target = root / "build" / name
+            else:
+                target = Path(out) / name if out_is_dir else Path(out)
+            try:
+                print(export_pptx(ir, target))
+            except SlideExportError as exc:
+                print(f"spinagram: build failed: {exc}", file=sys.stderr)
+                return 1
+            except OSError as exc:
+                print(f"spinagram: cannot write {target}: {exc}", file=sys.stderr)
+                return 2
+        else:
+            target = (Path(out) / "deck.ir.json" if out_is_dir or many else Path(out)) if out else root / "build" / "deck.ir.json"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(ir, indent=1), encoding="utf-8")
+            print(target)
+    return 0

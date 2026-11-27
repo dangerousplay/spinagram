@@ -123,7 +123,7 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("folder", nargs="?", help="slide deck folder (with new/check/build/serve)")
     p.add_argument("-t", "--theme", help="theme directory or built-in name (env SPINAGRAM_THEME)")
     p.add_argument("-o", "--out", help="output .html (deck.yaml), or the .pptx file / svg folder (deck build)")
-    p.add_argument("-f", "--format", default="pptx", choices=["pptx", "svg", "json"], help="deck build: output format (default pptx)")
+    p.add_argument("-f", "--format", default="pptx", help="deck build: pptx, svg or json, or a comma list (default pptx)")
     sk = sub.add_parser("skills", help="agent skills for coding assistants: list, show, path, install")
     ssub = sk.add_subparsers(dest="scmd", required=True)
     ssub.add_parser("list", help="bundled skills")
