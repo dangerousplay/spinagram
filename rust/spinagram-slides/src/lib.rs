@@ -7,4 +7,5 @@ pub mod html;
 pub mod ir_build;
 pub mod ir;
 pub mod layout;
+pub mod qa;
 pub mod svg;

@@ -93,6 +93,7 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
 
     let mut slides: Vec<SlideIr> = Vec::new();
     let mut findings: Vec<Finding> = Vec::new();
+    let mut qa_pending: Vec<usize> = Vec::new();
     for (index, decl) in config.slides.iter().enumerate() {
         let id = decl.id.as_str();
         let before = findings.len();
@@ -136,8 +137,12 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
         slide.notes.clone_from(&decl.notes);
         slide.provenance = provenance;
         slides.push(slide);
+        qa_pending.push(slides.len() - 1);
     }
     let fonts = engine_fonts(&slides);
+    for i in qa_pending {
+        findings.extend(spinagram_slides::qa::check_slide(&slides[i], &fonts));
+    }
     Ok((config, DeckIr { version: 1, slides, theme: input.tokens.get("theme-name").cloned().unwrap_or_else(|| "default".into()), fonts, findings }))
 }
 
@@ -218,6 +223,23 @@ export default () => <Frame>{fact("lead_tme")}</Frame>;"#)]);
         let f = ir.findings.iter().find(|f| f.rule == "data-missing").expect("finding");
         assert_eq!(f.slide, "kpis");
         assert!(f.message.contains("lead_tme"), "{}", f.message);
+    }
+
+    #[test]
+    fn qa_findings_ride_along_with_the_ir() {
+        let files = deck(&[("slides/title.tsx", r##"import { Frame } from "@spinagram/slides";
+export default () => <Frame>
+  <div style={{ position: "absolute", left: 100, top: 100, fontSize: 40 }}>First line of text</div>
+  <div style={{ position: "absolute", left: 140, top: 110, fontSize: 40 }}>Second line of text</div>
+  <div style={{ position: "absolute", left: 1800, top: 900, width: 300, height: 60, backgroundColor: "#333" }} />
+  <div style={{ width: 100, height: 100, background: "linear-gradient(red, blue)" }} />
+</Frame>;"##)]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        let rules: Vec<_> = ir.findings.iter().map(|f| (f.rule.as_str(), f.slide.as_str())).collect();
+        for want in ["text-overlap", "outside", "unsupported-css"] {
+            assert!(rules.contains(&(want, "title")), "{want} missing in {rules:?}");
+        }
+        assert!(!ir.findings.iter().any(|f| f.slide == "kpis" && f.severity == Severity::Error), "{:?}", ir.findings);
     }
 
     #[test]
