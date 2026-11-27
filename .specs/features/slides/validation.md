@@ -148,3 +148,11 @@ parts 2.36, compare 0.52, flow 0.83, components 0.79 %; tailwind title 1.00, kpi
 SPEC_DEVIATIONs: (1) the preset keeps Tailwind's own spacing scale and exposes the `rem` token (default 16 px) instead of rescaling the canvas; (2) Tailwind runs on a dedicated
 worker thread (Boa's `compile()` overflows a 2 MiB stack); (3) collapsed tables are laid out `separate` for the engine (see V-15); (4) `UnsupportedCss` gained an optional `class`
 (schema regenerated); (5) the baseline test needs bun, Playwright Chromium, soffice and pdftoppm and skips otherwise.
+
+### TW gates (author session, final)
+
+pytest 3286 passed (Rust core) and 3225 passed / 61 skipped (`SPINAGRAM_RUST=0`); `cargo test` all green except `spinagram-core png::tests::text_is_drawn_with_the_given_font_file`
+(crate untouched by TW, environment font issue); clippy `-D warnings` clean for the slides crates (`spinagram-core-py` has an existing `used underscore-prefixed item` lint on
+the toolchain here, untouched); `cargo deny check` ok; bun 32 (wasm) + 254 (web) pass; diagram SVG parity 49/49 in all font modes; slides wasm 1,673,981 B gz against the
+1,700,000 budget (the first TW build was 1,727,037: the typed CSS printer pulled in by the rule matcher cost about 53 KB, so the matcher uses a small tokenizer).
+`rust/spinagram-core-py` lint and the png test predate this milestone.
