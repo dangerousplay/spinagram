@@ -2,7 +2,7 @@
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
 **Status**: M0 Done (2026-11-26) · M1 In Progress · M2–M6 Planned
-**M1 progress**: T1, T2, T3, T4 done
+**M1 progress**: T1, T2, T3, T4, T5 done
 
 ## Execution Protocol
 
@@ -161,7 +161,7 @@ Results: `.specs/research/slides-spike-results.md`. Decision recorded in `STATE.
 **Requirement**: SLD-01, SLD-10 (preview)
 **Done when**:
 - [ ] Goldens for the three fixture slides are byte-compared; regenerate only with an env flag
-- [ ] PNG of the SVG (resvg) differs from the Chromium screenshot by ≤ 2.5 % mean on text/card slides (opt-in test)
+- [ ] PNG of the SVG differs from the Chromium screenshot by ≤ 2.5 % mean on text/card slides: **moved to M3 D2** (the harness needs resvg/Chromium; T5 checked the three goldens by eye in Chromium instead, recorded in STATE)
 **Tests**: unit · **Gate**: quick-rust
 
 ### T6: TSX compiler and module linker
@@ -391,3 +391,10 @@ stable ids (T1/T3), transform+opacity in IR (T1/T4), `t_ms` (T2), `CssModel` (T3
 | SLD-30 | M4 P4 |
 | SLD-31 | M4 P5 |
 | SLD-32 | Future (design §9) |
+
+
+## Known gaps found while building M1
+
+- Dashed/dotted borders arrive from Takumi as painted dashes, not as a style: `ring_widths` yields a solid ring (average line of the reference chart draws solid). Needs a `Stroke`-based path in T4 follow-up or the chart geometry draws its own lines (T13 does).
+- SVG shadows use `feGaussianBlur` (blur/2); inner shadows and spread are not drawn.
+- Gradient angle is not carried into the IR (`Paint::Linear.angle` is 0); gradients are only reported as `unsupported-css`.

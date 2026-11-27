@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g id="html"><path d="M0 0H1920A0 0 0 0 1 1920 0V1080A0 0 0 0 1 1920 1080H0A0 0 0 0 1 0 1080V0A0 0 0 0 1 0 0Z" fill="#ffffff"/></g>
+<g id="x1"><path d="M0 0H1920A0 0 0 0 1 1920 0V1080A0 0 0 0 1 1920 1080H0A0 0 0 0 1 0 1080V0A0 0 0 0 1 0 0Z" fill="#ffffff"/></g>
+<g id="title"><text x="120" y="150" font-family="'Noto Sans'" font-size="56" font-weight="700" fill="#1f2933" xml:space="preserve">Deploys per week by quarter</text></g>
+<g id="sub"><text x="120" y="222.39" font-family="'Noto Sans'" font-size="28" font-weight="400" fill="#52606d" xml:space="preserve">Quarter 6 is the highest on record; the dashed line is the three-year average.</text></g>
+<g id="k1"><text x="262.08" y="880.39" font-family="'Noto Sans'" font-size="24" font-weight="400" fill="#52606d" xml:space="preserve">Q1</text></g>
+<g id="k2"><text x="498.75" y="880.39" font-family="'Noto Sans'" font-size="24" font-weight="400" fill="#52606d" xml:space="preserve">Q2</text></g>
+<g id="k3"><text x="735.41" y="880.39" font-family="'Noto Sans'" font-size="24" font-weight="400" fill="#52606d" xml:space="preserve">Q3</text></g>
+<g id="k4"><text x="972.08" y="880.39" font-family="'Noto Sans'" font-size="24" font-weight="400" fill="#52606d" xml:space="preserve">Q4</text></g>
+<g id="k5"><text x="1208.75" y="880.39" font-family="'Noto Sans'" font-size="24" font-weight="400" fill="#52606d" xml:space="preserve">Q5</text></g>
+<g id="k6"><text x="1445.41" y="880.39" font-family="'Noto Sans'" font-size="24" font-weight="400" fill="#52606d" xml:space="preserve">Q6</text></g>
+<g id="lg1"><text x="150" y="943.39" font-family="'Noto Sans'" font-size="22" font-weight="400" fill="#3e4c59" xml:space="preserve">Quarter</text></g>
+<g id="x2"><path d="M124 926.39H136A4 4 0 0 1 140 930.39V942.39A4 4 0 0 1 136 946.39H124A4 4 0 0 1 120 942.39V930.39A4 4 0 0 1 124 926.39Z" fill="#3b6fd4"/></g>
+<g id="lg2"><text x="293.66" y="943.39" font-family="'Noto Sans'" font-size="22" font-weight="400" fill="#3e4c59" xml:space="preserve">Record</text></g>
+<g id="x3"><path d="M267.66 926.39H279.66A4 4 0 0 1 283.66 930.39V942.39A4 4 0 0 1 279.66 946.39H267.66A4 4 0 0 1 263.66 942.39V930.39A4 4 0 0 1 267.66 926.39Z" fill="#e0892b"/></g>
+<g id="b1"><path d="M228.16 620.39H332.16A8 8 0 0 1 340.16 628.39V820.39A0 0 0 0 1 340.16 820.39H220.16A0 0 0 0 1 220.16 820.39V628.39A8 8 0 0 1 228.16 620.39Z" fill="#3b6fd4"/></g>
+<g id="b1v"><text x="257.84" y="608.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">200</text></g>
+<g id="b2"><path d="M464.48 580.39H568.48A8 8 0 0 1 576.48 588.39V820.39A0 0 0 0 1 576.48 820.39H456.48A0 0 0 0 1 456.48 820.39V588.39A8 8 0 0 1 464.48 580.39Z" fill="#3b6fd4"/></g>
+<g id="b2v"><text x="494.17" y="568.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">240</text></g>
+<g id="b3"><path d="M700.83 540.39H804.83A8 8 0 0 1 812.83 548.39V820.39A0 0 0 0 1 812.83 820.39H692.83A0 0 0 0 1 692.83 820.39V548.39A8 8 0 0 1 700.83 540.39Z" fill="#3b6fd4"/></g>
+<g id="b3v"><text x="730.52" y="528.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">280</text></g>
+<g id="b4"><path d="M937.16 560.39H1041.16A8 8 0 0 1 1049.16 568.39V820.39A0 0 0 0 1 1049.16 820.39H929.16A0 0 0 0 1 929.16 820.39V568.39A8 8 0 0 1 937.16 560.39Z" fill="#3b6fd4"/></g>
+<g id="b4v"><text x="966.84" y="548.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">260</text></g>
+<g id="b5"><path d="M1173.48 490.39H1277.48A8 8 0 0 1 1285.48 498.39V820.39A0 0 0 0 1 1285.48 820.39H1165.48A0 0 0 0 1 1165.48 820.39V498.39A8 8 0 0 1 1173.48 490.39Z" fill="#3b6fd4"/></g>
+<g id="b5v"><text x="1203.17" y="478.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">330</text></g>
+<g id="b6"><path d="M1409.83 400.39H1513.83A8 8 0 0 1 1521.83 408.39V820.39A0 0 0 0 1 1521.83 820.39H1401.83A0 0 0 0 1 1401.83 820.39V408.39A8 8 0 0 1 1409.83 400.39Z" fill="#e0892b"/></g>
+<g id="b6v"><text x="1439.52" y="388.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#1f2933" xml:space="preserve">420</text></g>
+<g id="avg"><path d="M122 462.39H1620A0 0 0 0 1 1620 462.39V465.39A0 0 0 0 1 1620 465.39H122A0 0 0 0 1 122 465.39V462.39A0 0 0 0 1 122 462.39ZM125 465.39H1617A0 0 0 0 1 1617 465.39V465.39A0 0 0 0 1 1617 465.39H125A0 0 0 0 1 125 465.39V465.39A0 0 0 0 1 125 465.39Z" fill="#c0392b" fill-rule="evenodd"/></g>
+<g id="avgl"><path d="M1520.78 427.39H1620A0 0 0 0 1 1620 427.39V457.39A0 0 0 0 1 1620 457.39H1520.78A0 0 0 0 1 1520.78 457.39V427.39A0 0 0 0 1 1520.78 427.39Z" fill="#ffffff"/><text x="1528.78" y="451.39" font-family="'Noto Sans'" font-size="22" font-weight="700" fill="#c0392b" xml:space="preserve">avg 288</text></g>
+</svg>
