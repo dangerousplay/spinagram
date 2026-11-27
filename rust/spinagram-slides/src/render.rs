@@ -48,8 +48,11 @@ pub fn render_slide(
         example_badge(&mut tree);
     }
     let html = to_html(slide_id, &tree)?;
-    let doc = engine.paint(&LayoutInput { html: &html.html, css, viewport: (1920, 1080) }, t_ms)?;
     let rules = crate::cssmatch::rules(css);
+    // the engine draws cell borders, not row borders: hand a row's borders to its cells (see `row_border_css`)
+    let mut css_in: Vec<String> = css.to_vec();
+    css_in.extend(crate::cssmatch::row_border_css(&rules, &html.elements));
+    let doc = engine.paint(&LayoutInput { html: &html.html, css: &css_in, viewport: (1920, 1080) }, t_ms)?;
     let model = CssModel::parse(css);
     let mut slide = build_slide_scoped(slide_id, &doc, &html.data, &model, t_ms, Some((&rules, &html.elements)));
     let mut findings = chart::enrich(&mut slide);

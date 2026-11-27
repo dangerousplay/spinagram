@@ -775,7 +775,10 @@ def export_pptx(ir: dict[str, Any], path: str | Path) -> Path:
                 if cells:
                     _table(slide, n, cells, op)
                 done.add(n["id"])
-                done.update(c["id"] for c in s["nodes"] if in_table(c) and _table_of(by_id, c) == n["id"])
+                inside = [c for c in s["nodes"] if in_table(c) and _table_of(by_id, c) == n["id"]]
+                # a cell's own text lives in the native table; a badge or any other painted element inside a cell is drawn as native
+                # shapes over it (with the elements nested in it), so rich cells keep their content
+                done.update(c["id"] for c in inside if not _rich_in_cell(by_id, c, n["id"]))
                 continue
             if n["fills"] or n["shadows"] or any(n["border"].get(side) for side in ("top", "right", "bottom", "left")):
                 _box(slide, n, op)
@@ -787,6 +790,27 @@ def export_pptx(ir: dict[str, Any], path: str | Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     prs.save(out)
     return out
+
+
+def _painted(node: dict) -> bool:
+    return bool(node["fills"] or node["shadows"] or any(node["border"].get(side) for side in ("top", "right", "bottom", "left")))
+
+
+def _rich_in_cell(by_id: dict[str, dict], node: dict, table_id: str) -> bool:
+    """Whether ``node`` is, or sits in, a painted or text-bearing non-cell element inside a cell of ``table_id`` (a badge, a chip, a bar)."""
+    cur: dict | None = node
+    while cur is not None and cur["id"] != table_id:
+        if cur["kind"]["type"] not in ("cell", "table") and (_painted(cur) or cur["text"]) and any(by_id[a]["kind"]["type"] == "cell" for a in _ancestors(by_id, cur)):
+            return True
+        cur = by_id.get(cur["parent"]) if cur["parent"] else None
+    return False
+
+
+def _ancestors(by_id: dict[str, dict], node: dict):
+    cur = node
+    while cur["parent"] is not None and cur["parent"] in by_id:
+        cur = by_id[cur["parent"]]
+        yield cur["id"]
 
 
 def _table_of(by_id: dict[str, dict], node: dict) -> str | None:

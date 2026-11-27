@@ -168,3 +168,30 @@ fn an_unresolved_css_import_is_reported_once() {
     assert_eq!(found.len(), 1, "{:?}", ir.findings);
     assert!(found[0].message.contains("./theme.css"), "{}", found[0].message);
 }
+
+#[test]
+fn single_side_borders_are_in_the_ir_and_drawn_in_the_svg() {
+    let ir = preset_deck("@import \"@spinagram/slides/tailwind.css\";", "w-[300px] h-[80px] border-b-4 border-slate-900", &[]);
+    let n = ir.slides[0].nodes.iter().find(|n| n.id.ends_with('r')).unwrap();
+    assert!(n.border.top.is_none() && n.border.left.is_none() && n.border.right.is_none());
+    let bottom = n.border.bottom.expect("bottom edge in the IR");
+    assert!((bottom.width - 4.0).abs() < 0.01);
+    let svg = spinagram_slides::svg::render_svg(&ir.slides[0]);
+    let y = n.rect.y + n.rect.h - 4.0;
+    assert!(svg.contains(&format!("M{} {}H{}V{}H{}Z", n.rect.x, y, n.rect.x + n.rect.w, y + 4.0, n.rect.x)), "bar not drawn: {svg}");
+}
+
+#[test]
+fn a_table_row_border_reaches_its_cells_and_header_rows_are_kept() {
+    let slide = r#"export default () => <table id="t" className="w-full border-collapse">
+  <thead><tr className="border-b-2 border-slate-900"><th className="px-4 py-2 text-left">Region</th><th className="px-4 py-2">Days</th></tr></thead>
+  <tbody><tr className="border-b border-slate-200"><td className="px-4 py-2">North</td><td className="px-4 py-2">3.8</td></tr>
+  <tr className="border-b border-slate-200"><td className="px-4 py-2">South</td><td className="px-4 py-2">4.9</td></tr></tbody></table>;"#;
+    let mut files = BTreeMap::new();
+    files.insert("deck.tsx".to_string(), "import { defineDeck } from \"@spinagram/slides\";\nimport \"@spinagram/slides/tailwind.css\";\nimport A from \"./a\";\nexport default defineDeck({ slides: [{ id: \"a\", component: A }] });".to_string());
+    files.insert("a.tsx".into(), slide.into());
+    let ir = render(&files);
+    assert!(ir.findings.iter().all(|f| f.severity != spinagram_slides::ir::Severity::Error), "{:?}", ir.findings);
+    let cells: Vec<_> = ir.slides[0].nodes.iter().filter_map(|n| if let spinagram_slides::ir::NodeKind::Cell { row, col } = n.kind { Some((row, col, n.border.bottom.map(|e| e.width))) } else { None }).collect();
+    assert_eq!(cells, vec![(0, 0, Some(2.0)), (0, 1, Some(2.0)), (1, 0, Some(1.0)), (1, 1, Some(1.0)), (2, 0, Some(1.0)), (2, 1, Some(1.0))]);
+}

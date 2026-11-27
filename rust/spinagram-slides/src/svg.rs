@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use crate::ir::{Border, Color, IrNode, Paint, Radii, Rect, SlideIr, Stop};
+use crate::ir::{Border, Color, Edge, IrNode, Paint, Radii, Rect, SlideIr, Stop};
 
 fn n(v: f32) -> String {
     let s = format!("{v:.2}");
@@ -72,6 +72,29 @@ fn border_ring(b: &Border, r: Rect, radii: &Radii) -> Option<String> {
     Some(format!("{outer}{inner}"))
 }
 
+/// Borders on some sides only (`border-b`, a table row's rule): one filled bar per side, so `border-b-2` baselines and row rules
+/// show. Corner radii are ignored for these (the sides are straight bars).
+fn draw_sides(g: &mut String, b: &Border, r: Rect) {
+    let top = b.top.map_or(0.0, |e| e.width);
+    let bottom = b.bottom.map_or(0.0, |e| e.width);
+    let bar = |g: &mut String, e: Edge, x: f32, y: f32, w: f32, h: f32| {
+        let _ = write!(g, "<path d=\"M{} {}H{}V{}H{}Z\" fill=\"{}\"{}/>", n(x), n(y), n(x + w), n(y + h), n(x), rgb(e.color), alpha_attr("fill", e.color));
+    };
+    if let Some(e) = b.top {
+        bar(g, e, r.x, r.y, r.w, e.width);
+    }
+    if let Some(e) = b.bottom {
+        bar(g, e, r.x, r.y + r.h - e.width, r.w, e.width);
+    }
+    let inner = (r.h - top - bottom).max(0.0);
+    if let Some(e) = b.left {
+        bar(g, e, r.x, r.y + top, e.width, inner);
+    }
+    if let Some(e) = b.right {
+        bar(g, e, r.x + r.w - e.width, r.y + top, e.width, inner);
+    }
+}
+
 fn effective_opacity(slide: &SlideIr, node: &IrNode) -> f32 {
     let mut o = node.opacity;
     let mut at = node.parent.as_deref();
@@ -129,6 +152,8 @@ pub fn render_svg(slide: &SlideIr) -> String {
         }
         if let (Some(ring), Some(edge)) = (border_ring(&node.border, r, &node.radii), node.border.top) {
             let _ = write!(g, "<path d=\"{ring}\" fill=\"{}\"{} fill-rule=\"evenodd\"/>", rgb(edge.color), alpha_attr("fill", edge.color));
+        } else {
+            draw_sides(&mut g, &node.border, r);
         }
         if let Some(svg) = diagram_svg(node) {
             g.push_str(&nest_svg(&svg, r));

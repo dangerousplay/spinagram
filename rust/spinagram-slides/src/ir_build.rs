@@ -65,6 +65,57 @@ pub fn ring_widths(d: &str) -> Option<[f32; 4]> {
     Some([w(i.1 - o.1), w(o.2 - i.2), w(o.3 - i.3), w(i.0 - o.0)])
 }
 
+/// Widths of a border painted as one bar (`border-b`, a table row rule): the contour's box against the element's box.
+#[must_use]
+pub fn bar_widths(d: &str, rect: Rect) -> Option<[f32; 4]> {
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    let mut contours = 0;
+    for seg in SimplifyingPathParser::from(d) {
+        let pts: Vec<(f64, f64)> = match seg.ok()? {
+            SimplePathSegment::MoveTo { x, y } => {
+                contours += 1;
+                vec![(x, y)]
+            }
+            SimplePathSegment::LineTo { x, y } => vec![(x, y)],
+            SimplePathSegment::Quadratic { x1, y1, x, y } => vec![(x1, y1), (x, y)],
+            SimplePathSegment::CurveTo { x1, y1, x2, y2, x, y } => vec![(x1, y1), (x2, y2), (x, y)],
+            SimplePathSegment::ClosePath => vec![],
+        };
+        for (x, y) in pts {
+            x0 = x0.min(x);
+            y0 = y0.min(y);
+            x1 = x1.max(x);
+            y1 = y1.max(y);
+        }
+    }
+    if contours != 1 {
+        return None;
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "px values fit f32")]
+    let (x0, y0, x1, y1) = (x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+    let near = |a: f32, b: f32| (a - b).abs() < 0.5;
+    let (full_w, full_h) = (near(x0, rect.x) && near(x1, rect.right()), near(y0, rect.y) && near(y1, rect.bottom()));
+    let (w, h) = (x1 - x0, y1 - y0);
+    let round = |v: f32| (v * 100.0).round() / 100.0;
+    if full_w && !full_h && h < rect.h {
+        if near(y1, rect.bottom()) {
+            return Some([0.0, 0.0, round(h), 0.0]);
+        }
+        if near(y0, rect.y) {
+            return Some([round(h), 0.0, 0.0, 0.0]);
+        }
+    }
+    if full_h && !full_w && w < rect.w {
+        if near(x0, rect.x) {
+            return Some([0.0, 0.0, 0.0, round(w)]);
+        }
+        if near(x1, rect.right()) {
+            return Some([0.0, round(w), 0.0, 0.0]);
+        }
+    }
+    None
+}
+
 struct Build<'a> {
     slide: SlideIr,
     doc: &'a PaintDoc,
@@ -141,8 +192,8 @@ impl Build<'_> {
         let mut extra = None;
         if tag == "tr" {
             // rows are numbered per table, in document order
-            let table = self.nearest_owner(n.parent).map(|p| self.slide.nodes[p].id.clone());
-            let table_ix = table.as_ref().and_then(|t| self.slide.nodes.iter().position(|x| &x.id == t)).or_else(|| self.nearest_ancestor_with_tag(n, "table"));
+            // `thead`, `tbody` and `tfoot` rows share one numbering: the nearest enclosing table, not the nearest section
+            let table_ix = self.nearest_ancestor_with_tag(n, "table");
             let row = table_ix.map_or(0, |t| {
                 let c = self.rows.entry(t).or_insert(0);
                 let r = *c;
@@ -193,8 +244,11 @@ impl Build<'_> {
             });
         }
         ir.data = payload;
+        // drawables are in the node's own coordinates
+        let local = Rect { x: 0.0, y: 0.0, w: ir.rect.w, h: ir.rect.h };
         let mut ring: Option<(Rgba, [f32; 4])> = None;
         for dr in &n.drawables {
+
             match dr {
                 PDrawable::Fill { role: PRole::Background | PRole::InlineBackground, shape, paint: p } => {
                     if matches!(p, PPaint::LinearGradient { .. } | PPaint::RadialGradient { .. } | PPaint::ConicGradient { .. } | PPaint::Pattern {}) {
@@ -206,8 +260,15 @@ impl Build<'_> {
                     ir.fills.push(paint(p));
                 }
                 PDrawable::Fill { role: PRole::Border, shape: PShape::Path { d }, paint: PPaint::Color { color: c } } => {
-                    if let Some(w) = ring_widths(d) {
+                    if let Some(w) = ring_widths(d).or_else(|| bar_widths(d, local)) {
                         ring = Some((*c, w));
+                    }
+                }
+                PDrawable::Fill { role: PRole::Border, shape: PShape::Rect { rect }, paint: PPaint::Color { color: c } } => {
+                    let d = format!("M{} {}h{}v{}h-{}Z", rect.x, rect.y, rect.width, rect.height, rect.width);
+                    if let Some(w) = bar_widths(&d, local) {
+                        // one bar per painted side: merge them into one border
+                        ring = Some(ring.map_or((*c, w), |(c0, w0)| (c0, [w0[0].max(w[0]), w0[1].max(w[1]), w0[2].max(w[2]), w0[3].max(w[3])])));
                     }
                 }
                 PDrawable::Stroke { role: PRole::Border, stroke, paint: PPaint::Color { color: c }, .. } => {
@@ -412,6 +473,16 @@ mod tests {
     }
 
     #[test]
+    fn header_and_body_rows_of_a_sectioned_table_are_numbered_together() {
+        let t = r#"{"type":"table","key":"t","children":[
+          {"type":"thead","children":[{"type":"tr","children":[{"type":"th","children":["A"]}]}]},
+          {"type":"tbody","children":[{"type":"tr","children":[{"type":"td","children":["1"]}]},{"type":"tr","children":[{"type":"td","children":["2"]}]}]}]}"#;
+        let s = render(&format!(r#"{{"type":"div","children":[{t}]}}"#), "");
+        let cells: Vec<_> = s.nodes.iter().filter_map(|n| if let NodeKind::Cell { row, col } = n.kind { Some((n.text[0].text.clone(), row, col)) } else { None }).collect();
+        assert_eq!(cells, vec![("A".into(), 0, 0), ("1".into(), 1, 0), ("2".into(), 2, 0)]);
+    }
+
+    #[test]
     fn unsupported_css_is_named_per_element() {
         let s = render(
             r##"{"type":"div","children":[{"type":"div","key":"g","props":{"style":{"width":100,"height":100,"background":"linear-gradient(red, blue)"}}},
@@ -462,5 +533,14 @@ mod tests {
     fn ring_widths_reads_uniform_and_uneven_borders() {
         assert_eq!(ring_widths("M0 0h100v50h-100ZM2 3h96v45h-96Z"), Some([3.0, 2.0, 2.0, 2.0]));
         assert_eq!(ring_widths("M0 0h10v10h-10Z"), None);
+    }
+
+    #[test]
+    fn bar_widths_reads_single_side_borders() {
+        let r = Rect { x: 10.0, y: 20.0, w: 100.0, h: 50.0 };
+        assert_eq!(bar_widths("M10 68h100v2h-100Z", r), Some([0.0, 0.0, 2.0, 0.0]));
+        assert_eq!(bar_widths("M10 20h100v3h-100Z", r), Some([3.0, 0.0, 0.0, 0.0]));
+        assert_eq!(bar_widths("M10 20h4v50h-4Z", r), Some([0.0, 0.0, 0.0, 4.0]));
+        assert_eq!(bar_widths("M10 30h100v10h-100Z", r), None);
     }
 }

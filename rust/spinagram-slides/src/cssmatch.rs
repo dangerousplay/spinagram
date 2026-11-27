@@ -4,6 +4,8 @@
 //! (Tailwind's Preflight styles `button`, `input`, `::placeholder`, ...). A small selector matcher over the element tree
 //! attributes each ignored declaration to the elements it really styles; non-visual properties are no-ops.
 
+use std::fmt::Write as _;
+
 use lightningcss::printer::PrinterOptions;
 use lightningcss::rules::CssRule;
 use lightningcss::stylesheet::{ParserOptions, StyleSheet};
@@ -18,6 +20,12 @@ pub struct SheetRule {
     pub selectors: Vec<String>,
     /// `(property, value)` pairs, value whitespace-free.
     pub decls: Vec<(String, String)>,
+    /// `(property, value)` pairs with the value as written.
+    pub raw: Vec<(String, String)>,
+    /// The `@layer` the rule sits in, as written (`utilities`), if any.
+    pub layer: Option<String>,
+    /// Whether the rule applies unconditionally (not inside `@media` / `@supports`).
+    pub plain: bool,
 }
 
 fn squash(s: &str) -> String {
@@ -31,46 +39,53 @@ pub fn rules(sheets: &[String]) -> Vec<SheetRule> {
     for css in sheets {
         let options = ParserOptions { error_recovery: true, ..ParserOptions::default() };
         if let Ok(sheet) = StyleSheet::parse(css, options) {
-            collect(&sheet.rules.0, &mut out, None);
+            collect(&sheet.rules.0, &mut out, &Ctx { parent: None, layer: None, plain: true });
         }
     }
     out
 }
 
-/// `parent` is the selector list of the style rule a nested `@media`/`@supports`/nested-declarations block sits in (Tailwind v4 nests).
-fn collect(list: &[CssRule<'_>], out: &mut Vec<SheetRule>, parent: Option<&[String]>) {
+/// Where a rule list sits: the style rule it is nested in (Tailwind v4 nests), its `@layer`, and whether it is conditional.
+#[derive(Clone, Copy)]
+struct Ctx<'a> {
+    parent: Option<&'a [String]>,
+    layer: Option<&'a str>,
+    plain: bool,
+}
+
+type Decls = Vec<(String, String)>;
+
+fn declarations(block: &lightningcss::declaration::DeclarationBlock<'_>) -> (Decls, Decls) {
+    let mut decls = Vec::new();
+    let mut raw = Vec::new();
+    for p in block.declarations.iter().chain(block.important_declarations.iter()) {
+        let Ok(value) = p.value_to_css_string(PrinterOptions::default()) else { continue };
+        let name = p.property_id().name().to_string();
+        decls.push((name.clone(), squash(&value)));
+        raw.push((name, value));
+    }
+    (decls, raw)
+}
+
+fn collect(list: &[CssRule<'_>], out: &mut Vec<SheetRule>, cx: &Ctx<'_>) {
     for rule in list {
         match rule {
             CssRule::Style(s) => {
-                let selectors = s.selectors.0.iter().filter_map(|sel| sel.to_css_string(PrinterOptions::default()).ok()).collect();
-                let decls = s
-                    .declarations
-                    .declarations
-                    .iter()
-                    .chain(s.declarations.important_declarations.iter())
-                    .filter_map(|p| {
-                        let name = p.property_id().name().to_string();
-                        let value = p.value_to_css_string(PrinterOptions::default()).ok()?;
-                        Some((name, squash(&value)))
-                    })
-                    .collect();
-                let selectors: Vec<String> = selectors;
-                collect(&s.rules.0, out, Some(&selectors));
-                out.push(SheetRule { selectors, decls });
+                let selectors: Vec<String> = s.selectors.0.iter().filter_map(|sel| sel.to_css_string(PrinterOptions::default()).ok()).collect();
+                let (decls, raw) = declarations(&s.declarations);
+                collect(&s.rules.0, out, &Ctx { parent: Some(&selectors), layer: cx.layer, plain: cx.plain });
+                out.push(SheetRule { selectors, decls, raw, layer: cx.layer.map(str::to_string), plain: cx.plain });
             }
-            CssRule::Media(m) => collect(&m.rules.0, out, parent),
-            CssRule::Supports(m) => collect(&m.rules.0, out, parent),
-            CssRule::LayerBlock(l) => collect(&l.rules.0, out, parent),
+            CssRule::Media(m) => collect(&m.rules.0, out, &Ctx { plain: false, ..*cx }),
+            CssRule::Supports(m) => collect(&m.rules.0, out, &Ctx { plain: false, ..*cx }),
+            CssRule::LayerBlock(l) => {
+                let name = l.name.as_ref().and_then(|n| n.to_css_string(PrinterOptions::default()).ok());
+                collect(&l.rules.0, out, &Ctx { layer: name.as_deref().or(cx.layer), ..*cx });
+            }
             CssRule::NestedDeclarations(n) => {
-                if let Some(parent) = parent {
-                    let decls = n
-                        .declarations
-                        .declarations
-                        .iter()
-                        .chain(n.declarations.important_declarations.iter())
-                        .filter_map(|p| Some((p.property_id().name().to_string(), squash(&p.value_to_css_string(PrinterOptions::default()).ok()?))))
-                        .collect();
-                    out.push(SheetRule { selectors: parent.to_vec(), decls });
+                if let Some(parent) = cx.parent {
+                    let (decls, raw) = declarations(&n.declarations);
+                    out.push(SheetRule { selectors: parent.to_vec(), decls, raw, layer: cx.layer.map(str::to_string), plain: cx.plain });
                 }
             }
             _ => {}
@@ -351,6 +366,60 @@ fn selector_classes(sel: &str) -> Vec<String> {
         i = end.max(start);
     }
     out
+}
+
+/// Whether `property` is a border colour, style or width (any side), not a radius, spacing or image.
+fn is_border_line(property: &str) -> bool {
+    property.starts_with("border") && !["radius", "spacing", "collapse", "image"].iter().any(|x| property.contains(x))
+        && !property.contains("block") && !property.contains("inline")
+}
+
+/// The layout engine paints cell borders only in `border-collapse: separate` tables. For each rule that collapses a table the
+/// slide renders (Tailwind's Preflight does, for every `table`), this returns a rule that makes those tables `separate` with
+/// no spacing: for the bottom rules and row lines slides use, the result is the same size and drawn.
+fn separate_tables_css(rules: &[SheetRule], elements: &[ElementInfo]) -> String {
+    let mut out = String::new();
+    for rule in rules.iter().filter(|r| r.plain && r.decls.iter().any(|(p, v)| p == "border-collapse" && v == "collapse")) {
+        for sel in rule.selectors.iter().filter(|s| !s.contains('&')) {
+            if matching_elements(sel, elements).iter().any(|id| elements.iter().any(|e| &e.id == id && e.tag == "table")) {
+                let _ = write!(out, ":where({sel}){{border-collapse:separate;border-spacing:0}}");
+            }
+        }
+    }
+    out
+}
+
+/// Row rules for the layout engine, which draws borders on cells but not on `tr`: in a collapsed table a `tr` border is the
+/// border of each of its cells (`border-b border-slate-200` on a row, shadcn `TableRow`). For every unconditional rule with
+/// border declarations that selects a `tr`, this returns `@layer x { :where(sel) > td, :where(sel) > th { ... } }` so the cells
+/// carry the same border. `:where` keeps specificity at the tag, so a cell's own border classes still win.
+#[must_use]
+pub fn row_border_css(rules: &[SheetRule], elements: &[ElementInfo]) -> Option<String> {
+    let mut out = separate_tables_css(rules, elements);
+    for rule in rules.iter().filter(|r| r.plain) {
+        let borders: Vec<&(String, String)> = rule.raw.iter().filter(|(p, _)| is_border_line(p)).collect();
+        if borders.is_empty() {
+            continue;
+        }
+        for sel in rule.selectors.iter().filter(|s| !s.contains('&')) {
+            let hits_row = matching_elements(sel, elements).iter().any(|id| elements.iter().any(|e| &e.id == id && e.tag == "tr"));
+            if !hits_row {
+                continue;
+            }
+            let mut body = String::new();
+            for (p, v) in &borders {
+                let _ = write!(body, "{p}:{v};");
+            }
+            let rule_css = format!(":where({sel}) > td,:where({sel}) > th{{{body}}}");
+            match &rule.layer {
+                Some(layer) => {
+                    let _ = write!(out, "@layer {layer}{{{rule_css}}}");
+                }
+                None => out.push_str(&rule_css),
+            }
+        }
+    }
+    (!out.is_empty()).then_some(out)
 }
 
 /// Visual properties the layout engine drops without reporting, so the lint reads them from the style rules.
