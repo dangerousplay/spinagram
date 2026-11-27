@@ -2,7 +2,7 @@
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
 **Status**: M0 Done (2026-11-26) · M1 In Progress · M2–M6 Planned
-**M1 progress**: T1, T2 done
+**M1 progress**: T1, T2, T3 done
 
 ## Execution Protocol
 
@@ -140,7 +140,7 @@ Results: `.specs/research/slides-spike-results.md`. Decision recorded in `STATE.
 **Done when**:
 - [ ] `style` objects become declarations; `className` becomes `class`; ids stable across two renders and `t`
 - [ ] `@keyframes`/`transition` are recorded in `CssModel` and not dropped
-- [ ] `var(--sp-*)` resolves from the theme tokens; light/dark swap changes only the token block
+- [ ] `var(--sp-*)` resolves from the theme tokens; light/dark swap changes only the token block (token block emitted by `css::token_css`; theme loading is Python-side, T10)
 **Tests**: unit · **Gate**: quick-rust
 
 ### T4: IR builder from the paint document

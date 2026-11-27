@@ -142,7 +142,12 @@
   fallback engine and the parity reference; the "own Taffy+Parley lean" is retired. Design: `features/slides/design.md`;
   tasks: `features/slides/tasks.md`.
 
-## Deferred ideas
+- 2026-11-27 · Slides T3: `CssModel` parses with lightningcss for analysis only; the engine gets the author's CSS text
+  unchanged (no minify/nesting lowering in M1; deviation from design §4.5 "parsed and normalised"). `getrandom` `wasm_js` backend is set in
+  `rust/.cargo/config.toml` so lightningcss builds for wasm32.
+- 2026-11-27 · `cargo clippy --workspace --all-targets -D warnings` fails on `spinagram-core-py` with rustc 1.100
+  (`used_underscore_items` on the `#[pymodule] fn _core`), unrelated to slides; slide gates exclude that crate.
+
 - UI: QA panel, export buttons, re-theme current spec, extends diff, icon copy-ref /
   tone / vector badges, theme alias map, LAN sharing (from live-ui discussion).
 - UI: fetch progress is status-only (fetching/done/failed); per-file progress needs a callback in `icons.fetch`.

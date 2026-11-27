@@ -2,5 +2,7 @@
 //!
 //! The crate has no JS engine and no filesystem access, so it compiles for `wasm32` (design §3).
 
+pub mod css;
+pub mod html;
 pub mod ir;
 pub mod layout;
