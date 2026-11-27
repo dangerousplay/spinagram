@@ -77,6 +77,10 @@ jobs:
         working-directory: rust/spinagram-wasm
       - run: cargo build -p spinagram-wasm --target wasm32-unknown-unknown --release
         working-directory: rust
+      - name: Slide runtime bundle is reproducible (React + reconciler, committed for the wheels)
+        run: |
+          bash rust/spinagram-slides-js/runtime/build.sh
+          git diff --exit-code rust/spinagram-slides-js/runtime/runtime.js
 
   lint:
     name: Lint (ruff)
