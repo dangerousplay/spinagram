@@ -2,6 +2,11 @@
 
 ## Decisions
 
+- 2026-11-27 Slides quality (Q1-Q10): embedded diagrams are chrome-less and cropped to their content (`Scene.view`), one aspect-fit for SVG and PPTX, and diagram QA issues (label collisions, node text overlap) are deck findings;
+  the Tailwind preset root is 24 px (slide scale, `rem` token overrides); new QA rules `min-font-size` (warn < 18 px, error < 12 px), `text-contrast` (WCAG 4.5:1, 3:1 large or bold >= 18.66 px) and `unresolved-import`;
+  tables: header alignment, cell border beats row border, shared collapsed borders once; dashed/dotted borders, shadow spread (inset is a finding), gradient angle; `font-missing` reads `font-family` lists.
+  The text-fit rule `node-text-overlap` was added for the verifier's `lines:` report, which did not reproduce in the layout model (see validation.md).
+
 - 2026-11-27 Slides Tailwind (TW1-TW8): library CSS lives in low layers; the slide preset `@spinagram/slides/tailwind.css` imports tailwindcss and maps `--sp-*` tokens to Tailwind
   theme names (`@theme inline`) with a `rem` token; ignored/unsupported CSS is attributed per element and, for Tailwind, per class; the layout engine paints cell borders only in
   `border-collapse: separate`, so collapsed tables are rendered separate and row borders move to cells (`render_slide`); the example deck `slide-decks/tailwind/` is measured against

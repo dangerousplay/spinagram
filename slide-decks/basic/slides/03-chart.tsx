@@ -6,8 +6,8 @@ export default () => (
     <Title>Deploys per week by quarter</Title>
     <Text>The dashed line is the average; the highlighted bar is the record.</Text>
     <Chart
-      width={1500}
-      height={560}
+      width={1680}
+      height={700}
       spec={{
         type: "column",
         categories: ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"],

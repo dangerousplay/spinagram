@@ -486,8 +486,9 @@ def _annotations(slide, node: dict, lay: dict) -> None:
                      size=lay["axis_size"], color=colors["reference"], bold=True, align=PP_ALIGN.CENTER, family=fam)
         else:
             _line_shape(slide, f"{nid}#reference", ref["from"], ref["pos"], ref["to"], ref["pos"], colors["reference"], 3, MSO_LINE.DASH)
-            _textbox(slide, f"{nid}#reference-label", ref["to"] - 300, ref["pos"] - 12 - lay["axis_size"] * 1.4, 300, lay["axis_size"] * 1.4, ref["label"],
-                     size=lay["axis_size"], color=colors["reference"], bold=True, align=PP_ALIGN.RIGHT, family=fam)
+            at_start = ref.get("label_at_start", False)
+            _textbox(slide, f"{nid}#reference-label", ref["from"] if at_start else ref["to"] - 300, ref["pos"] - 12 - lay["axis_size"] * 1.4, 300, lay["axis_size"] * 1.4, ref["label"],
+                     size=lay["axis_size"], color=colors["reference"], bold=True, align=PP_ALIGN.LEFT if at_start else PP_ALIGN.RIGHT, family=fam)
     for i, e in enumerate(lay["end_labels"]):
         _textbox(slide, f"{nid}#end{i}", e["x"], e["y"] - lay["axis_size"], 220, lay["axis_size"] * 1.4, e["text"], size=lay["axis_size"], color=e["color"], bold=True, family=fam)
 

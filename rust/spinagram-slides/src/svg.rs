@@ -370,7 +370,7 @@ fn draw_chart(g: &mut String, l: &crate::chart::ChartLayout) {
         let (d, lx, ly, anchor) = if l.horizontal {
             (format!("M{} {}V{}", n(r.pos), n(r.from), n(r.to)), r.pos, r.from - 8.0, "middle")
         } else {
-            (format!("M{} {}H{}", n(r.from), n(r.pos), n(r.to)), r.to, r.pos - 12.0, "end")
+            (format!("M{} {}H{}", n(r.from), n(r.pos), n(r.to)), if r.label_at_start { r.from } else { r.to }, r.pos - 12.0, if r.label_at_start { "start" } else { "end" })
         };
         let _ = write!(g, "<path d=\"{d}\" stroke=\"{}\" stroke-width=\"3\" stroke-dasharray=\"12 8\" fill=\"none\"/>", c.reference);
         svg_text(g, (lx, ly), &TextStyle { size: l.axis_size, weight: 700, anchor, color: &c.reference, family: fam }, &r.label);

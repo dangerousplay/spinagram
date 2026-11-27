@@ -2,7 +2,7 @@ import { Frame, Title, Banner, Badge, Progress, Timeline, Chevron, Rail } from "
 
 // The slide vocabulary: banner, badge, progress, timeline, chevron steps and a rail callout. Every one exports natively.
 export default () => (
-  <Frame>
+  <Frame style={{ gap: 52 }}>
     <Title>Components</Title>
     <Banner tone="accent">Delivery speed improved for the fourth quarter in a row</Banner>
     <Chevron steps={["Plan", "Build", "Review", "Ship"]} />

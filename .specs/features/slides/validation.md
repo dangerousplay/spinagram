@@ -171,3 +171,41 @@ and `dark`. Gates and parity numbers (SVG 0.04–0.46 %, PPTX 0.32–1.11 % vs R
 | V-17 | Low | The example deck uses web-scale type (`text-lg` labels, small deltas) on a 1920×1080 canvas; labels are hard to read at presentation distance. The preset keeps Tailwind's scale (`rem` token default 16 px, author SPEC_DEVIATION) | Default the preset's root to a slide scale (e.g. 24 px) or document the `rem` token prominently; size the example deck for slides |
 | V-18 | Low | `table` slide: the first column header ("Region") sits indented/centred relative to its left-aligned cells (same in SVG and PPTX) | Check `th` alignment default vs Tailwind Preflight (`text-align: inherit`) in the example and the table mapping |
 | V-19 | Low | `dark` slide: the badge text is dark blue on a dark blue fill (low contrast) in both outputs and `deck check` does not flag it | Add a text-contrast QA rule (WCAG ≥ 4.5:1 for text) or fix the example colours |
+
+
+## Quality milestone Q (author session, 2026-11-27)
+
+| ID | Resolution |
+|---|---|
+| V-08 | Resolved (Q1): an embedded `<Diagram>` drops `chrome-*` (bar, title, kicker, footer, logo), is transparent and cropped to its content (`Scene.view`); the slide owns title and source |
+| V-09 | Resolved (Q1, Q2): SVG nests the cropped viewBox, PPTX scales the group by the same `min(w/vw, h/vh)` and centres it (test: same aspect, group size within 1.5 px); the element fills the space left in the frame; `deck check` reports `diagram-label-collision` (error) from the diagram QA (`label hides its own arrowhead`) and `diagram-issue` for other P0/P1; the example flow now has gaps wide enough for its label |
+| V-16 | Resolved (Q8): the DOM fallback gets the style sheets the slides were drawn with (Tailwind already built) and the same html; bun test checks it |
+| V-17 | Resolved (Q4): preset root 24 px (`--sp-rem`, overridable by the `rem` token); both example decks re-sized (body 24+ px, labels 18+ px); `min-font-size` rule |
+| V-18 | Resolved (Q6): PPTX cell alignment is left, centre or right as the engine placed the text |
+| V-19 | Resolved (Q5): `text-contrast` flags the dark-blue-on-dark-blue badge (1.8:1); example colours fixed (emerald-700, blue-100/800 and dark variants) |
+| `lines:` overlap | Not reproduced (Q3): the layout reserves wrapped lines in all 96 fuzzed configurations (width 260-420, height 200-430, body 16-22 px, icon, left/centre, box/note/quote) and Chromium text boxes never intersect. Added `node-text-overlap` (a line wider than its text area, which a reflowing renderer wraps over the next line, or intersecting blocks; P0, deferring to overflow findings) with tests; no diagram golden changed (parity 49/49) |
+
+Q7 fidelity: dashed/dotted borders (IR style, SVG dash pattern, PPTX `prstDash` dash/sysDot), shadow spread (IR, SVG, PPTX `sx`/`sy`), inset shadow = `unsupported-css`, gradient angle from the engine's start/end points (SVG userSpaceOnUse; PPTX stays `unsupported-css` unless an image), `font-missing` from the first-choice `font-family` of rendered elements against the engine's registered families.
+Side effects found while measuring: the PPTX line pitch was the glyph box, not the CSS line-height (multi-line text was 15 % tighter than the SVG): fixed (`_pitch`); the dashed `avg` line of the chart golden was drawn as a solid ring: now dashed; chart reference labels move to the left end when the right end would sit on a bar.
+
+### Professional review pass (Q9)
+
+Every slide of `slide-decks/basic` (8) and `slide-decks/tailwind` (5) was rendered to PNG (SVG through Chromium and PPTX through LibreOffice) and inspected. Defects found and fixed in the decks/components:
+
+| Slide | Defect seen | Fix |
+|---|---|---|
+| basic title | a title and one line in the top-left corner of an empty slide | large title centred vertically with an accent rule |
+| basic kpis | second card had no delta line (uneven cards), a third of the slide empty | three cards with deltas, tighter gaps |
+| basic chart | `avg 288` label printed over the highlighted Q6 bar (red on orange) | the label moves to the left end of the line (layout rule); chart 1680 x 700 |
+| basic trends, parts, compare | charts stopped at 60 % of the height, widths summed past the frame | heights 700, widths fit the 1680 px frame |
+| basic components | bottom fifth empty | gap 52 px |
+| basic flow | diagram with its own title/footer/id chrome, a third of the slide, label on its arrowhead | chrome-less, 6 nodes in a snake layout that fills the box, wide gap for `approved` |
+| tailwind kpis | cards in the upper half, nothing below | takeaway bar anchored to the bottom |
+| tailwind bars | bars left-aligned with an empty right fifth, large gap under the subtitle | bars spread across the width, container fills the frame |
+| tailwind table | bottom third empty | taller rows and a footnote |
+| tailwind dark | card in the top-left, badge unreadable (V-19) | content centred vertically, readable badge |
+
+Before/after (640 px JPEGs): `.specs/features/slides/q-review/`.
+Numbers after the pass: tailwind vs React+Chromium, native SVG title 0.40 %, kpis 0.31 %, bars 0.12 %, table 0.14 %, dark 0.14 % (limit 0.5 %); PPTX 1.41 / 1.78 / 0.71 / 0.76 / 0.80 % (limit 2.5 %).
+D2 (PPTX vs SVG): basic title 1.18, kpis 1.30, chart 1.02, trends 0.63, parts 2.31, compare 0.51, flow 0.90, components 0.79 %; tailwind title 1.67, kpis 1.66, bars 0.66, table 0.67, dark 0.69 %. Limits unchanged (2.5 % card/text/table, 3 % chart).
+SPEC_DEVIATIONs: Q1 and Q2 and Q4 and Q5 share commits (their code is interleaved); the contrast rule treats bold text >= 18.66 px as large (WCAG), not only >= 24 px; the baseline harness sets `text-rendering: geometricPrecision` so Chromium DOM text matches SVG text (hinting, not layout).

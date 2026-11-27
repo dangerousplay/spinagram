@@ -239,6 +239,9 @@ pub struct RefLine {
     pub to: f32,
     /// Label.
     pub label: String,
+    /// The label starts at the left end of the line: at the right end it would sit on a bar.
+    #[serde(default)]
+    pub label_at_start: bool,
 }
 
 /// A goal band in slide pixels.
@@ -631,7 +634,7 @@ fn cartesian(spec: &ChartSpec, frame: Rect, horizontal: bool) -> Result<ChartLay
     }
     if let Some(r) = &spec.reference {
         let (from, to) = if horizontal { (plot.y, plot.bottom()) } else { (plot.x, plot.right()) };
-        l.reference = Some(RefLine { pos: val_pos(r.value), from, to, label: r.label.clone() });
+        l.reference = Some(RefLine { pos: val_pos(r.value), from, to, label: r.label.clone(), label_at_start: false });
     }
     l.bands = spec
         .bands
@@ -705,7 +708,23 @@ fn cartesian(spec: &ChartSpec, frame: Rect, horizontal: bool) -> Result<ChartLay
             }
         }
     }
+    if !horizontal {
+        place_reference_label(&mut l);
+    }
     Ok(l)
+}
+
+/// The reference label sits above the line at its right end; where that spot is on a bar (a tall last column), it moves to the left end.
+fn place_reference_label(l: &mut ChartLayout) {
+    let Some(r) = &l.reference else { return };
+    let w = r.label.chars().count() as f32 * l.axis_size * 0.62;
+    let (top, bottom) = (r.pos - 12.0 - l.axis_size * 1.2, r.pos);
+    let hits = |x0: f32| l.series.iter().flat_map(|s| &s.bars).any(|b| b.rect.x < x0 + w && b.rect.right() > x0 && b.rect.y < bottom && b.rect.bottom() > top);
+    if hits(r.to - w) && !hits(r.from) {
+        if let Some(r) = &mut l.reference {
+            r.label_at_start = true;
+        }
+    }
 }
 
 #[expect(clippy::too_many_arguments, reason = "one constructor for every bar family")]

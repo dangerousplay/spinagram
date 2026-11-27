@@ -330,9 +330,9 @@ Progress: C1-C7 landed in one commit (one geometry rewrite, ten chart types; exa
 | C6 | Fixed categorical order never re-assigned when filtered | C1 | unit |
 | C7 | Axis label thinning (same rule in SVG and PPTX) | C1 | unit |
 | C8 | Preview tooltips (series, category, value) | W4 | bun |
-| Q1 | `text-on-line`, `clipped` rules | T15 | unit |
-| Q2 | Palette checks (lightness band, chroma floor, adjacent CVD ΔE ≥ 8, contrast) | T15 | unit |
-| Q3 | Bullets/`::before`, letter-spacing, case in PPTX; fonts missing path | T12 | quick-py |
+| Q1 (done) | `text-on-line`, `clipped` rules | T15 | unit |
+| Q2 (done) | Palette checks (lightness band, chroma floor, adjacent CVD ΔE ≥ 8, contrast) | T15 | unit |
+| Q3 (done) | Bullets/`::before`, letter-spacing, case in PPTX; fonts missing path | T12 | quick-py |
 | D1 | Slide notes + provenance tables complete; `{{id}}` interpolation | T9 | unit |
 | D2 | LibreOffice → PNG diff harness (≤ 2.5 % / 3 %) as opt-in CI job | T14 | CI |
 
@@ -372,13 +372,13 @@ Order: diagrams first (the visible defects), then type and contrast QA, tables, 
 | Q1 | V-08/V-09 embedded diagram: no page chrome, one fit rule for SVG and PPTX, fills its element box | M4 | `flow` slide shows no top rule/title/id/footer; SVG and PPTX place the diagram within 1 px; test on both | quick-py |
 | Q2 | Edge labels never overlap arrows or box edges (embedded case included); `deck check` reports `diagram-label-collision` | Q1 | label placement avoids edges/boxes; the rule flags a forced collision (SLD-40) | quick-py |
 | Q3 | Diagram engine: wrapped `lines:` entries reserve their height; new `node-text-overlap` check; regression test | - | repro (400x430 node, three long lines at 18 px) has no overlap and `spinagram check` flags the old layout; parity goldens change only for diagrams with the bug | full-py, parity |
-| Q4 | Slide scale: preset root rem 24 px (documented, `rem` token overrides); example decks re-sized (body >= 24 px, labels >= 18 px); `min-font-size` QA rule (warn < 18 px, error < 12 px) | TW | rule fires on a 14 px label; examples clean (SLD-41) | quick-rust |
-| Q5 | Text contrast QA (WCAG 4.5:1, 3:1 large or bold >= 24 px); example colours fixed (V-19) | Q4 | rule fires on dark-blue-on-dark-blue; examples pass (SLD-42) | quick-rust |
-| Q6 | Table fixes: header alignment (V-18), cell border beats the row border from `tr`, shared collapsed borders drawn once | TW7 | alignment equal in SVG and PPTX; both edge cases tested | quick-rust, quick-py |
-| Q7 | Fidelity: dashed/dotted borders (`prstDash`), shadow spread/inset where PPTX can, gradient angle in IR and SVG, `font-missing` from `font-family` lists | - | each has IR, SVG and PPTX tests or a finding | quick-rust, quick-py |
-| Q8 | V-16: `deck serve` DOM fallback uses the native layer order and no error tint when the slide rendered | - | screenshot of the fallback matches the native preview | quick-ts |
-| Q9 | Professional review of every example slide (basic, tailwind, diagram examples): render, inspect each PNG, fix decks/components/theme, record before/after | Q1-Q8 | validation.md has per-slide findings, fixes, numbers; D2 within limits | full-py |
-| Q10 | Clean gates: png font test independent of system fonts; `used_underscore_items` in `spinagram-core-py` | - | workspace clippy and `cargo test` are green | full-rust |
+| Q4 (done) | Slide scale: preset root rem 24 px (documented, `rem` token overrides); example decks re-sized (body >= 24 px, labels >= 18 px); `min-font-size` QA rule (warn < 18 px, error < 12 px) | TW | rule fires on a 14 px label; examples clean (SLD-41) | quick-rust |
+| Q5 (done) | Text contrast QA (WCAG 4.5:1, 3:1 large or bold >= 24 px); example colours fixed (V-19) | Q4 | rule fires on dark-blue-on-dark-blue; examples pass (SLD-42) | quick-rust |
+| Q6 (done) | Table fixes: header alignment (V-18), cell border beats the row border from `tr`, shared collapsed borders drawn once | TW7 | alignment equal in SVG and PPTX; both edge cases tested | quick-rust, quick-py |
+| Q7 (done) | Fidelity: dashed/dotted borders (`prstDash`), shadow spread/inset where PPTX can, gradient angle in IR and SVG, `font-missing` from `font-family` lists | - | each has IR, SVG and PPTX tests or a finding | quick-rust, quick-py |
+| Q8 (done) | V-16: `deck serve` DOM fallback uses the native layer order and no error tint when the slide rendered | - | screenshot of the fallback matches the native preview | quick-ts |
+| Q9 (done) | Professional review of every example slide (basic, tailwind, diagram examples): render, inspect each PNG, fix decks/components/theme, record before/after | Q1-Q8 | validation.md has per-slide findings, fixes, numbers; D2 within limits | full-py |
+| Q10 (done) | Clean gates: png font test independent of system fonts; `used_underscore_items` in `spinagram-core-py` | - | workspace clippy and `cargo test` are green | full-rust |
 
 # M5: Chromium fallback engine and hardening
 

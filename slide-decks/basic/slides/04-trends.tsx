@@ -9,7 +9,7 @@ export default () => (
     <Row>
       <Chart
         width={820}
-        height={600}
+        height={700}
         spec={{
           type: "line",
           categories: quarters,
@@ -24,7 +24,7 @@ export default () => (
       />
       <Chart
         width={820}
-        height={600}
+        height={700}
         spec={{
           type: "stacked",
           categories: quarters,

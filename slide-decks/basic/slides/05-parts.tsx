@@ -6,14 +6,14 @@ export default () => (
     <Title>Parts and progress</Title>
     <Row>
       <Chart
-        width={540}
-        height={600}
+        width={520}
+        height={700}
         spec={{ type: "doughnut", categories: ["Services", "Libraries", "Tools"], series: [{ name: "Components", values: [70, 33, 18] }], centerLabel: "121" }}
       />
-      <Chart width={400} height={600} spec={{ type: "ring", categories: ["Done"], series: [{ name: "Done", values: [0] }], value: 72, max: 100, centerLabel: "72%" }} />
+      <Chart width={400} height={700} spec={{ type: "ring", categories: ["Done"], series: [{ name: "Done", values: [0] }], value: 72, max: 100, centerLabel: "72%" }} />
       <Chart
         width={680}
-        height={600}
+        height={700}
         spec={{
           type: "waterfall",
           categories: ["Start", "Hires", "Churn", "Upsell", "End"],

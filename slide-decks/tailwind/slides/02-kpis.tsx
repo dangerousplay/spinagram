@@ -17,5 +17,8 @@ export default () => (
         </div>
       ))}
     </div>
+    <div className="mt-auto rounded-2xl bg-slate-900 px-10 py-8 text-2xl text-slate-50">
+      Smaller batches and faster reviews moved three of four measures in the right direction.
+    </div>
   </div>
 );
