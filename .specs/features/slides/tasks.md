@@ -347,6 +347,22 @@ Progress: C1-C7 landed in one commit (one geometry rewrite, ten chart types; exa
 | P5 | Theme directory: slide tokens read from `theme.yaml`/`theme.css`, no second format | T3 | unit |
 | P6 | MCP tools `slide_check`, `deck_build` confined to `--root` | T16 | integration |
 
+# TW: Tailwind CSS v4 support (SLD-33..39; shadcn/ui is out of scope, user decision 2026-11-27)
+
+Research and evidence: `.specs/research/slides-tailwind-shadcn.md` (V-10..V-16). Order matters: TW1 and TW2 unblock precompiled Tailwind;
+TW3-TW4 give the no-toolchain experience; TW5-TW7 close the export gaps; TW8 proves it against Chromium.
+
+| ID | What | Where | Depends | Done when | Gate |
+|---|---|---|---|---|---|
+| TW1 | V-10 layer order: library CSS in `@layer spinagram.base, spinagram.components` | `slides-lib/slides.css`, `render.rs` | M3 | `@layer utilities{.p-10{padding:calc(var(--spacing)*10)}}` with `--spacing` in `@layer theme` gives 40 px (was 0); example-deck goldens unchanged or re-blessed only when visually identical | quick-rust, quick-py |
+| TW2 | V-11 element-scoped CSS QA | `ir_build.rs`, `qa.rs` | TW1 | ignored/unsupported declarations reported only when they apply to a rendered element (attributed to it); non-visual properties are no-ops; a full Preflight + utilities sheet gives 0 findings; visual unsupported CSS on a real element still fails | quick-rust |
+| TW3 | Built-in Tailwind JIT | `runtime/` (bundle `tailwindcss` 4.x `compile()`), `host.rs`, `render.rs`, browser runtime | TW1, TW2 | opt-in by `@import "tailwindcss"` in deck CSS; candidates = classes in the rendered tree; design system cached per deck CSS, built CSS per candidate hash; native (Boa) and browser (same JS); `loadModule` refused; Boa compile/build ms recorded | quick-rust, bun |
+| TW4 | Slide preset `@spinagram/slides/tailwind.css` | `slides-lib/`, `link.rs` | TW3 | `@theme` maps `--sp-*` to Tailwind theme names (colours light/dark, fonts, radius); root font-size scales rem to 1920x1080 | quick-rust |
+| TW5 | Class-level export lint | `qa.rs`, `ir_build.rs` | TW3 | `bg-linear-to-r`, `blur-*`, `rotate-*`, `backdrop-*` findings name the class | quick-rust |
+| TW6 | Unresolved `@import` finding (V-12) | `render.rs`, `qa.rs` | TW3 | `deck check` reports a CSS `@import` it cannot resolve | quick-rust |
+| TW7 | Per-side borders and PPTX table headers/rich cells (V-14, V-15) | `ir_build.rs`, `svg.rs`, `slides_pptx.py` | TW1 | `border-b` rows and `border-b-2` baselines drawn in IR, SVG and PPTX; header rows kept; non-text cell content drawn | quick-rust, quick-py |
+| TW8 | Neutral example `slide-decks/tailwind/` + D2 vs a Chromium React baseline | `slide-decks/`, `tests/` | TW1-TW7 | title, KPI cards, bars, table with row borders, dark check; native SVG <= 0.5 %, PPTX <= 2.5 % mean diff; `deck check` clean | full-py |
+
 # M5: Chromium fallback engine and hardening
 
 | ID | What | Depends |
