@@ -300,15 +300,15 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 | SLD-30 | P2 reuse: icons through the shared resolver | - | Done (P4) |
 | SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | Done (P5) |
 | SLD-33 | P1 Tailwind: official Tailwind v4 compile() in the runtime (Boa native, browser JS engine on WASM), candidates from the element tree | - | Done (TW3) |
-| SLD-34 | P1 Tailwind: library CSS in a low layer | - | Pending |
-| SLD-35 | P1 Tailwind: element-scoped CSS QA, non-visual allowlist | - | Pending |
-| SLD-36 | P1 Tailwind: class-level export findings | - | Pending |
-| SLD-37 | P1 Tailwind: slide preset (tokens → theme, rem scale) | - | Pending |
-| SLD-38 | P1 Tailwind: unresolved @import finding | - | Pending |
-| SLD-39 | P1 Tailwind: per-side borders, PPTX table headers and rich cells | - | Pending |
+| SLD-34 | P1 Tailwind: library CSS in a low layer | - | Done (TW1) |
+| SLD-35 | P1 Tailwind: element-scoped CSS QA, non-visual allowlist | - | Done (TW2) |
+| SLD-36 | P1 Tailwind: class-level export findings | - | Done (TW5) |
+| SLD-37 | P1 Tailwind: slide preset (tokens → theme, rem scale) | - | Done (TW4) |
+| SLD-38 | P1 Tailwind: unresolved @import finding | - | Done (TW6) |
+| SLD-39 | P1 Tailwind: per-side borders, PPTX table headers and rich cells | - | Done (TW7, TW8) |
 | SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned seam (design §9) |
 
-**Coverage:** 39 total, 32 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
+**Coverage:** 39 total, 37 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
 
 ---
 

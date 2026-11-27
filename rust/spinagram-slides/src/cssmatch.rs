@@ -6,11 +6,6 @@
 
 use std::fmt::Write as _;
 
-use lightningcss::printer::PrinterOptions;
-use lightningcss::rules::CssRule;
-use lightningcss::stylesheet::{ParserOptions, StyleSheet};
-use lightningcss::traits::ToCss;
-
 use crate::html::ElementInfo;
 
 /// A style rule flattened out of `@layer`, `@media` and `@supports` blocks.
@@ -33,14 +28,14 @@ fn squash(s: &str) -> String {
 }
 
 /// Every style rule of `sheets`, declarations included.
+///
+/// A small tokenizer, not the CSS library's typed parser: it keeps every value exactly as written (`var()` chains, nested rules) and
+/// keeps the slides wasm small (printing every typed property value costs about 60 KB gzipped).
 #[must_use]
 pub fn rules(sheets: &[String]) -> Vec<SheetRule> {
     let mut out = Vec::new();
     for css in sheets {
-        let options = ParserOptions { error_recovery: true, ..ParserOptions::default() };
-        if let Ok(sheet) = StyleSheet::parse(css, options) {
-            collect(&sheet.rules.0, &mut out, &Ctx { parent: None, layer: None, plain: true });
-        }
+        parse_items(&strip_comments(css), &Ctx { parent: None, layer: None, plain: true }, &mut out);
     }
     out
 }
@@ -55,42 +50,152 @@ struct Ctx<'a> {
 
 type Decls = Vec<(String, String)>;
 
-fn declarations(block: &lightningcss::declaration::DeclarationBlock<'_>) -> (Decls, Decls) {
-    let mut decls = Vec::new();
-    let mut raw = Vec::new();
-    for p in block.declarations.iter().chain(block.important_declarations.iter()) {
-        let Ok(value) = p.value_to_css_string(PrinterOptions::default()) else { continue };
-        let name = p.property_id().name().to_string();
-        decls.push((name.clone(), squash(&value)));
-        raw.push((name, value));
+fn strip_comments(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let b = css.as_bytes();
+    let (mut i, mut quote) = (0, 0u8);
+    while i < b.len() {
+        let c = b[i];
+        if quote != 0 {
+            out.push(c as char);
+            if c == b'\\' && i + 1 < b.len() {
+                out.push(b[i + 1] as char);
+                i += 1;
+            } else if c == quote {
+                quote = 0;
+            }
+        } else if c == b'"' || c == b'\'' {
+            quote = c;
+            out.push(c as char);
+        } else if c == b'/' && b.get(i + 1) == Some(&b'*') {
+            i += 2;
+            while i + 1 < b.len() && !(b[i] == b'*' && b[i + 1] == b'/') {
+                i += 1;
+            }
+            i += 1;
+        } else {
+            out.push(c as char);
+        }
+        i += 1;
     }
-    (decls, raw)
+    out
 }
 
-fn collect(list: &[CssRule<'_>], out: &mut Vec<SheetRule>, cx: &Ctx<'_>) {
-    for rule in list {
-        match rule {
-            CssRule::Style(s) => {
-                let selectors: Vec<String> = s.selectors.0.iter().filter_map(|sel| sel.to_css_string(PrinterOptions::default()).ok()).collect();
-                let (decls, raw) = declarations(&s.declarations);
-                collect(&s.rules.0, out, &Ctx { parent: Some(&selectors), layer: cx.layer, plain: cx.plain });
-                out.push(SheetRule { selectors, decls, raw, layer: cx.layer.map(str::to_string), plain: cx.plain });
+/// Index of the first top-level `;`, `{` or `}` in `s` (outside strings, escapes and parentheses), or the length.
+fn head_end(s: &str) -> usize {
+    let b = s.as_bytes();
+    let (mut i, mut depth, mut quote) = (0, 0i32, 0u8);
+    while i < b.len() {
+        let c = b[i];
+        if quote != 0 {
+            if c == b'\\' {
+                i += 1;
+            } else if c == quote {
+                quote = 0;
             }
-            CssRule::Media(m) => collect(&m.rules.0, out, &Ctx { plain: false, ..*cx }),
-            CssRule::Supports(m) => collect(&m.rules.0, out, &Ctx { plain: false, ..*cx }),
-            CssRule::LayerBlock(l) => {
-                let name = l.name.as_ref().and_then(|n| n.to_css_string(PrinterOptions::default()).ok());
-                collect(&l.rules.0, out, &Ctx { layer: name.as_deref().or(cx.layer), ..*cx });
+        } else {
+            match c {
+                b'\\' => i += 1,
+                b'"' | b'\'' => quote = c,
+                b'(' | b'[' => depth += 1,
+                b')' | b']' => depth -= 1,
+                b';' | b'{' | b'}' if depth <= 0 => return i,
+                _ => {}
             }
-            CssRule::NestedDeclarations(n) => {
-                if let Some(parent) = cx.parent {
-                    let (decls, raw) = declarations(&n.declarations);
-                    out.push(SheetRule { selectors: parent.to_vec(), decls, raw, layer: cx.layer.map(str::to_string), plain: cx.plain });
+        }
+        i += 1;
+    }
+    b.len()
+}
+
+/// Index just past the `}` that closes the block whose `{` is at `open`.
+fn block_end(s: &str, open: usize) -> usize {
+    let b = s.as_bytes();
+    let (mut i, mut depth, mut quote) = (open, 0i32, 0u8);
+    while i < b.len() {
+        let c = b[i];
+        if quote != 0 {
+            if c == b'\\' {
+                i += 1;
+            } else if c == quote {
+                quote = 0;
+            }
+        } else {
+            match c {
+                b'\\' => i += 1,
+                b'"' | b'\'' => quote = c,
+                b'{' => depth += 1,
+                b'}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return i + 1;
+                    }
                 }
+                _ => {}
             }
-            _ => {}
+        }
+        i += 1;
+    }
+    b.len()
+}
+
+fn collapse(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// One block's items: declarations (kept for `cx.parent`), style rules and at-rules.
+fn parse_items(s: &str, cx: &Ctx<'_>, out: &mut Vec<SheetRule>) {
+    let mut decls: Decls = Vec::new();
+    let mut raw: Decls = Vec::new();
+    let mut rest = s;
+    while !rest.trim().is_empty() {
+        let end = head_end(rest);
+        let head = rest[..end].trim();
+        match rest.as_bytes().get(end) {
+            Some(b'{') => {
+                let close = block_end(rest, end);
+                let inner = &rest[end + 1..close.saturating_sub(1).max(end + 1)];
+                block(head, inner, cx, out);
+                rest = &rest[close.min(rest.len())..];
+            }
+            Some(b'}') => rest = &rest[end + 1..],
+            _ => {
+                if !head.starts_with('@') {
+                    if let Some((name, value)) = head.split_once(':') {
+                        let value = value.trim().trim_end_matches("!important").trim();
+                        let name = name.trim();
+                        let name = if name.starts_with("--") { name.to_string() } else { name.to_ascii_lowercase() };
+                        decls.push((name.clone(), squash(value)));
+                        raw.push((name, value.to_string()));
+                    }
+                }
+                rest = &rest[(end + 1).min(rest.len())..];
+            }
         }
     }
+    if let (Some(parent), false) = (cx.parent, decls.is_empty()) {
+        out.push(SheetRule { selectors: parent.to_vec(), decls, raw, layer: cx.layer.map(str::to_string), plain: cx.plain });
+    }
+}
+
+fn block(head: &str, inner: &str, cx: &Ctx<'_>, out: &mut Vec<SheetRule>) {
+    if let Some(at) = head.strip_prefix('@') {
+        let (name, arg) = at.split_once(char::is_whitespace).map_or((at, ""), |(n, a)| (n, a.trim()));
+        match name.to_ascii_lowercase().as_str() {
+            "layer" => {
+                let layer = (!arg.is_empty()).then_some(arg);
+                parse_items(inner, &Ctx { layer: layer.or(cx.layer), ..*cx }, out);
+            }
+            "media" | "supports" | "container" => parse_items(inner, &Ctx { plain: false, ..*cx }, out),
+            _ => {} // @keyframes, @font-face, @property, @page: no element styling
+        }
+        return;
+    }
+    let selectors = split_top(head, ',').into_iter().map(collapse).filter(|x| !x.is_empty()).collect::<Vec<_>>();
+    if selectors.is_empty() {
+        return;
+    }
+    parse_items(inner, &Ctx { parent: Some(&selectors), layer: cx.layer, plain: cx.plain }, out);
 }
 
 /// Properties that change nothing a slide draws: browser chrome, input styling, scrolling, hit testing, containers.
@@ -578,3 +683,28 @@ mod tests {
     }
 }
 
+
+#[cfg(test)]
+mod rules_tests {
+    use super::*;
+
+    #[test]
+    fn rules_keep_values_nesting_layers_and_conditions() {
+        let css = "/* c */ @layer base { *, ::after { border: 0 solid; } }
+@layer utilities { .bg-linear-to-r { --p: to right; @supports (a: b) { --p: to right in oklab; } background-image: linear-gradient(var(--s, )); }
+  @media (width >= 40rem) { .sm\\:p-8 { padding: 2rem; } } }
+.x { color: red !important; &:hover { color: blue; } } @keyframes k { from { top: 0 } } @import \"a.css\";";
+        let r = rules(&[css.to_string()]);
+        let find = |sel: &str, prop: &str| r.iter().find(|x| x.selectors.iter().any(|s| s == sel) && x.decls.iter().any(|(p, _)| p == prop));
+        let base = find("*", "border").expect("preflight rule");
+        assert_eq!(base.layer.as_deref(), Some("base"));
+        assert!(base.plain);
+        let g = find(".bg-linear-to-r", "background-image").expect("declaration after a nested block");
+        assert_eq!(g.raw.iter().find(|(p, _)| p == "background-image").unwrap().1, "linear-gradient(var(--s, ))");
+        let sm = find(".sm\\:p-8", "padding").expect("media rule");
+        assert!(!sm.plain);
+        assert_eq!(find(".x", "color").unwrap().raw[0].1, "red");
+        assert!(find("&:hover", "color").is_some());
+        assert!(r.iter().all(|x| !x.selectors.iter().any(|s| s.contains("from"))));
+    }
+}

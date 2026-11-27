@@ -2,6 +2,11 @@
 
 ## Decisions
 
+- 2026-11-27 Slides Tailwind (TW1-TW8): library CSS lives in low layers; the slide preset `@spinagram/slides/tailwind.css` imports tailwindcss and maps `--sp-*` tokens to Tailwind
+  theme names (`@theme inline`) with a `rem` token; ignored/unsupported CSS is attributed per element and, for Tailwind, per class; the layout engine paints cell borders only in
+  `border-collapse: separate`, so collapsed tables are rendered separate and row borders move to cells (`render_slide`); the example deck `slide-decks/tailwind/` is measured against
+  React + react-dom in Chromium (SVG <= 0.5 %, PPTX <= 2.5 %). V-13 (shadcn) is out of scope by decision; V-16 deferred.
+
 - 2026-11-27 Slides Tailwind generator: the official Tailwind v4 `compile()` runs in the JS runtime (Boa natively, the page's engine on WASM), bundled as a separate `tailwind.js`
   and evaluated only for decks whose CSS imports `tailwindcss`. A Rust generator spike (ironframe, encre-css, tailwind-rs-core) found none within the 98 % / wasm budget;
   ironframe (0.00 % pixel diff, 97.4 % coverage, ~129 KB gz, single maintainer, dormant since Feb 2026) is the candidate for a later swap. Evidence: `research/tailwind-rust-generator-spike.md`.

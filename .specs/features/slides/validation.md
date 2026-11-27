@@ -117,3 +117,34 @@ the steps, legends left-aligned) confirmed fixed in the PPTX. Components slide m
 |---|---|---|---|
 | V-08 | Medium | `<Diagram src>` on the `flow` slide renders the diagram **with its own page chrome** (top rule, "Release flow" title, `release-flow` id, footer rule) under the slide's title — SLD-22 says "without its own page chrome" | Embedded diagrams render chrome-less (no bar/title/kicker/footer), like the `theme-slide` variant idea; the slide owns title and source |
 | V-09 | Low | Diagram geometry differs between outputs: in the PPTX the diagram title and boxes are larger than in the SVG, and the `approval` edge label overlaps the arrow and the Review/Ship box edges; the diagram fills only ~⅓ of the slide height, leaving ~40 % empty | Same scale and label placement in SVG and PPTX (one fit rule); the diagram scales to its element box; `deck check` flags a diagram label colliding with an edge/box |
+
+
+## Tailwind milestone TW (author session, 2026-11-27)
+
+Evidence and the proposal: `research/slides-tailwind-shadcn.md`; generator choice: `research/tailwind-rust-generator-spike.md`
+(user decision: the official Tailwind v4 `compile()` in the runtime; Rust generators not adopted).
+
+| ID | Status |
+|---|---|
+| V-10 | Resolved (TW1): library CSS in `@layer spinagram.base, spinagram.components`; layered Tailwind utilities beat it (`p-10` gives 40 px) |
+| V-11 | Resolved (TW2): ignored declarations are attributed to rendered elements by a selector matcher (nested rules included); non-visual properties are no-ops; a full Preflight + utilities sheet gives 0 findings |
+| V-12 | Resolved (TW6): a CSS `@import` nothing resolved is an `unresolved-import` error (once per deck, native and wasm); `@import "tailwindcss"` and the slide preset resolve |
+| V-13 | Won't do: shadcn/ui is out of scope (no built-in clsx / tailwind-merge / cva, no `node_modules` resolution, no shadcn examples) |
+| V-14 | Resolved (TW7): `thead`/`tbody` rows are numbered together (the header row was overwritten by the first body row), painted or text-bearing elements inside a cell (badges) are drawn as native shapes over the PPTX table |
+| V-15 | Resolved (TW7): single-side borders are in the IR (one-bar border drawables merged per side), drawn in SVG as bars and in PPTX; the engine paints cell borders only in `border-collapse: separate` tables, so collapsed tables (Preflight default) are rendered `separate` with no spacing and a `tr` border is handed to its cells (`:where(sel) > td`, specificity-neutral) |
+| V-16 | Deferred: the "browser DOM (fallback)" preview mode is unchanged (not a gate; M5 territory) |
+
+Tailwind itself (TW3): `tailwind.js` (4.3.5, 352,648 B raw / 86,641 B gz, MIT, separate from `runtime.js` which is unchanged at 136,484 B) is evaluated only when a
+deck's CSS imports `tailwindcss` or `@spinagram/slides/tailwind.css`. Candidates are the `className` tokens of every rendered tree (runtime-built classes included).
+The design system is cached per sheet and the built CSS per candidate set (a process-wide worker thread with a 128 MiB stack keeps both warm for `deck serve`).
+Boa 0.22, release: cold `compile()` + first build 228 ms (below the 1 s threshold, so no disk cache), warm build for a new candidate set 24 ms, `deck build` of the
+5-slide tailwind deck 172 ms with the generator warm. The browser runs the same `tailwind.js` in the page's engine; the slides wasm is unchanged.
+Parity: generated CSS renders the deck with identical IR boxes and byte-identical SVG vs the official CLI CSS (`tests/tailwind_jit.rs`).
+
+Tailwind deck vs real React + react-dom in Chromium (`tests/test_slides_tailwind_baseline.py`, official Tailwind CSS): native SVG title 0.46 %, kpis 0.12 %, bars 0.10 %,
+table 0.15 %, dark 0.04 % (limit 0.5 %); PPTX 1.11 / 0.50 / 0.33 / 0.42 / 0.32 % (limit 2.5 %). D2 (PPTX vs SVG): basic title 0.46, kpis 1.04, chart 1.00, trends 0.62,
+parts 2.36, compare 0.52, flow 0.83, components 0.79 %; tailwind title 1.00, kpis 0.49, bars 0.30, table 0.31, dark 0.31 %.
+
+SPEC_DEVIATIONs: (1) the preset keeps Tailwind's own spacing scale and exposes the `rem` token (default 16 px) instead of rescaling the canvas; (2) Tailwind runs on a dedicated
+worker thread (Boa's `compile()` overflows a 2 MiB stack); (3) collapsed tables are laid out `separate` for the engine (see V-15); (4) `UnsupportedCss` gained an optional `class`
+(schema regenerated); (5) the baseline test needs bun, Playwright Chromium, soffice and pdftoppm and skips otherwise.
