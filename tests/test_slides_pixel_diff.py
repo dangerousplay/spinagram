@@ -20,8 +20,8 @@ pytestmark = pytest.mark.skipif(rust.core() is None or not shutil.which("soffice
 pytest.importorskip("PIL")
 playwright = pytest.importorskip("playwright.sync_api")
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "slide-decks" / "basic"
-TEXT_SLIDES = {"title", "kpis"}
+DECKS = Path(__file__).resolve().parent.parent / "slide-decks"
+TEXT_SLIDES = {"title", "kpis", "table", "dark"}  # card, text and table slides: 2.5 %; chart-like slides: 3 %
 
 
 def _chromium_png(svg_path: Path, png: Path) -> bool:
@@ -54,8 +54,9 @@ def test_mean_diff_is_zero_for_equal_images_and_positive_for_different_ones(tmp_
     assert mean_diff(tmp_path / "a.png", tmp_path / "c.png") == pytest.approx(1.0)
 
 
-def test_powerpoint_matches_the_preview_within_the_spec_targets(tmp_path):
-    ir = slides.build_ir(EXAMPLE)
+@pytest.mark.parametrize("deck", ["basic", "tailwind"])
+def test_powerpoint_matches_the_preview_within_the_spec_targets(tmp_path, deck):
+    ir = slides.build_ir(DECKS / deck)
     pptx = export_pptx(ir, tmp_path / "d.pptx")
     subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(tmp_path), str(pptx)], check=True, capture_output=True, timeout=180)
     subprocess.run(["pdftoppm", "-png", "-r", "96", "-scale-to-x", "1920", "-scale-to-y", "1080", str(tmp_path / "d.pdf"), str(tmp_path / "pg")], check=True, timeout=120)
@@ -73,6 +74,6 @@ def test_powerpoint_matches_the_preview_within_the_spec_targets(tmp_path):
         report.append((s["id"], d, limit))
     if os.environ.get("SLIDES_DIFF_REPORT"):
         for sid, d, limit in report:
-            print(f"{sid:8} {d * 100:5.2f} % (limit {limit * 100:.1f} %)")
+            print(f"{deck:8} {sid:8} {d * 100:5.2f} % (limit {limit * 100:.1f} %)")
     bad = [(sid, f"{d * 100:.2f} %") for sid, d, limit in report if d > limit]
     assert not bad, f"over the spec targets: {bad}"

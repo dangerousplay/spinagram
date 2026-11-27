@@ -1,0 +1,9 @@
+{
+  "name": "spinagram-chromium-baseline",
+  "private": true,
+  "description": "Renders a neutral Tailwind deck with real react + react-dom in Chromium: the reference the native renderer is measured against (tests/test_slides_tailwind_baseline.py). Test tooling only.",
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}
