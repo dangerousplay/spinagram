@@ -2,7 +2,7 @@
 
 **Gathered:** 2026-11-24
 **Spec:** `.specs/features/slides/spec.md`
-**Status:** Approved 2026-11-26 — ready for design
+**Status:** Approved 2026-11-26 — design and tasks written; layout engine decided by spike (Takumi)
 
 ---
 
@@ -54,7 +54,7 @@ diagrams and the shared chart/annotation geometry. Neutral default theme only; o
 
 ### Native renderer (user, 2026-11-26 — supersedes "React executes only in a browser")
 - Default path is **native Rust**: oxc compiles TSX; **Boa** runs full React (host event loop + virtual clock);
-  a Rust layout engine (chosen by spike: Takumi / Blitz / own Taffy + Parley) produces boxes → IR → SVG/PNG/PPTX.
+  **Takumi** (chosen by the M0 spike, `research/slides-spike-results.md`) produces the paint document → IR → SVG/PNG/PPTX.
 - Browser only as a **fallback** (Chromium DOM path) or on **WASM**, where the browser's JS engine runs the components
   and the same Rust layout engine (WASM) renders the preview — preview = export.
 - Future **animations** reuse CSS and JS; MVP keeps the seams (see `research/slides-native-renderer.md`).
@@ -68,9 +68,9 @@ diagrams and the shared chart/annotation geometry. Neutral default theme only; o
   spinagram diagram model and run through the existing layout/route/scene pipeline. Design keeps that seam explicit.
 
 ### Agent's Discretion
-- Where DOM → IR extraction runs (expected: headless Chromium via the existing `png` extra), PPTX writer language
-  (expected: extend Python `backends/pptx.py`), chart geometry ownership split between the Rust core and TS, the
-  exact component API names, and the IR schema — decided in Design.
+- Decided in Design (2026-11-26): IR from Takumi's paint document (no DOM extraction on the default path; Chromium DOM → IR is the
+  `--engine chromium` fallback), PPTX writer in Python (`backends/slides_pptx.py`), chart geometry in Rust
+  (`spinagram-slides::chart`). Still open: exact component API names (decided per component in M1/M4).
 
 ---
 

@@ -134,6 +134,14 @@
   (React state, rAF): MVP keeps stable element ids, `transform`/`opacity` in the IR, a time argument (t = 0), parsed
   keyframes, and a PPTX writer that can append `p:timing`.
 
+- 2026-11-26 · Slides M0 spike done (`research/slides-spike-results.md`): layout engine = **Takumi** (via `takumi-core` `paint-tree`
+  behind our `LayoutEngine` trait). Reason: 0.0 px max error vs Chromium on all three reference slides (Blitz and an own
+  Taffy+Parley prototype: 0.4 px on flex/text, 35 px on tables, no table layout in Taffy), 2.6-3.4 ms/slide in WASM (1.7 MB
+  gzip at opt-level s), `time_ms` interpolates CSS keyframes, and its paint document is the IR starting point. Boa runs
+  React 19 + Suspense + effects under a virtual clock (bundle eval 74-136 ms, 12 slides ~150 ms). Chromium is only the
+  fallback engine and the parity reference; the "own Taffy+Parley lean" is retired. Design: `features/slides/design.md`;
+  tasks: `features/slides/tasks.md`.
+
 ## Deferred ideas
 - UI: QA panel, export buttons, re-theme current spec, extends diff, icon copy-ref /
   tone / vector badges, theme alias map, LAN sharing (from live-ui discussion).

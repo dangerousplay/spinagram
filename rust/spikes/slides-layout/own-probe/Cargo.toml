@@ -1,0 +1,13 @@
+[package]
+name = "own-probe"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+scraper = "0.23"
+lightningcss = { version = "1.0.0-alpha.72", default-features = false }
+taffy = "0.16"
+parley = "0.13"

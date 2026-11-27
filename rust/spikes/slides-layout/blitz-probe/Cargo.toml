@@ -1,0 +1,13 @@
+[package]
+name = "blitz-probe"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+blitz-dom = "0.3.0-beta.5"
+blitz-html = "0.3.0-beta.5"
+blitz-traits = "0.3.0-beta.5"
+parley = "0.13"

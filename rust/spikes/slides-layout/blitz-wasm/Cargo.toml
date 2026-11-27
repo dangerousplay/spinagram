@@ -1,0 +1,14 @@
+[package]
+name = "blitz-wasm"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+blitz-dom = "0.3.0-beta.5"
+blitz-html = "0.3.0-beta.5"
+blitz-traits = "0.3.0-beta.5"
+parley = "0.13"

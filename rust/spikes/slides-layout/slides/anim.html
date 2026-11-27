@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;font-family:"Noto Sans"}
+@keyframes slide{from{transform:translateX(0px);opacity:0}to{transform:translateX(200px);opacity:1}}
+.a{position:absolute;left:100px;top:100px;width:300px;height:100px;background:#3b6fd4;animation:slide 500ms linear forwards}
+.t{position:absolute;left:100px;top:300px;width:300px;height:100px;background:#e0892b;transition:transform 500ms linear;transform:translateX(0px)}
+</style></head><body><div class="a" data-id="a"></div><div class="t" data-id="t"></div></body></html>
