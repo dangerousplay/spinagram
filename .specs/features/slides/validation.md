@@ -1,0 +1,49 @@
+# Validation: slides M1 (T1–T16, T18)
+
+**Result:** PARTIAL PASS — the native pipeline works end to end; 2 defects found by the verifier, T17 (`deck serve`) open.
+**Verifier:** orchestrator session. The author was a separate Sonnet sub-agent (author ≠ verifier).
+**Diff range:** `a5da833..44df646` on `feat/slides`, 18 commits, one per task (plus design/tasks docs).
+**Date:** 2026-11-27
+
+## Gates
+
+| Gate | Result | Source |
+|---|---|---|
+| pytest, Rust core default | 3246 passed | author report (not re-run) |
+| pytest, `SPINAGRAM_RUST=0` | 3223 passed, 24 skipped | author report (not re-run) |
+| `spinagram-slides` cargo test | 37 unit + 3 parity pass | author report |
+| `spinagram-slides-js` cargo test | 19 unit + 8 host pass | author report |
+| clippy `-D warnings` (workspace minus `spinagram-core-py`) / `cargo deny` | clean / ok | author report |
+| Diagram SVG parity (3 font modes) | 49/49 identical | author report |
+| wasm32 build of `spinagram-slides`, `spinagram-wasm` | ok | author report |
+| Commit identity / attribution | 18/18 GitHub noreply identity, 0 attribution lines | **verified** (`git log`) |
+| Organisation-name hygiene grep | 0 real hits (1 false positive: "brow**ser cas**cade" in `features/css-styling/spec.md`) | **verified** |
+| `deck check slide-decks/basic` | 3 slides, 0 errors, 0 findings, 0.31 s wall | **verified** |
+| `deck build -f svg` / `-f pptx -o <file>` | ok | **verified** |
+| PPTX vs SVG (LibreOffice → PNG, by eye) | title, KPI cards, table, native column chart with average line + highlighted bar + value labels match the SVG preview | **verified** |
+
+Pre-existing failures reported by the author (not caused by this work, not re-checked): `tests/test_web_unit.py`
+(`web/` deps not installed), `png::tests::text_is_drawn_with_the_given_font_file` (system-font dependent), clippy
+`used_underscore_items` in `spinagram-core-py` under rustc 1.100.
+
+## Spike outcome (M0, `research/slides-spike-results.md`)
+
+Takumi chosen behind `LayoutEngine`: 0.0 px max box error vs Chromium on all three reference slides (Blitz and the
+Taffy + Parley prototype were 35 px off on tables), 0.4–1.0 ms/slide native, 2.6–3.4 ms/slide WASM, 1.7 MB gz.
+React 19 (effects, Suspense/`use`, timers) runs in Boa under the virtual clock; bundle eval 75–140 ms once, ~150 ms
+for 12 slides. rolldown viable but rejected (16 MB, 2.4 min build) in favour of an in-memory oxc linker.
+
+## Defects found by the verifier
+
+| ID | Severity | Finding | Repro | Expected |
+|---|---|---|---|---|
+| V-01 | Medium | `deck build -f pptx -o <directory>` crashes with `IsADirectoryError` (raw traceback) | `spinagram deck build slide-decks/basic -f pptx -o out/` | Write `out/<deck-name>.pptx` when `-o` is a directory (as `-f svg` does), or a clear CLI error — never a traceback |
+| V-02 | Low | QA misses a text-on-line collision: on `03-chart`, the "260" value label sits on the dashed average line | `deck check slide-decks/basic` → 0 findings | `text-on-line` finding (SLD-18), or chart geometry offsets value labels clear of reference lines |
+| V-03 | Info | `-f` accepts one format only (`svg,pptx` rejected) | `deck build ... -f svg,pptx` | Diagram `render` accepts a comma list; align for consistency (nice to have) |
+
+## Open
+
+- T17 `deck serve` (SSE `slide` events, per-slide error payloads, Slides page in `web/src/slides/`) — needs `web/`
+  dependencies installed (`bun install` in `web/`).
+- Known gaps listed in `tasks.md` § "Known gaps found while building M1" (dashed/collapsed borders, `font-missing`
+  end to end, shadows spread/inset, gradient angle).
