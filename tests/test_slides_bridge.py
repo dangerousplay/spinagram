@@ -95,3 +95,23 @@ def test_data_paths_cannot_leave_the_deck(deck):
 def test_folder_without_deck_tsx_is_an_error(tmp_path):
     with pytest.raises(slides.SlidesError, match="no deck.tsx"):
         slides.build_ir(tmp_path)
+
+
+def test_a_deck_theme_directory_supplies_slide_tokens_dark_tokens_and_fonts(tmp_path):
+    """P5: slide tokens live in the diagram theme directory (`slides:` section of theme.yaml), no second format."""
+    import shutil
+    from importlib import resources
+    deck = tmp_path / "d"
+    (deck / "mytheme").mkdir(parents=True)
+    fonts = resources.files("spinagram") / "fonts"
+    shutil.copy(str(fonts / "NotoSans-Regular.ttf"), deck / "mytheme" / "body.ttf")
+    shutil.copy(str(fonts / "NotoSans-Bold.ttf"), deck / "mytheme" / "bold.ttf")
+    (deck / "mytheme" / "theme.yaml").write_text(
+        'extends: default\\nname: mytheme\\nslides:\\n  fonts: [body.ttf, bold.ttf]\\n  tokens: {surface: "#fdf6e3", text: "#073642"}\\n  dark_tokens: {surface: "#002b36", text: "#eee8d5"}\\n'.replace("\\n", "\n"))
+    (deck / "deck.tsx").write_text('import { defineDeck } from "@spinagram/slides";\nimport A from "./a";\nexport default defineDeck({ theme: "mytheme", slides: [{ id: "s", component: A }] });\n')
+    (deck / "a.tsx").write_text('import { Frame, Title } from "@spinagram/slides";\nexport default () => <Frame><Title>Themed</Title></Frame>;\n')
+    light = slides.render_svg(slides.build_ir(deck), "s")
+    dark = slides.render_svg(slides.build_ir(deck, mode="dark"), "s")
+    assert "#fdf6e3" in light and "#073642" in light
+    assert "#002b36" in dark and "#eee8d5" in dark and "#fdf6e3" not in dark
+    assert slides.MODES["dark"]["surface"] == "#10151b", "the bundled dark variant is a theme directory too"

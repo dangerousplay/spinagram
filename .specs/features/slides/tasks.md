@@ -1,7 +1,7 @@
 # Slides Tasks
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
-**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27; slides wasm 1.63 MB gz, budget 1.7 MB) · M3 Done (2026-11-27; open: font-missing end to end) · M4 In Progress (P1-P4 done) · M2–M6 Planned
+**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27; slides wasm 1.63 MB gz, budget 1.7 MB) · M3 Done (2026-11-27; open: font-missing end to end) · M4 In Progress (P1-P5 done) · M2–M6 Planned
 **M1 progress**: T1–T18 done (T17 `deck serve`: server SVG + SSE + Slides page; verified with a live run). V-01..V-03 fixed.
 
 ## Execution Protocol

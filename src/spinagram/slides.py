@@ -21,13 +21,17 @@ SKIP_DIRS = {"node_modules", ".spinagram", ".git", "__pycache__", "dist", "build
 SOURCE_SUFFIXES = {".tsx", ".ts", ".jsx", ".js", ".css"}
 ENTRY = "deck.tsx"
 
-# Token overrides per colour mode on top of the neutral default (design §4.5: the switch changes only the token block).
-MODES: dict[str, dict[str, str]] = {
-    "light": {},
-    "dark": {"surface": "#10151b", "card": "#18202a", "text": "#e8edf2", "text-muted": "#9aa7b4", "border": "#2c3846",
-             "tag-bg": "#223152", "tag-fg": "#a9c2f2", "positive": "#4cc38a"},
-}
+def _theme_tokens(theme, key: str = "tokens") -> dict[str, str]:
+    return {str(k): str(v) for k, v in (theme.get("slides", key, default={}) or {}).items()}
 
+
+def _modes() -> dict[str, dict[str, str]]:
+    """Token overrides per colour mode: light is the neutral default, dark comes from the bundled dark theme directory."""
+    from .theme import Theme
+    return {"light": {}, "dark": _theme_tokens(Theme.load("dark"))}
+
+
+MODES: dict[str, dict[str, str]] = _modes()
 
 class SlidesError(ValueError):
     """A deck cannot be read or rendered (the message names the file, row or slide)."""
@@ -131,7 +135,7 @@ def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
     from .backends.svg import to_svg
     from .theme import Theme
 
-    theme = Theme.load("dark" if mode == "dark" else None)
+    theme = ir.get("_theme") or Theme.load("dark" if mode == "dark" else None)
     scenes: dict[str, Any] = {}
     for slide in ir["slides"]:
         for node in slide["nodes"]:
@@ -180,6 +184,22 @@ def _attach_icons(ir: dict[str, Any], mode: str) -> None:
     ir["_icons"] = found
 
 
+def deck_theme(folder: str | Path, name: str | None, mode: str = "light"):
+    """The theme a deck declares (``theme:`` in ``deck.tsx``): a built-in name or a theme directory inside the deck folder.
+    Returns ``(Theme | None, tokens, font files)``; slide tokens and fonts come from the theme's ``slides:`` section."""
+    from .theme import Theme
+    if not name or name == "default":
+        return None, {}, []
+    root = Path(folder)
+    cand = root / name
+    ref = str(_inside(root, name)) if cand.is_dir() else name
+    theme = Theme.load(ref)
+    tokens = {**_theme_tokens(theme), **(_theme_tokens(theme, "dark_tokens") if mode == "dark" else {})}
+    base = Path(theme.data["_root"])
+    fonts = [(base / f).read_bytes() for f in (theme.get("slides", "fonts", default=[]) or [])]
+    return theme, tokens, fonts
+
+
 def build_ir(folder: str | Path, *, t_ms: int = 0, tokens: dict[str, str] | None = None,
              fonts: list[bytes] | None = None, mode: str = "light") -> dict[str, Any]:
     """Render every slide and return the deck IR (``DeckIr``) as a dict; ``findings`` lists what went wrong per slide."""
@@ -188,12 +208,15 @@ def build_ir(folder: str | Path, *, t_ms: int = 0, tokens: dict[str, str] | None
     try:
         config = json.loads(core.slides_deck_config(files, ENTRY))
         data = load_sources(folder, config["data"])
-        raw = core.slides_render(files, ENTRY, json.dumps(data), fonts if fonts is not None else default_fonts(),
-                                 json.dumps(tokens or {}), t_ms)
+        theme, theme_tokens, theme_fonts = deck_theme(folder, config.get("theme"), mode)
+        merged = {**theme_tokens, **(tokens or {})} if not theme_tokens else {**(tokens or {}), **theme_tokens}
+        raw = core.slides_render(files, ENTRY, json.dumps(data), fonts if fonts is not None else (theme_fonts or default_fonts()),
+                                 json.dumps(merged), t_ms)
     except ValueError as exc:
         raise SlidesError(str(exc)) from exc
     ir = json.loads(raw)
     ir["title"] = config["title"]
+    ir["_theme"] = theme
     _attach_diagrams(ir, Path(folder), mode)
     _attach_icons(ir, mode)
     return ir

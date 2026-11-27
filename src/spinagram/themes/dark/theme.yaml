@@ -21,3 +21,15 @@ colors:
   alert-text: "#F0985C"
   success-bg: "#12332A"
   success-text: "#5FD3A2"
+
+# Slide tokens (CSS custom properties --sp-*) of the dark variant: the same theme directory feeds diagrams and slides.
+slides:
+  tokens:
+    surface: "#10151b"
+    card: "#18202a"
+    text: "#e8edf2"
+    text-muted: "#9aa7b4"
+    border: "#2c3846"
+    tag-bg: "#223152"
+    tag-fg: "#a9c2f2"
+    positive: "#4cc38a"
