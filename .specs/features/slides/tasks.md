@@ -1,8 +1,8 @@
 # Slides Tasks
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
-**Status**: M0 Done (2026-11-26) · M1 In Progress · M2–M6 Planned
-**M1 progress**: T1–T16 and T18 done; **T17 (`deck serve`) is the only open M1 task** (T13/T14 cover the column chart, other chart types are M3) (T8 minimal: Frame/Title/Text/Row/Card/Tag/Stat/Table; Chart arrives with T13); T17 (`deck serve`) pending
+**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 In Progress · M2–M6 Planned
+**M1 progress**: T1–T18 done (T17 `deck serve`: server SVG + SSE + Slides page; verified with a live run). V-01..V-03 fixed.
 
 ## Execution Protocol
 

@@ -17,7 +17,7 @@
 | Diagram SVG parity (3 font modes) | 49/49 identical | author report |
 | wasm32 build of `spinagram-slides`, `spinagram-wasm` | ok | author report |
 | Commit identity / attribution | 18/18 GitHub noreply identity, 0 attribution lines | **verified** (`git log`) |
-| Organisation-name hygiene grep | 0 real hits (1 false positive: "brow**ser cas**cade" in `features/css-styling/spec.md`) | **verified** |
+| Organisation-name hygiene grep | 0 real hits (1 false positive: the word pair "browser" + "cascade" in the css-styling spec) | **verified** |
 | `deck check slide-decks/basic` | 3 slides, 0 errors, 0 findings, 0.31 s wall | **verified** |
 | `deck build -f svg` / `-f pptx -o <file>` | ok | **verified** |
 | PPTX vs SVG (LibreOffice → PNG, by eye) | title, KPI cards, table, native column chart with average line + highlighted bar + value labels match the SVG preview | **verified** |

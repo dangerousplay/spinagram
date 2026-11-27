@@ -219,7 +219,8 @@ def format_finding(f: dict[str, Any]) -> str:
     return f"{f['severity']:7} {f['rule']:22} {where}: {f['message']}"
 
 
-def run_cli(action: str, folder: str, fmt: str = "pptx", out: str | None = None) -> int:
+def run_cli(action: str, folder: str, fmt: str = "pptx", out: str | None = None, *, port: int = 8765,
+            open_browser: bool = True) -> int:
     """``deck new|check|build``: prints findings, returns the exit code (0 only without error findings)."""
     import sys
     if action == "new":
@@ -227,8 +228,10 @@ def run_cli(action: str, folder: str, fmt: str = "pptx", out: str | None = None)
             print(p)
         return 0
     if action == "serve":
-        print("spinagram: error: `deck serve` is not available yet (task T17 of .specs/features/slides/tasks.md)", file=sys.stderr)
-        return 2
+        _core()
+        load_files(folder)  # fail early on a folder without deck.tsx
+        from .ui.slides_server import run
+        return run(folder, port=port, open_browser=open_browser)
     ir = build_ir(folder)
     for f in ir["findings"]:
         print(format_finding(f), file=sys.stderr if f["severity"] == "error" else sys.stdout)
