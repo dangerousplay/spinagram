@@ -28,3 +28,13 @@ export function apply(state: DeckState, ev: SlideEvent | DeckErrorEvent | { type
 export const scale = (width: number): number => width / 1920;
 
 export const svgUrl = (s: SlideState): string => `/api/slides/${encodeURIComponent(s.id)}.svg?v=${s.version}`;
+
+/** Inline SVG for the page (so `<title>` tooltips work): the root keeps its viewBox and scales to `width` px. */
+export function inlineSvg(svg: string, width: number): string {
+  return svg.replace(/^<svg ([^>]*)>/, (_m, attrs: string) => `<svg ${attrs.replace(/\s(width|height)="[^"]*"/g, "")} width="${width}" style="display:block">`);
+}
+
+/** Tooltip text of a mark from the `<title>` the renderer writes: series, category and value. */
+export function tooltips(svg: string): string[] {
+  return [...svg.matchAll(/<title>([^<]*)<\/title>/g)].map((m) => m[1]);
+}

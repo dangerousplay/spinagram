@@ -264,6 +264,7 @@ export default () => <Frame><Title>Deploys</Title>
         assert_eq!(layout.series[0].bars.len(), 4);
         assert!(layout.series[0].bars[3].highlighted && layout.plot.x > chart.rect.x && layout.plot.bottom() < chart.rect.bottom());
         let svg = spinagram_slides::svg::render_svg(kpis);
+        assert!(svg.contains("<title>Deploys · Q4: 420</title>"), "tooltips name series, category and value");
         assert!(svg.contains(">avg 288<") && svg.contains(">420<") && svg.contains("stroke-dasharray"), "{svg}");
     }
 

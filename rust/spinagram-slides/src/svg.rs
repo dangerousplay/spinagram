@@ -180,6 +180,13 @@ fn svg_text(out: &mut String, (x, y): (f32, f32), st: &TextStyle<'_>, text: &str
 }
 
 /// Draws a chart from its layout: grid, bands, marks, labels, annotations and the legend.
+fn tip(l: &crate::chart::ChartLayout, series: &str, index: usize, value: f64) -> String {
+    let cat = l.category_names.get(index).map_or("", String::as_str);
+    let mut out = String::new();
+    html_escape::encode_text_to_string(format!("{series} · {cat}: {}", crate::chart::format_value(value)), &mut out);
+    format!("<title>{out}</title>")
+}
+
 fn draw_chart(g: &mut String, l: &crate::chart::ChartLayout) {
     let c = &l.colors;
     let fam = l.font_family.as_str();
@@ -215,16 +222,18 @@ fn draw_chart(g: &mut String, l: &crate::chart::ChartLayout) {
     for (row, s) in l.series.iter().enumerate().filter(|_| l.kind == "heatmap") {
         svg_text(g, (l.plot.x - 16.0, l.cells.get(row * l.categories.len().max(1)).map_or(0.0, |c| c.rect.y + c.rect.h / 2.0 + l.axis_size * 0.35)), &axis("end", &c.text), &s.name);
     }
-    for cell in &l.cells {
+    for (ci, cell) in l.cells.iter().enumerate() {
         let r = cell.rect;
-        let _ = write!(g, "<path d=\"{}\" fill=\"{}\"/>", rrect(r, &Radii { tl: 6.0, tr: 6.0, br: 6.0, bl: 6.0 }), cell.color);
+        let (row, col) = (ci / l.categories.len().max(1), ci % l.categories.len().max(1));
+        let tipt = tip(l, l.series.get(row).map_or("", |s| s.name.as_str()), col, cell.value);
+        let _ = write!(g, "<g>{tipt}<path d=\"{}\" fill=\"{}\"/></g>", rrect(r, &Radii { tl: 6.0, tr: 6.0, br: 6.0, bl: 6.0 }), cell.color);
         svg_text(g, (r.x + r.w / 2.0, r.y + r.h / 2.0 + l.label_size * 0.35), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color: &cell.text_color, family: fam }, &cell.label);
     }
     for s in &l.series {
         for b in &s.bars {
             let r = b.rect;
             let radii = if l.horizontal || b.role == "range" { Radii::default() } else { Radii { tl: 6.0, tr: 6.0, br: 0.0, bl: 0.0 } };
-            let _ = write!(g, "<path d=\"{}\" fill=\"{}\"/>", rrect(r, &radii), b.color);
+            let _ = write!(g, "<g>{}<path d=\"{}\" fill=\"{}\"/></g>", tip(l, &s.name, b.index, b.value), rrect(r, &radii), b.color);
             if b.show_label {
                 let color = if b.label_inside { "#ffffff" } else { "#1f2933" };
                 if l.horizontal {
@@ -244,7 +253,7 @@ fn draw_chart(g: &mut String, l: &crate::chart::ChartLayout) {
         svg_text(g, (e.x + 8.0, e.y0 + l.axis_size), &TextStyle { size: l.axis_size, weight: 700, anchor: "start", color: &c.text, family: fam }, &e.label);
     }
     for arc in &l.arcs {
-        let _ = write!(g, "<path d=\"{}\" fill=\"{}\" stroke=\"#ffffff\" stroke-width=\"3\"/>", arc.d, arc.color);
+        let _ = write!(g, "<g><title>{}: {}</title><path d=\"{}\" fill=\"{}\" stroke=\"#ffffff\" stroke-width=\"3\"/></g>", arc.name, crate::chart::format_value(arc.value), arc.d, arc.color);
         if !arc.label.is_empty() {
             svg_text(g, (arc.label_x, arc.label_y + l.label_size * 0.35), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color: "#ffffff", family: fam }, &arc.label);
         }
@@ -285,9 +294,10 @@ fn draw_line_series(g: &mut String, l: &crate::chart::ChartLayout, s: &crate::ch
     if split < s.points.len() && split > 0 {
         let _ = write!(g, "<path d=\"M{}\" stroke=\"{}\" stroke-width=\"4\" stroke-dasharray=\"10 8\" fill=\"none\"/>", pts[split - 1..].join("L"), s.color);
     }
-    for p in &s.points {
+    for (pi, p) in s.points.iter().enumerate() {
+        let tipt = tip(l, &s.name, pi, p.value);
         let (fill, stroke) = if p.forecast { ("#ffffff", s.color.as_str()) } else { (s.color.as_str(), s.color.as_str()) };
-        let _ = write!(g, "<circle cx=\"{}\" cy=\"{}\" r=\"6\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"3\"/>", n(p.x), n(p.y));
+        let _ = write!(g, "<g>{tipt}<circle cx=\"{}\" cy=\"{}\" r=\"6\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"3\"/></g>", n(p.x), n(p.y));
     }
 }
 

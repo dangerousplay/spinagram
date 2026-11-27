@@ -342,6 +342,8 @@ pub struct ChartLayout {
     pub ticks: Vec<Tick>,
     /// Category labels (thinned: see `label_skip`).
     pub categories: Vec<CategoryLabel>,
+    /// All category names (tooltips name the category of every mark).
+    pub category_names: Vec<String>,
     /// Every `label_skip`-th category is labelled so labels never overlap (same rule in the SVG and the `PowerPoint` axis).
     pub label_skip: usize,
     /// Series in declaration order.
@@ -405,6 +407,12 @@ pub fn nice_step(max: f64) -> f64 {
     nice * base
 }
 
+/// A value as the charts print it: integers without a decimal point.
+#[must_use]
+pub fn format_value(v: f64) -> String {
+    fmt(v)
+}
+
 fn fmt(v: f64) -> String {
     if (v - v.round()).abs() < 1e-9 { format!("{v:.0}") } else { format!("{v}") }
 }
@@ -465,6 +473,7 @@ fn blank(spec: &ChartSpec, frame: Rect, plot: Rect, horizontal: bool) -> ChartLa
         ticks: Vec::new(),
         categories: Vec::new(),
         label_skip: 1,
+        category_names: spec.categories.clone(),
         series: Vec::new(),
         reference: None,
         bands: Vec::new(),

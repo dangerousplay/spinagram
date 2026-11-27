@@ -1,7 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { apply, empty, fromSummary, svgUrl, type DeckState } from "./state";
+import { apply, empty, fromSummary, inlineSvg, svgUrl, type DeckState } from "./state";
 import type { SlideOut } from "./browserRuntime";
 import type { SlidesRequest, SlidesResponse } from "./worker";
+
+/** One slide as inline SVG (so the browser shows each mark's `<title>` as a tooltip). */
+function SlideSvg({ url, svg, width, dim }: { url: string; svg: string | null; width: number; dim: boolean }) {
+  const [text, setText] = useState<string | null>(svg);
+  useEffect(() => {
+    if (svg) {
+      setText(svg);
+      return;
+    }
+    let dead = false;
+    fetch(url).then((r) => (r.ok ? r.text() : null)).then((t) => !dead && t && setText(t));
+    return () => {
+      dead = true;
+    };
+  }, [url, svg]);
+  return <div style={{ opacity: dim ? 0.35 : 1 }} dangerouslySetInnerHTML={{ __html: text ? inlineSvg(text, width) : "" }} />;
+}
 
 /** `spinagram deck serve`: every slide at 1920x1080 scaled to the window, updated by `slide` events. */
 export default function SlidesPage({ initial }: { initial: DeckState }) {
@@ -91,12 +108,11 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
                 srcDoc={(local[s.id].html as string).replace("</head>", `<style>${css.join("\n")}</style></head>`)}
               />
             ) : (
-            <img
-              src={engine !== "server" && local[s.id]?.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(local[s.id].svg as string)}` : svgUrl(s)}
-              alt={s.id}
+            <SlideSvg
+              url={svgUrl(s)}
+              svg={engine !== "server" ? (local[s.id]?.svg ?? null) : null}
               width={width}
-              height={(width * 9) / 16}
-              style={{ display: "block", opacity: s.error || local[s.id]?.error ? 0.35 : 1 }}
+              dim={Boolean(s.error || local[s.id]?.error)}
             />
             )}
             {(engine !== "server" ? local[s.id]?.error : s.error) && (
