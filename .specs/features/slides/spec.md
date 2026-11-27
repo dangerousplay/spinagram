@@ -264,16 +264,16 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 | SLD-19 | P1 QA: unsupported-css | Specify | Done (T4,T15) |
 | SLD-20 | P1 QA: palette checks | Specify | Done (Q2) |
 | SLD-21 | P1 QA: exit codes | Specify | Done (T15,T16) |
-| SLD-22 | P2 diagrams in slides | - | In Tasks (P1) |
-| SLD-23 | P2 diagrams dark variant | - | In Tasks (P1) |
-| SLD-24 | P2 components from tokens, native export | - | In Tasks (T8,P2) |
-| SLD-25 | P2 `deck new --archetype` | - | In Tasks (T16,P3) |
-| SLD-26 | P2 MCP tools | - | In Tasks (P6) |
+| SLD-22 | P2 diagrams in slides | - | Done (P1) |
+| SLD-23 | P2 diagrams dark variant | - | Done (P1) |
+| SLD-24 | P2 components from tokens, native export | - | Done (T8,P2) |
+| SLD-25 | P2 `deck new --archetype` | - | Done (T16,P3) |
+| SLD-26 | P2 MCP tools | - | Done (P6) |
 | SLD-27 | P3 more chart forms + data adapters | - | Deferred (hook only) |
 | SLD-28 | P1 author: in-process Rust TSX/CSS toolchain, no Node/bun | Design | Done (T1,T6,T7,T10) |
 | SLD-29 | P1 author: per-slide compile error, others keep rendering | Specify | Done (T6,T17) |
-| SLD-30 | P2 reuse: icons through the shared resolver | - | In Tasks (P4) |
-| SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | In Tasks (P5) |
+| SLD-30 | P2 reuse: icons through the shared resolver | - | Done (P4) |
+| SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | Done (P5) |
 | SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned seam (design §9) |
 
 **Coverage:** 32 total, 32 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).

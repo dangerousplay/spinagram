@@ -98,3 +98,9 @@ Slides wasm 1.66 MB gz with a 1.70 MB CI budget → M2 size deviation closed.
 | V-07 | Resolved: history rewritten by the orchestrator, blobs dropped from the branch; backup branch `backup/feat-slides-pre-rewrite` is kept until the user deletes it |
 
 D2 after the fixes: title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.62 %, parts 2.36 %, compare 0.52 %.
+
+
+## M4 verification notes (author session)
+
+D2 after M4 (8 slides): title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.62 %, parts 2.36 %, compare 0.52 %, flow 0.83 %, components 0.79 %.
+Limitation: the browser (wasm) preview does not draw `<Diagram>` / `<Icon>` (server preview and exports do).
