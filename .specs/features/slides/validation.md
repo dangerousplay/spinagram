@@ -183,7 +183,7 @@ and `dark`. Gates and parity numbers (SVG 0.04–0.46 %, PPTX 0.32–1.11 % vs R
 | V-17 | Resolved (Q4): preset root 24 px (`--sp-rem`, overridable by the `rem` token); both example decks re-sized (body 24+ px, labels 18+ px); `min-font-size` rule |
 | V-18 | Resolved (Q6): PPTX cell alignment is left, centre or right as the engine placed the text |
 | V-19 | Resolved (Q5): `text-contrast` flags the dark-blue-on-dark-blue badge (1.8:1); example colours fixed (emerald-700, blue-100/800 and dark variants) |
-| `lines:` overlap | Not reproduced (Q3): the layout reserves wrapped lines in all 96 fuzzed configurations (width 260-420, height 200-430, body 16-22 px, icon, left/centre, box/note/quote) and Chromium text boxes never intersect. Added `node-text-overlap` (a line wider than its text area, which a reflowing renderer wraps over the next line, or intersecting blocks; P0, deferring to overflow findings) with tests; no diagram golden changed (parity 49/49) |
+| `lines:` overlap | Not reproduced (Q3): the layout reserves wrapped lines in 96 model configurations (width 300-420, height 200-430, body 16-22 px, icon) and 72 rendered ones (width 260-400, left/centre, box/note/quote) and Chromium text boxes never intersect. Added `node-text-overlap` (a line wider than its text area, which a reflowing renderer wraps over the next line, or intersecting blocks; P0, deferring to overflow findings) with tests; no diagram golden changed (parity 49/49) |
 
 Q7 fidelity: dashed/dotted borders (IR style, SVG dash pattern, PPTX `prstDash` dash/sysDot), shadow spread (IR, SVG, PPTX `sx`/`sy`), inset shadow = `unsupported-css`, gradient angle from the engine's start/end points (SVG userSpaceOnUse; PPTX stays `unsupported-css` unless an image), `font-missing` from the first-choice `font-family` of rendered elements against the engine's registered families.
 Side effects found while measuring: the PPTX line pitch was the glyph box, not the CSS line-height (multi-line text was 15 % tighter than the SVG): fixed (`_pitch`); the dashed `avg` line of the chart golden was drawn as a solid ring: now dashed; chart reference labels move to the left end when the right end would sit on a bar.
@@ -209,3 +209,9 @@ Before/after (640 px JPEGs): `.specs/features/slides/q-review/`.
 Numbers after the pass: tailwind vs React+Chromium, native SVG title 0.40 %, kpis 0.31 %, bars 0.12 %, table 0.14 %, dark 0.14 % (limit 0.5 %); PPTX 1.41 / 1.78 / 0.71 / 0.76 / 0.80 % (limit 2.5 %).
 D2 (PPTX vs SVG): basic title 1.18, kpis 1.30, chart 1.02, trends 0.63, parts 2.31, compare 0.51, flow 0.90, components 0.79 %; tailwind title 1.67, kpis 1.66, bars 0.66, table 0.67, dark 0.69 %. Limits unchanged (2.5 % card/text/table, 3 % chart).
 SPEC_DEVIATIONs: Q1 and Q2 and Q4 and Q5 share commits (their code is interleaved); the contrast rule treats bold text >= 18.66 px as large (WCAG), not only >= 24 px; the baseline harness sets `text-rendering: geometricPrecision` so Chromium DOM text matches SVG text (hinting, not layout).
+
+### Q gates (author session, final)
+
+pytest 3294 passed (Rust core), 3227 passed / 67 skipped (`SPINAGRAM_RUST=0`); `cargo test` 376 passed, 0 failed (the png font test is now independent of system fonts); `cargo clippy --workspace --all-targets -D warnings` clean
+(the `used_underscore_items` lint of `spinagram-core-py` is allowed on the pyo3 init function, with a comment); `cargo deny check` ok; bun 33 (wasm) + 254 (web) pass, `tsc` clean; diagram SVG parity 49/49 in subset, embed and link font modes;
+slides wasm 1,682,853 B gz against the 1,700,000 budget (was 1,673,981 before Q: +8.9 KB for the new QA rules, dashes, gradients and table CSS); D2 and React+Chromium numbers above.
