@@ -5,6 +5,8 @@
 export type Bundle = {
   script: string;
   css: string[];
+  /** A style sheet imports tailwindcss: evaluate tailwind.js and build those sheets from the rendered trees. */
+  tailwind?: boolean;
   entry: string;
   data: Record<string, unknown>;
   config: { slides: { id: string; notes: string }[] };
@@ -47,6 +49,7 @@ const flush = async () => {
 export class Session {
   private scope = sandbox();
   private ready = false;
+  private twLoaded = false;
   constructor(private runtime: string, private bundle: Bundle) {}
 
   private ev(code: string): unknown {
@@ -59,6 +62,27 @@ export class Session {
     this.ev(this.bundle.script);
     this.ev(`__sp_set_data(${JSON.stringify(JSON.stringify(this.bundle.data))})`);
     this.ready = true;
+  }
+
+  /** Expands every sheet that imports tailwindcss; a sheet Tailwind rejects is kept as written. */
+  async tailwind(script: string, sheets: string[], candidates: string[]): Promise<string[]> {
+    this.init();
+    if (!this.twLoaded) {
+      this.ev(script);
+      this.twLoaded = true;
+    }
+    const out: string[] = [];
+    for (const css of sheets) {
+      if (!TAILWIND_IMPORT.test(css)) {
+        out.push(css);
+        continue;
+      }
+      const key = hashOf(css);
+      this.ev(`__sp_tw_compile(${JSON.stringify(key)}, ${JSON.stringify(css)})`);
+      await flush();
+      out.push(this.ev(`__sp_tw_ready(${JSON.stringify(key)})`) === "ok" ? (this.ev(`__sp_tw_build(${JSON.stringify(key)}, ${JSON.stringify(JSON.stringify(candidates))})`) as string) : css);
+    }
+    return out;
   }
 
   /** Mounts slide `index`, advances the virtual clock until it settles and returns the element tree. */
@@ -86,13 +110,37 @@ export class Session {
   }
 }
 
+const TAILWIND_IMPORT = /@import\s+(?:url\()?\s*["'](?:tailwindcss["'/]|@spinagram\/slides\/tailwind\.css)/;
+const classesOf = (el: unknown, out: Set<string>): void => {
+  if (typeof el !== "object" || el === null) return;
+  const e = el as { props?: Record<string, unknown>; children?: unknown[] };
+  const c = e.props?.className ?? e.props?.class;
+  if (typeof c === "string") for (const t of c.split(/\s+/)) if (t) out.add(t);
+  for (const ch of e.children ?? []) classesOf(ch, out);
+};
+const hashOf = (s: string): string => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return `${h}-${s.length}`;
+};
+
+/** Builds the sheets that import tailwindcss with the official generator (the same script the native side runs). */
+export async function buildTailwind(session: Session, tailwindJs: string, sheets: string[], trees: unknown[]): Promise<string[]> {
+  const candidates = new Set<string>();
+  for (const t of trees) classesOf(t, candidates);
+  return session.tailwind(tailwindJs, sheets, [...candidates].sort());
+}
+
 /** Renders every slide of a bundle with the browser engine plus the slides wasm. */
-export async function renderDeck(runtime: string, bundle: Bundle, wasm: SlidesWasm): Promise<SlideOut[]> {
+export async function renderDeck(runtime: string, bundle: Bundle, wasm: SlidesWasm, tailwindJs?: string | null): Promise<SlideOut[]> {
   const session = new Session(runtime, bundle);
-  const css = JSON.stringify(bundle.css);
+  const rendered: Rendered[] = [];
+  for (let i = 0; i < bundle.config.slides.length; i++) rendered.push(await session.renderSlide(i));
+  // Tailwind needs every tree first: its candidates are the classes of the whole deck
+  const sheets = bundle.tailwind && tailwindJs ? await buildTailwind(session, tailwindJs, bundle.css, rendered.map((r) => r.tree)) : bundle.css;
+  const css = JSON.stringify(sheets);
   const out: SlideOut[] = [];
-  for (let i = 0; i < bundle.config.slides.length; i++) {
-    const r = await session.renderSlide(i);
+  for (const r of rendered) {
     if (r.errors.length || !r.tree) {
       out.push({ id: r.id, svg: null, error: r.errors.join("\n") || "the slide rendered nothing", findings: [] });
       continue;

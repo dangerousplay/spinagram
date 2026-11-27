@@ -71,3 +71,31 @@ describe("slidesHtml", () => {
     expect(html).toContain("sp-example");
   });
 });
+
+describe("Tailwind in the browser engine", () => {
+  const tailwind = readFileSync(join(import.meta.dir, "../../spinagram-slides-js/runtime/tailwind.js"), "utf8");
+  const runtime = readFileSync(join(import.meta.dir, "../../spinagram-slides-js/runtime/runtime.js"), "utf8");
+  const bundle = (css: string[], tw: boolean) => ({
+    script:
+      "__sp_define('deck.tsx', { 'react/jsx-runtime': 'react/jsx-runtime' }, (require, exports) => { const { jsx } = require('react/jsx-runtime');" +
+      " exports.default = { slides: [{ id: 'a', component: () => jsx('div', { id: 'r', className: ['p', '12'].join('-') + ' w-[300px] h-[100px] bg-emerald-500' }) }] }; });",
+    css,
+    tailwind: tw,
+    entry: "deck.tsx",
+    data: {},
+    config: { slides: [{ id: "a", notes: "" }] },
+  });
+  test("the same generator builds the sheet from the rendered tree (a class built at runtime included)", async () => {
+    const out = await renderDeck(runtime, bundle(['@import "tailwindcss";'], true), wasm, tailwind);
+    expect(out[0].error).toBeNull();
+    expect(out[0].svg).toContain("H300"); // w-[300px] reached the layout
+    expect(out[0].svg).toContain("#00bc7d"); // bg-emerald-500
+  });
+  test("without the import the Tailwind script is never evaluated", async () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    delete g.__sp_tw_compile;
+    const out = await renderDeck(runtime, bundle(["html,body{width:1920px;height:1080px}"], false), wasm, tailwind);
+    expect(out[0].error).toBeNull();
+    expect(g.__sp_tw_compile).toBeUndefined();
+  });
+});

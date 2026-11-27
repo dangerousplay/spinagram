@@ -59,13 +59,19 @@ fn slides_bundle(py: Python<'_>, files: BTreeMap<String, String>, entry: &str, t
     let mut tokens = default_tokens();
     tokens.extend(overrides);
     let b = py.detach(|| spinagram_slides_js::render::bundle(&files, entry, &tokens)).map_err(value_error)?;
-    Ok(serde_json::json!({ "script": b.script, "css": b.css }).to_string())
+    Ok(serde_json::json!({ "script": b.script, "css": b.css, "tailwind": b.tailwind }).to_string())
 }
 
 /// The React runtime script the browser evaluates before the deck script.
 #[pyfunction]
 fn slides_runtime() -> &'static str {
     spinagram_slides_js::host::RUNTIME
+}
+
+/// The Tailwind v4 generator script (evaluated by the browser only for decks that import `tailwindcss`).
+#[pyfunction]
+fn slides_tailwind() -> &'static str {
+    spinagram_slides_js::tailwind::TAILWIND_JS
 }
 
 /// The slide IR JSON schema.
@@ -82,5 +88,6 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(slides_schema, m)?)?;
     m.add_function(wrap_pyfunction!(slides_bundle, m)?)?;
     m.add_function(wrap_pyfunction!(slides_runtime, m)?)?;
+    m.add_function(wrap_pyfunction!(slides_tailwind, m)?)?;
     Ok(())
 }

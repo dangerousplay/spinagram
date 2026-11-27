@@ -43,6 +43,7 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
         fetch("/api/deck/fonts/1").then((r) => r.arrayBuffer()),
       ]);
       if (dead || bundle.error) return;
+      const tailwind = bundle.tailwind ? await fetch("/api/deck/tailwind.js").then((r) => r.text()) : null;
       setCss(bundle.css);
       worker.current ??= new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       const id = ++job.current;
@@ -51,7 +52,7 @@ export default function SlidesPage({ initial }: { initial: DeckState }) {
         if (dead || e.data.id !== id) return;
         if (e.data.ok) setLocal(Object.fromEntries(e.data.slides.map((s) => [s.id, s])));
       };
-      w.postMessage({ id, runtime, bundle, fonts: [f0, f1] } satisfies SlidesRequest);
+      w.postMessage({ id, runtime, bundle, tailwind, fonts: [f0, f1] } satisfies SlidesRequest);
     };
     void run();
     return () => {

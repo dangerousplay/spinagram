@@ -85,7 +85,7 @@ jobs:
       - name: Slide runtime bundle is reproducible (React + reconciler, committed for the wheels)
         run: |
           bash rust/spinagram-slides-js/runtime/build.sh
-          git diff --exit-code rust/spinagram-slides-js/runtime/runtime.js
+          git diff --exit-code rust/spinagram-slides-js/runtime/runtime.js rust/spinagram-slides-js/runtime/tailwind.js
 
   lint:
     name: Lint (ruff)

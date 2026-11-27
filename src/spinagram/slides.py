@@ -245,6 +245,11 @@ def runtime_js() -> str:
     return _core().slides_runtime()
 
 
+def tailwind_js() -> str:
+    """The Tailwind v4 generator script the browser evaluates for decks that import ``tailwindcss``."""
+    return _core().slides_tailwind()
+
+
 def render_svg(ir: dict[str, Any], slide_id: str) -> str:
     """The SVG of one slide of an IR returned by :func:`build_ir`."""
     # the core re-reads the IR as JSON: the extra keys added by build_ir are ignored by serde

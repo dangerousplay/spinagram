@@ -148,6 +148,9 @@ def create_slides_app(folder: str | Path, watch: bool = True) -> Starlette:
     async def runtime(_: Request) -> Response:
         return Response(slides.runtime_js(), media_type="text/javascript", headers=NO_STORE)
 
+    async def tailwind(_: Request) -> Response:
+        return Response(slides.tailwind_js(), media_type="text/javascript", headers=NO_STORE)
+
     async def font(req: Request) -> Response:
         fonts = slides.default_fonts()
         i = int(req.path_params["n"])
@@ -163,7 +166,7 @@ def create_slides_app(folder: str | Path, watch: bool = True) -> Starlette:
         return HTMLResponse(PLACEHOLDER)
 
     routes = [Route("/api/deck", deck), Route("/api/slides/{sid}.svg", slide_svg), Route("/api/events", events),
-              Route("/api/deck/bundle", bundle), Route("/api/deck/mode", set_mode, methods=["PUT"]), Route("/api/deck/runtime.js", runtime), Route("/api/deck/fonts/{n:int}", font)]
+              Route("/api/deck/bundle", bundle), Route("/api/deck/mode", set_mode, methods=["PUT"]), Route("/api/deck/runtime.js", runtime), Route("/api/deck/tailwind.js", tailwind), Route("/api/deck/fonts/{n:int}", font)]
     routes.append(Mount("/", StaticFiles(directory=STATIC, html=True)) if (STATIC / "index.html").is_file() else Route("/", placeholder))
 
     async def watcher(stop: asyncio.Event) -> None:

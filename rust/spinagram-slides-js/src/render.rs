@@ -62,6 +62,8 @@ pub struct Bundle {
     pub script: String,
     /// Style sheets in cascade order: token block, library CSS, then the deck's CSS imports.
     pub css: Vec<String>,
+    /// Whether a sheet imports `tailwindcss`: the browser then also evaluates `tailwind.js` and builds those sheets from the rendered trees.
+    pub tailwind: bool,
 }
 
 /// Links the deck for the browser path.
@@ -72,7 +74,8 @@ pub fn bundle(files: &BTreeMap<String, String>, entry: &str, tokens: &Tokens) ->
     let linked = link(files, entry).map_err(DeckError::Compile)?;
     let mut css = vec![token_css(tokens), crate::SLIDES_CSS.to_string()];
     css.extend(linked.css);
-    Ok(Bundle { script: linked.script, css })
+    let tailwind = css.iter().any(|c| crate::tailwind::needs_tailwind(c));
+    Ok(Bundle { script: linked.script, css, tailwind })
 }
 
 /// Renders every slide of the deck.
@@ -103,6 +106,7 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
     let surface = input.tokens.get("surface").map_or("#ffffff", String::as_str);
     findings.extend(spinagram_slides::qa::check_palette(&spinagram_slides::chart::Colors::default().palette, surface));
     let mut qa_pending: Vec<usize> = Vec::new();
+    let mut prepared = Vec::new();
     for (index, decl) in config.slides.iter().enumerate() {
         let id = decl.id.as_str();
         let before = findings.len();
@@ -138,6 +142,21 @@ pub fn render_deck(input: &RenderInput<'_>) -> Result<(DeckConfig, DeckIr), Deck
             })
             .collect();
         let example = provenance.iter().any(|p| p.example);
+        prepared.push((decl, tree, provenance, example));
+    }
+    // Tailwind (opt-in by `@import "tailwindcss"`): candidates are the class names of every rendered tree, so classes built at
+    // runtime count; decks without the import never evaluate the Tailwind bundle
+    if css.iter().any(|c| crate::tailwind::needs_tailwind(c)) {
+        let mut candidates = std::collections::BTreeSet::new();
+        for (_, tree, _, _) in &prepared {
+            crate::tailwind::collect_candidates(tree, &mut candidates);
+        }
+        for message in crate::tailwind::expand(&mut css, &candidates) {
+            findings.push(finding("tailwind-error", Severity::Error, "", message));
+        }
+    }
+    for (decl, tree, provenance, example) in prepared {
+        let id = decl.id.as_str();
         let (mut slide, chart_findings) = render_slide(&engine, id, &tree, &css, example, input.t_ms)
             .map_err(|e| DeckError::Config(serde::de::Error::custom(e.to_string())))?;
         findings.extend(chart_findings);

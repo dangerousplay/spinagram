@@ -53,5 +53,25 @@ Rule: generator with >= 98 % coverage and <= 0.5 % pixel diff that builds for wa
 - encre-css: coverage and pixel diff fail.
 - tailwind-rs-core: fails everything.
 
-**No candidate qualifies. STOPPED.** The choice between (a) raising the wasm budget / slimming ironframe (fork without scan/watch deps, trimmed tables) and adopting it, (b) the own lightningcss
+**No candidate qualifies. STOPPED** (the spike result; the decision follows). The choice between (a) raising the wasm budget / slimming ironframe (fork without scan/watch deps, trimmed tables) and adopting it, (b) the own lightningcss
 generator (weeks), and (c) Tailwind JS `compile()` in Boa (previous plan, ~hundreds of KB of JS) is user-facing and is not made here.
+
+## Decision (2026-11-27)
+
+The user chose option (c): the official Tailwind v4 `compile()` runs in the JS runtime (Boa natively, the browser's engine on WASM), for exact parity,
+100 % coverage and no WASM growth (the generator is a separate JS bundle the browser downloads only for Tailwind decks). The Rust generators are not
+adopted. ironframe stays on record as the best Rust candidate for a possible later swap: 0.00 % pixel diff, 97.4 % broad coverage, about 129 KB gz,
+but a single maintainer and dormant since February 2026. The spike stays in `rust/spikes/tailwind/` as evidence.
+
+### Measured with the chosen approach (Boa 0.22, release build, `tests/tailwind_jit.rs::timings`)
+
+| What | Result |
+|---|---|
+| Cold: `compile()` of `@import "tailwindcss"` plus first `build()` | 228 ms (well under the 1 s mitigation threshold: no disk cache, lazy loading is by the opt-in only) |
+| Warm: `build()` for a new candidate set | 24 ms |
+| Same candidate set again | cache hit, about 0 ms |
+| `deck build` of the 5-slide tailwind deck (generator warm, includes React in Boa) | 172 ms |
+| `tailwind.js` | 352,648 B raw, 86,641 B gz (separate file; `runtime.js` unchanged at 136,484 B) |
+| wasm | unchanged: Tailwind runs as JS in the page's engine |
+
+Parity: the generated CSS renders the deck with identical IR boxes and identical SVG bytes to the official CLI CSS (so 0 % pixel diff; limit 0.5 %).

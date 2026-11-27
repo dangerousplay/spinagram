@@ -3,21 +3,21 @@
 import init, { slidesHtml, slidesRegisterFont, slidesRender } from "../wasm-slides/spinagram_wasm.js";
 import { renderDeck, type Bundle, type SlideOut } from "./browserRuntime";
 
-export type SlidesRequest = { id: number; runtime: string; bundle: Bundle; fonts: ArrayBuffer[] };
+export type SlidesRequest = { id: number; runtime: string; bundle: Bundle; tailwind?: string | null; fonts: ArrayBuffer[] };
 export type SlidesResponse = { id: number; ok: true; slides: SlideOut[] } | { id: number; ok: false; error: string };
 
 let fontsLoaded = false;
 const ready = init();
 
 self.addEventListener("message", async (e: MessageEvent<SlidesRequest>) => {
-  const { id, runtime, bundle, fonts } = e.data;
+  const { id, runtime, bundle, tailwind, fonts } = e.data;
   try {
     await ready;
     if (!fontsLoaded) {
       for (const f of fonts) slidesRegisterFont(new Uint8Array(f));
       fontsLoaded = true;
     }
-    const slides = await renderDeck(runtime, bundle, { slidesRender, slidesHtml });
+    const slides = await renderDeck(runtime, bundle, { slidesRender, slidesHtml }, tailwind);
     (self as unknown as Worker).postMessage({ id, ok: true, slides } satisfies SlidesResponse);
   } catch (err) {
     (self as unknown as Worker).postMessage({ id, ok: false, error: err instanceof Error ? err.message : String(err) } satisfies SlidesResponse);

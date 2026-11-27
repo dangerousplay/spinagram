@@ -299,7 +299,7 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 | SLD-29 | P1 author: per-slide compile error, others keep rendering | Specify | Done (T6,T17) |
 | SLD-30 | P2 reuse: icons through the shared resolver | - | Done (P4) |
 | SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | Done (P5) |
-| SLD-33 | P1 Tailwind: in-runtime JIT from the element tree (native + WASM) | - | Pending |
+| SLD-33 | P1 Tailwind: official Tailwind v4 compile() in the runtime (Boa native, browser JS engine on WASM), candidates from the element tree | - | Done (TW3) |
 | SLD-34 | P1 Tailwind: library CSS in a low layer | - | Pending |
 | SLD-35 | P1 Tailwind: element-scoped CSS QA, non-visual allowlist | - | Pending |
 | SLD-36 | P1 Tailwind: class-level export findings | - | Pending |

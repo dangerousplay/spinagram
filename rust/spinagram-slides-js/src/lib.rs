@@ -5,6 +5,7 @@ pub mod deck;
 pub mod host;
 pub mod link;
 pub mod render;
+pub mod tailwind;
 
 /// Source of the `@spinagram/slides` component library and data accessors.
 pub const SLIDES_LIB: &str = include_str!("../slides-lib/index.tsx");
