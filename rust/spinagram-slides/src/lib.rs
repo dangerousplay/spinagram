@@ -1,0 +1,5 @@
+//! Slides for spinagram: the slide IR, the layout-engine seam, writers and checks.
+//!
+//! The crate has no JS engine and no filesystem access, so it compiles for `wasm32` (design §3).
+
+pub mod ir;

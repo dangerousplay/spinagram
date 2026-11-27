@@ -1,0 +1,15 @@
+[package]
+name = "spinagram-slides"
+description = "spinagram slides: layout adapter, slide IR, SVG writer, chart geometry and QA (wasm-compatible, no JS engine)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+schemars = "1"
+
+[lints]
+workspace = true

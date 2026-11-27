@@ -30,6 +30,7 @@ documented algorithm cannot give the required result; the case shows why).
 | Scene model and JSON schema | `scene.rs` | `serde`, `serde_json`, `schemars` | **crates** (already) | The structs derive both; `float_roundtrip` is required for exact floats |
 | Selector parsing, matching, specificity (including `:not()`) | `css.rs` | `cssparser`, `selectors` | **crates** (already) | Glue only: element tree, three pseudo-elements, node kinds as type names. `selectors` computes specificity (see the specificity note below) |
 | PNG rendering | `png.rs` | `resvg`, `usvg`, `tiny-skia` | **crates** (already) | |
+| Slide IR and schema | `spinagram-slides/src/ir.rs` | `serde`, `schemars` (hand-written types are the model itself) | **crates** (already) | The structs derive both; the committed `rust/schema/slide.schema.json` is checked for staleness like the scene schema |
 | Element tree for `selectors` | `css.rs` (`Tree`, `Node`, `El`) | none: the trait impl is the glue | **keep** | The crate defines `Element`; any user supplies the tree |
 
 ## Notes
