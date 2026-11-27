@@ -14,7 +14,7 @@ let currentPriority = NoEventPriority;
 function toEl(type, props) {
   const el = { type, props: {}, children: [] };
   for (const k in props) {
-    if (k === 'children') continue;
+    if (k === 'children' || props[k] === undefined || props[k] === null) continue;
     if (k === '__key') el.key = props[k];
     else if (k === 'id') el.id = String(props[k]);
     else el.props[k] = props[k];

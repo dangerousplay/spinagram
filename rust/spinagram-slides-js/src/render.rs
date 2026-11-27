@@ -261,8 +261,8 @@ export default () => <Frame><Title>Deploys</Title>
         let chart = kpis.nodes.iter().find(|n| n.kind == spinagram_slides::ir::NodeKind::Chart).expect("chart node");
         assert!((chart.rect.w - 1500.0).abs() < 0.01 && (chart.rect.h - 560.0).abs() < 0.01);
         let layout: spinagram_slides::chart::ChartLayout = serde_json::from_value(chart.data.as_ref().unwrap()["layout"].clone()).unwrap();
-        assert_eq!(layout.bars.len(), 4);
-        assert!(layout.bars[3].highlighted && layout.plot.x > chart.rect.x && layout.plot.bottom() < chart.rect.bottom());
+        assert_eq!(layout.series[0].bars.len(), 4);
+        assert!(layout.series[0].bars[3].highlighted && layout.plot.x > chart.rect.x && layout.plot.bottom() < chart.rect.bottom());
         let svg = spinagram_slides::svg::render_svg(kpis);
         assert!(svg.contains(">avg 288<") && svg.contains(">420<") && svg.contains("stroke-dasharray"), "{svg}");
     }

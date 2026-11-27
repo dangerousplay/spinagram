@@ -179,27 +179,115 @@ fn svg_text(out: &mut String, (x, y): (f32, f32), st: &TextStyle<'_>, text: &str
     let _ = write!(out, "<text x=\"{}\" y=\"{}\" font-family=\"'{family}'\" font-size=\"{}\" font-weight=\"{weight}\" text-anchor=\"{anchor}\" fill=\"{color}\">{t}</text>", n(x), n(y), n(size));
 }
 
-/// Draws a column chart from its layout: grid, baseline, bars, labels and the reference line.
+/// Draws a chart from its layout: grid, bands, marks, labels, annotations and the legend.
 fn draw_chart(g: &mut String, l: &crate::chart::ChartLayout) {
     let c = &l.colors;
-    for t in &l.ticks {
-        let stroke = if t.value == 0.0 { &c.text } else { &c.grid };
-        let _ = write!(g, "<path d=\"M{} {}H{}\" stroke=\"{stroke}\" stroke-width=\"{}\" fill=\"none\"/>", n(l.plot.x), n(t.y), n(l.plot.right()), if t.value == 0.0 { "2" } else { "1" });
-        svg_text(g, (l.plot.x - 16.0, t.y + l.axis_size * 0.35), &TextStyle { size: l.axis_size, weight: 400, anchor: "end", color: &c.text, family: &l.font_family }, &t.label);
+    let fam = l.font_family.as_str();
+    let axis = |anchor, color| TextStyle { size: l.axis_size, weight: 400, anchor, color, family: fam };
+    for band in &l.bands {
+        let r = band.rect;
+        let _ = write!(g, "<path d=\"M{} {}h{}v{}h-{}Z\" fill=\"{}\" fill-opacity=\"0.18\"/>", n(r.x), n(r.y), n(r.w), n(r.h), n(r.w), c.positive);
+        svg_text(g, (r.x + 12.0, r.y + l.axis_size + 4.0), &TextStyle { size: l.axis_size, weight: 700, anchor: "start", color: &c.positive, family: fam }, &band.label);
     }
-    for b in &l.bars {
-        let fill = if b.highlighted { &c.highlight } else { &c.accent };
-        let r = b.rect;
-        let _ = write!(g, "<path d=\"{}\" fill=\"{fill}\"/>", rrect(r, &Radii { tl: 6.0, tr: 6.0, br: 0.0, bl: 0.0 }));
-        let color = if b.label_inside { "#ffffff" } else { "#1f2933" };
-        svg_text(g, (r.x + r.w / 2.0, b.label_y), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color, family: &l.font_family }, &b.label);
+    if !matches!(l.kind.as_str(), "doughnut" | "ring" | "heatmap") {
+        for t in &l.ticks {
+            let base = t.value == 0.0;
+            let stroke = if base { &c.text } else { &c.grid };
+            let width = if base { "2" } else { "1" };
+            if l.horizontal {
+                let _ = write!(g, "<path d=\"M{} {}V{}\" stroke=\"{stroke}\" stroke-width=\"{width}\" fill=\"none\"/>", n(t.pos), n(l.plot.y), n(l.plot.bottom()));
+                svg_text(g, (t.pos, l.plot.bottom() + 12.0 + l.axis_size), &axis("middle", &c.text), &t.label);
+            } else {
+                let _ = write!(g, "<path d=\"M{} {}H{}\" stroke=\"{stroke}\" stroke-width=\"{width}\" fill=\"none\"/>", n(l.plot.x), n(t.pos), n(l.plot.right()));
+                svg_text(g, (l.plot.x - 16.0, t.pos + l.axis_size * 0.35), &axis("end", &c.text), &t.label);
+            }
+        }
     }
     for cat in &l.categories {
-        svg_text(g, (cat.x, cat.y + l.axis_size), &TextStyle { size: l.axis_size, weight: 400, anchor: "middle", color: &c.text, family: &l.font_family }, &cat.text);
+        if l.horizontal {
+            svg_text(g, (cat.x, cat.y + l.axis_size * 0.35), &axis("end", &c.text), &cat.text);
+        } else if l.kind == "heatmap" {
+            svg_text(g, (cat.x, cat.y), &axis("middle", &c.text), &cat.text);
+        } else {
+            svg_text(g, (cat.x, cat.y + l.axis_size), &axis("middle", &c.text), &cat.text);
+        }
+    }
+    for (row, s) in l.series.iter().enumerate().filter(|_| l.kind == "heatmap") {
+        svg_text(g, (l.plot.x - 16.0, l.cells.get(row * l.categories.len().max(1)).map_or(0.0, |c| c.rect.y + c.rect.h / 2.0 + l.axis_size * 0.35)), &axis("end", &c.text), &s.name);
+    }
+    for cell in &l.cells {
+        let r = cell.rect;
+        let _ = write!(g, "<path d=\"{}\" fill=\"{}\"/>", rrect(r, &Radii { tl: 6.0, tr: 6.0, br: 6.0, bl: 6.0 }), cell.color);
+        svg_text(g, (r.x + r.w / 2.0, r.y + r.h / 2.0 + l.label_size * 0.35), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color: &cell.text_color, family: fam }, &cell.label);
+    }
+    for s in &l.series {
+        for b in &s.bars {
+            let r = b.rect;
+            let radii = if l.horizontal || b.role == "range" { Radii::default() } else { Radii { tl: 6.0, tr: 6.0, br: 0.0, bl: 0.0 } };
+            let _ = write!(g, "<path d=\"{}\" fill=\"{}\"/>", rrect(r, &radii), b.color);
+            if b.show_label {
+                let color = if b.label_inside { "#ffffff" } else { "#1f2933" };
+                if l.horizontal {
+                    svg_text(g, (r.x + r.w + 12.0, b.label_y), &TextStyle { size: l.label_size, weight: 700, anchor: "start", color, family: fam }, &b.label);
+                } else {
+                    svg_text(g, (r.x + r.w / 2.0, b.label_y), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color, family: fam }, &b.label);
+                }
+            }
+        }
+        draw_line_series(g, l, s);
+    }
+    if let Some((x, y0, y1)) = l.target {
+        let _ = write!(g, "<path d=\"M{} {}V{}\" stroke=\"#1f2933\" stroke-width=\"6\" fill=\"none\"/>", n(x), n(y0 + 6.0), n(y1 - 6.0));
+    }
+    for e in &l.events {
+        let _ = write!(g, "<path d=\"M{} {}V{}\" stroke=\"{}\" stroke-width=\"2\" stroke-dasharray=\"4 6\" fill=\"none\"/>", n(e.x), n(e.y0), n(e.y1), c.text);
+        svg_text(g, (e.x + 8.0, e.y0 + l.axis_size), &TextStyle { size: l.axis_size, weight: 700, anchor: "start", color: &c.text, family: fam }, &e.label);
+    }
+    for arc in &l.arcs {
+        let _ = write!(g, "<path d=\"{}\" fill=\"{}\" stroke=\"#ffffff\" stroke-width=\"3\"/>", arc.d, arc.color);
+        if !arc.label.is_empty() {
+            svg_text(g, (arc.label_x, arc.label_y + l.label_size * 0.35), &TextStyle { size: l.label_size, weight: 700, anchor: "middle", color: "#ffffff", family: fam }, &arc.label);
+        }
+    }
+    if let Some((text, x, y)) = &l.center {
+        svg_text(g, (*x, *y + l.label_size * 0.9 * 0.5 + 20.0), &TextStyle { size: l.label_size * 2.2, weight: 700, anchor: "middle", color: "#1f2933", family: fam }, text);
     }
     if let Some(r) = &l.reference {
-        let _ = write!(g, "<path d=\"M{} {}H{}\" stroke=\"{}\" stroke-width=\"3\" stroke-dasharray=\"12 8\" fill=\"none\"/>", n(r.x0), n(r.y), n(r.x1), c.reference);
-        svg_text(g, (r.x1, r.y - 12.0), &TextStyle { size: l.axis_size, weight: 700, anchor: "end", color: &c.reference, family: &l.font_family }, &r.label);
+        let (d, lx, ly, anchor) = if l.horizontal {
+            (format!("M{} {}V{}", n(r.pos), n(r.from), n(r.to)), r.pos, r.from - 8.0, "middle")
+        } else {
+            (format!("M{} {}H{}", n(r.from), n(r.pos), n(r.to)), r.to, r.pos - 12.0, "end")
+        };
+        let _ = write!(g, "<path d=\"{d}\" stroke=\"{}\" stroke-width=\"3\" stroke-dasharray=\"12 8\" fill=\"none\"/>", c.reference);
+        svg_text(g, (lx, ly), &TextStyle { size: l.axis_size, weight: 700, anchor, color: &c.reference, family: fam }, &r.label);
+    }
+    for it in &l.legend {
+        let _ = write!(g, "<path d=\"M{} {}h24v24h-24Z\" fill=\"{}\"/>", n(it.x), n(it.y), it.color);
+        svg_text(g, (it.x + 36.0, it.y + 20.0), &axis("start", &c.text), &it.name);
+    }
+    for e in &l.end_labels {
+        svg_text(g, (e.x, e.y), &TextStyle { size: l.axis_size, weight: 700, anchor: "start", color: &e.color, family: fam }, &e.text);
+    }
+}
+
+fn draw_line_series(g: &mut String, l: &crate::chart::ChartLayout, s: &crate::chart::SeriesLayout) {
+    if s.points.is_empty() {
+        return;
+    }
+    let pts: Vec<String> = s.points.iter().map(|p| format!("{} {}", n(p.x), n(p.y))).collect();
+    if l.kind == "area" {
+        let (first, last) = (&s.points[0], &s.points[s.points.len() - 1]);
+        let _ = write!(g, "<path d=\"M{}L{}L{} {}L{} {}Z\" fill=\"{}\" fill-opacity=\"0.25\"/>", pts[0], pts.join("L"), n(last.x), n(l.plot.bottom()), n(first.x), n(l.plot.bottom()), s.color);
+    }
+    let split = s.points.iter().position(|p| p.forecast).unwrap_or(s.points.len());
+    let solid_end = if split < s.points.len() { split } else { s.points.len() - 1 };
+    let _ = write!(g, "<path d=\"M{}\" stroke=\"{}\" stroke-width=\"4\" stroke-linejoin=\"round\" fill=\"none\"/>", pts[..=solid_end].join("L"), s.color);
+    if split < s.points.len() && split > 0 {
+        let _ = write!(g, "<path d=\"M{}\" stroke=\"{}\" stroke-width=\"4\" stroke-dasharray=\"10 8\" fill=\"none\"/>", pts[split - 1..].join("L"), s.color);
+    }
+    for p in &s.points {
+        let (fill, stroke) = if p.forecast { ("#ffffff", s.color.as_str()) } else { (s.color.as_str(), s.color.as_str()) };
+        let _ = write!(g, "<circle cx=\"{}\" cy=\"{}\" r=\"6\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"3\"/>", n(p.x), n(p.y));
     }
 }
 

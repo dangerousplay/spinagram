@@ -84,14 +84,25 @@ export const Table = ({ columns, rows, numeric }: { columns: string[]; rows: (st
   </table>
 );
 
-/** A native column chart: declare it once; the preview draws it and PowerPoint gets a data-editable chart. */
+/** A chart: declare it once; the preview draws it and PowerPoint gets a native, data-editable chart. */
 export type ChartSpec = {
-  type: "column";
+  type: "column" | "bar" | "stacked" | "line" | "area" | "waterfall" | "doughnut" | "ring" | "bullet" | "heatmap";
   categories: string[];
-  series: { name: string; values: number[] }[];
+  series: { name: string; values: number[]; slot?: number }[];
   reference?: { value: number; label: string };
+  bands?: { from: number; to: number; label: string }[];
+  events?: { category: number; label: string }[];
   highlight?: number;
+  forecastFrom?: number;
   valueLabels?: boolean;
+  endLabels?: boolean;
+  legend?: boolean;
+  centerLabel?: string;
+  value?: number;
+  max?: number;
+  target?: number;
+  ranges?: number[];
+  totals?: number[];
 };
 export const Chart = ({ spec, width, height, id }: { spec: ChartSpec; width: number; height: number; id?: string }) => (
   <div id={id} data-sp-kind="chart" data-sp-chart={JSON.stringify(spec)} style={{ width, height }} />

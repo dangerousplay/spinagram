@@ -14,7 +14,7 @@ from typing import Any
 from lxml import etree
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
-from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_MARK
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_TICK_MARK
 from pptx.enum.dml import MSO_LINE
 from pptx.enum.shapes import MSO_CONNECTOR
 from pptx.dml.color import RGBColor
@@ -294,48 +294,63 @@ def _hex(color: str) -> RGBColor:
     return RGBColor.from_string(color.lstrip("#").upper())
 
 
-def _chart(slide, node: dict) -> None:
-    """A native, data-editable column chart; its plot area is pinned to the IR layout so the annotation shapes line up."""
-    spec, lay = node["data"]["spec"], node["data"]["layout"]
-    series = spec["series"][0]
-    data = CategoryChartData()
-    data.categories = spec["categories"]
-    data.add_series(series["name"], series["values"])
+def _textbox(slide, name: str, x: float, y: float, w: float, h: float, text: str, *, size: float, color: str,
+             bold: bool = False, align=PP_ALIGN.LEFT, family: str = "Noto Sans") -> None:
+    box = slide.shapes.add_textbox(emu(x), emu(y), emu(w), emu(h))
+    box.name = name
+    tf = box.text_frame
+    tf.word_wrap = True  # fixed-width box: alignment is relative to it
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    para = tf.paragraphs[0]
+    para.alignment = align
+    run = para.add_run()
+    run.text = text
+    run.font.name, run.font.size, run.font.bold = family, Pt(size * PT_PER_PX), bold
+    run.font.color.rgb = _hex(color)
+
+
+def _rect_shape(slide, name: str, r: dict, color: str, alpha: float = 1.0, radius: float = 0.0) -> None:
+    kind = MSO_SHAPE.ROUNDED_RECTANGLE if radius else MSO_SHAPE.RECTANGLE
+    shp = slide.shapes.add_shape(kind, emu(r["x"]), emu(r["y"]), emu(r["w"]), emu(r["h"]))
+    shp.name = name
+    _unstyle(shp)
+    shp.fill.solid()
+    shp.fill.fore_color.rgb = _hex(color)
+    if alpha < 1.0:
+        _set_alpha(shp._element.spPr.find(qn("a:solidFill")), alpha)  # noqa: SLF001
+    if radius:
+        shp.adjustments[0] = min(0.5, radius / max(1.0, min(r["w"], r["h"])))
+    _no_line(shp)
+
+
+def _line_shape(slide, name: str, x0: float, y0: float, x1: float, y1: float, color: str, width_px: float, dash=None) -> None:
+    ln = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, emu(x0), emu(y0), emu(x1), emu(y1))
+    ln.name = name
+    _unstyle(ln)
+    ln.line.color.rgb = _hex(color)
+    ln.line.width = Pt(width_px * PT_PER_PX)
+    if dash:
+        ln.line.dash_style = dash
+
+
+def _pin_plot(chart, lay: dict, box: dict) -> None:
+    """Fix the inner plot area to ``box`` (slide px) so PowerPoint cannot re-flow it and annotation shapes line up."""
     f = lay["frame"]
-    gf = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, emu(f["x"]), emu(f["y"]), emu(f["w"]), emu(f["h"]), data)
-    gf.name = node["id"]
-    chart = gf.chart
-    chart.has_legend = False
-    chart.has_title = False
-    chart.font.name = lay["font_family"]
+    plot_area = chart._chartSpace.chart.plotArea  # noqa: SLF001
+    for old in plot_area.findall(qn("c:layout")):
+        plot_area.remove(old)
+    layout = etree.Element(qn("c:layout"))
+    ml = etree.SubElement(layout, qn("c:manualLayout"))
+    for tag, val in (("layoutTarget", "inner"), ("xMode", "edge"), ("yMode", "edge"),
+                     ("x", (box["x"] - f["x"]) / f["w"]), ("y", (box["y"] - f["y"]) / f["h"]),
+                     ("w", box["w"] / f["w"]), ("h", box["h"] / f["h"])):
+        etree.SubElement(ml, qn(f"c:{tag}")).set("val", val if isinstance(val, str) else f"{val:.6f}")
+    plot_area.insert(0, layout)
+
+
+def _style_axes(chart, lay: dict, horizontal: bool) -> None:
     colors = lay["colors"]
-    plot = chart.plots[0]
-    plot.gap_width = round(lay["gap"] * 100)
-    plot.vary_by_categories = False
-    ser = plot.series[0]
-    ser.format.fill.solid()
-    ser.format.fill.fore_color.rgb = _hex(colors["accent"])
-    for bar in lay["bars"]:
-        if bar["highlighted"]:
-            pt = ser.points[bar["index"]]
-            pt.format.fill.solid()
-            pt.format.fill.fore_color.rgb = _hex(colors["highlight"])
-    if spec.get("valueLabels", True):
-        plot.has_data_labels = True
-        dl = plot.data_labels
-        dl.position = XL_LABEL_POSITION.OUTSIDE_END
-        dl.font.size = Pt(lay["label_size"] * PT_PER_PX)
-        dl.font.bold = True
-        dl.font.color.rgb = RGBColor(0x1F, 0x29, 0x33)
-        dl.number_format = "General"
-        dl.number_format_is_linked = False
-        for bar in lay["bars"]:
-            if bar.get("label_inside"):  # above the bar the label would touch the reference line
-                pdl = ser.points[bar["index"]].data_label
-                pdl.position = XL_LABEL_POSITION.INSIDE_END
-                pdl.font.size = Pt(lay["label_size"] * PT_PER_PX)
-                pdl.font.bold = True
-                pdl.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
     va, ca = chart.value_axis, chart.category_axis
     va.minimum_scale, va.maximum_scale, va.major_unit = 0, lay["y_max"], lay["y_step"]
     va.has_major_gridlines = True
@@ -349,38 +364,248 @@ def _chart(slide, node: dict) -> None:
     ca.format.line.color.rgb = _hex(colors["text"])
     ca.format.line.width = Pt(1)
     ca.major_tick_mark = XL_TICK_MARK.NONE
-    plot_area = chart._chartSpace.chart.plotArea  # noqa: SLF001
-    for old in plot_area.findall(qn("c:layout")):
-        plot_area.remove(old)
-    p = lay["plot"]
-    layout = etree.Element(qn("c:layout"))
-    ml = etree.SubElement(layout, qn("c:manualLayout"))
-    for tag, val in (("layoutTarget", "inner"), ("xMode", "edge"), ("yMode", "edge"),
-                     ("x", (p["x"] - f["x"]) / f["w"]), ("y", (p["y"] - f["y"]) / f["h"]),
-                     ("w", p["w"] / f["w"]), ("h", p["h"] / f["h"])):
-        etree.SubElement(ml, qn(f"c:{tag}")).set("val", val if isinstance(val, str) else f"{val:.6f}")
-    plot_area.insert(0, layout)
+    skip = lay.get("label_skip", 1)
+    if skip > 1 and not horizontal:  # the same thinning rule as the preview
+        cat_ax = ca._element  # noqa: SLF001
+        for tag in ("c:tickLblSkip", "c:tickMarkSkip"):
+            for old in cat_ax.findall(qn(tag)):
+                cat_ax.remove(old)
+        el = etree.SubElement(cat_ax, qn("c:tickLblSkip"))
+        el.set("val", str(skip))
+        nm = cat_ax.find(qn("c:noMultiLvlLbl"))
+        if nm is not None:
+            cat_ax.remove(el)
+            nm.addprevious(el)
+
+
+def _data_labels(plot, lay: dict) -> None:
+    plot.has_data_labels = True
+    dl = plot.data_labels
+    dl.position = XL_LABEL_POSITION.OUTSIDE_END
+    dl.font.size = Pt(lay["label_size"] * PT_PER_PX)
+    dl.font.bold = True
+    dl.font.color.rgb = RGBColor(0x1F, 0x29, 0x33)
+    dl.number_format = "General"
+    dl.number_format_is_linked = False
+
+
+def _annotations(slide, node: dict, lay: dict) -> None:
+    """Bands, events, reference line, end labels: native shapes positioned from the layout numbers."""
+    colors, nid, fam = lay["colors"], node["id"], lay["font_family"]
+    for i, b in enumerate(lay["bands"]):
+        _rect_shape(slide, f"{nid}#band{i}", b["rect"], colors["positive"], 0.18)
+        _textbox(slide, f"{nid}#band{i}-label", b["rect"]["x"] + 12, b["rect"]["y"] + 4, 400, lay["axis_size"] * 1.4, b["label"],
+                 size=lay["axis_size"], color=colors["positive"], bold=True, family=fam)
+    for i, e in enumerate(lay["events"]):
+        _line_shape(slide, f"{nid}#event{i}", e["x"], e["y0"], e["x"], e["y1"], colors["text"], 2, MSO_LINE.ROUND_DOT)
+        _textbox(slide, f"{nid}#event{i}-label", e["x"] + 8, e["y0"], 300, lay["axis_size"] * 1.4, e["label"], size=lay["axis_size"], color=colors["text"], bold=True, family=fam)
     ref = lay.get("reference")
     if ref:
-        line = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, emu(ref["x0"]), emu(ref["y"]), emu(ref["x1"]), emu(ref["y"]))
-        line.name = f"{node['id']}#reference"
-        _unstyle(line)
-        line.line.color.rgb = _hex(colors["reference"])
-        line.line.width = Pt(3 * PT_PER_PX)
-        line.line.dash_style = MSO_LINE.DASH
-        box = slide.shapes.add_textbox(emu(ref["x1"] - 300), emu(ref["y"] - 12 - lay["axis_size"] * 1.4), emu(300), emu(lay["axis_size"] * 1.4))
-        box.name = f"{node['id']}#reference-label"
-        tf = box.text_frame
-        tf.word_wrap = True  # a fixed-width box: right alignment is relative to it (wrap=none boxes anchor left)
-        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-        para = tf.paragraphs[0]
-        para.alignment = PP_ALIGN.RIGHT
-        run = para.add_run()
-        run.text = ref["label"]
-        run.font.name = lay["font_family"]
-        run.font.size = Pt(lay["axis_size"] * PT_PER_PX)
-        run.font.bold = True
-        run.font.color.rgb = _hex(colors["reference"])
+        if lay["horizontal"]:
+            _line_shape(slide, f"{nid}#reference", ref["pos"], ref["from"], ref["pos"], ref["to"], colors["reference"], 3, MSO_LINE.DASH)
+            _textbox(slide, f"{nid}#reference-label", ref["pos"] - 150, ref["from"] - 8 - lay["axis_size"] * 1.4, 300, lay["axis_size"] * 1.4, ref["label"],
+                     size=lay["axis_size"], color=colors["reference"], bold=True, align=PP_ALIGN.CENTER, family=fam)
+        else:
+            _line_shape(slide, f"{nid}#reference", ref["from"], ref["pos"], ref["to"], ref["pos"], colors["reference"], 3, MSO_LINE.DASH)
+            _textbox(slide, f"{nid}#reference-label", ref["to"] - 300, ref["pos"] - 12 - lay["axis_size"] * 1.4, 300, lay["axis_size"] * 1.4, ref["label"],
+                     size=lay["axis_size"], color=colors["reference"], bold=True, align=PP_ALIGN.RIGHT, family=fam)
+    for i, e in enumerate(lay["end_labels"]):
+        _textbox(slide, f"{nid}#end{i}", e["x"], e["y"] - lay["axis_size"], 220, lay["axis_size"] * 1.4, e["text"], size=lay["axis_size"], color=e["color"], bold=True, family=fam)
+
+
+def _chart(slide, node: dict) -> None:
+    """A native, data-editable chart (or native shapes for a heatmap); the plot area is pinned to the IR layout."""
+    spec, lay = node["data"]["spec"], node["data"]["layout"]
+    kind, f = lay["kind"], lay["frame"]
+    if kind == "heatmap":
+        _heatmap(slide, node, lay)
+        return
+    data = CategoryChartData()
+    flip = lay["horizontal"]  # PowerPoint draws the first category of a bar chart at the bottom: feed them in reverse
+    cats = [c["text"] for c in lay["categories"]]
+    data.categories = (cats[::-1] if flip else cats) if kind not in ("doughnut", "ring") else [a["name"] for a in lay["arcs"]]
+    n_cat = len(cats)
+
+    def order(values):
+        return list(values)[::-1] if flip else list(values)
+
+    series = lay["series"]
+    if kind in ("doughnut", "ring"):
+        data.add_series(spec["series"][0]["name"], [a["value"] for a in lay["arcs"]])
+        ctype = XL_CHART_TYPE.DOUGHNUT
+    elif kind == "waterfall":
+        steps = _waterfall_series(spec)
+        data.add_series("base", steps[0])
+        data.add_series(spec["series"][0]["name"], steps[1])
+        ctype = XL_CHART_TYPE.COLUMN_STACKED
+    elif kind == "bullet":
+        rng = sorted(spec["ranges"], reverse=True)
+        for r in rng:
+            data.add_series(f"range {r:g}", [r] * n_cat)
+        data.add_series(spec["series"][0]["name"], order(spec["series"][0]["values"]))
+        ctype = XL_CHART_TYPE.BAR_CLUSTERED
+    else:
+        for s in spec["series"]:
+            data.add_series(s["name"], order(s["values"]))
+        ctype = {"column": XL_CHART_TYPE.COLUMN_CLUSTERED, "bar": XL_CHART_TYPE.BAR_CLUSTERED, "stacked": XL_CHART_TYPE.COLUMN_STACKED,
+                 "line": XL_CHART_TYPE.LINE_MARKERS, "area": XL_CHART_TYPE.AREA}[kind]
+    gf = slide.shapes.add_chart(ctype, emu(f["x"]), emu(f["y"]), emu(f["w"]), emu(f["h"]), data)
+    gf.name = node["id"]
+    chart = gf.chart
+    chart.has_title = False
+    chart.font.name = lay["font_family"]
+    colors = lay["colors"]
+    plot = chart.plots[0]
+    if kind in ("doughnut", "ring"):
+        _doughnut(slide, node, chart, lay)
+        return
+    chart.has_legend = bool(lay["legend"])
+    if chart.has_legend:
+        chart.legend.include_in_layout = False
+        chart.legend.position = XL_LEGEND_POSITION.TOP
+        chart.legend.font.size = Pt(lay["axis_size"] * PT_PER_PX)
+        chart.legend.font.color.rgb = _hex(colors["text"])
+    horizontal = lay["horizontal"]
+    if kind in ("column", "bar", "stacked", "waterfall", "bullet"):
+        plot.gap_width = round(lay["gap"] * 100) if kind != "bullet" else 40
+        plot.vary_by_categories = False
+    if kind in ("stacked", "waterfall"):
+        plot.overlap = 100
+    if kind == "bullet":
+        plot.overlap = 100
+    if kind == "waterfall":
+        base_ser, ser = plot.series[0], plot.series[1]
+        base_ser.format.fill.background()
+        base_ser.format.line.fill.background()
+        ser.format.fill.solid()
+        ser.format.fill.fore_color.rgb = _hex(series[0]["color"])
+        for b in series[0]["bars"]:
+            pt = ser.points[b["index"]]
+            pt.format.fill.solid()
+            pt.format.fill.fore_color.rgb = _hex(b["color"])
+            if spec.get("valueLabels", True):
+                dl = pt.data_label
+                dl.position = XL_LABEL_POSITION.INSIDE_END
+                tf = dl.text_frame
+                tf.text = b["label"]
+                tf.paragraphs[0].runs[0].font.size = Pt(lay["label_size"] * PT_PER_PX)
+                tf.paragraphs[0].runs[0].font.bold = True
+                tf.paragraphs[0].runs[0].font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+    elif kind == "bullet":
+        shades, nr = ["#c9d0d8", "#dde2e8", "#eef1f4"], len(spec["ranges"])
+        for i, ser in enumerate(plot.series):
+            ser.format.fill.solid()
+            if i < nr:  # series run from the widest range down: the widest gets the lightest shade
+                ser.format.fill.fore_color.rgb = _hex(shades[min(nr - 1 - i, 2)])
+            else:
+                ser.format.fill.fore_color.rgb = _hex(series[1]["color"])
+    else:
+        for i, ser in enumerate(plot.series):
+            color = series[i]["color"]
+            if kind in ("line",):
+                ser.format.line.color.rgb = _hex(color)
+                ser.format.line.width = Pt(4 * PT_PER_PX)
+                ser.smooth = False
+                ser.marker.format.fill.solid()
+                ser.marker.format.fill.fore_color.rgb = _hex(color)
+                ser.marker.format.line.color.rgb = _hex(color)
+                for p in series[i]["points"]:
+                    if p["forecast"] and p["x"] != series[i]["points"][0]["x"]:
+                        idx = series[i]["points"].index(p)
+                        ser.points[idx].format.line.dash_style = MSO_LINE.DASH
+                        ser.points[idx].format.line.color.rgb = _hex(color)
+            else:
+                ser.format.fill.solid()
+                ser.format.fill.fore_color.rgb = _hex(color)
+                if kind == "area":
+                    _set_alpha(ser._element.spPr.find(qn("a:solidFill")), 0.45)  # noqa: SLF001
+            if kind in ("column", "bar") and len(plot.series) == 1:
+                for bar in series[0]["bars"]:
+                    if bar["highlighted"]:
+                        pt = ser.points[n_cat - 1 - bar["index"] if flip else bar["index"]]
+                        pt.format.fill.solid()
+                        pt.format.fill.fore_color.rgb = _hex(colors["highlight"])
+    if kind in ("column", "bar") and len(plot.series) == 1 and spec.get("valueLabels", True):
+        _data_labels(plot, lay)
+        for bar in series[0]["bars"]:
+            if bar["label_inside"]:  # above the bar the label would touch the reference line
+                pdl = plot.series[0].points[n_cat - 1 - bar["index"] if flip else bar["index"]].data_label
+                pdl.position = XL_LABEL_POSITION.INSIDE_END
+                pdl.font.size = Pt(lay["label_size"] * PT_PER_PX)
+                pdl.font.bold = True
+                pdl.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+    _style_axes(chart, lay, horizontal)
+    _pin_plot(chart, lay, lay["plot"])
+    _annotations(slide, node, lay)
+    if lay.get("target"):
+        x, y0, y1 = lay["target"]
+        _line_shape(slide, f"{node['id']}#target", x, y0 + 6, x, y1 - 6, "#1F2933", 6)
+
+
+def _waterfall_series(spec: dict) -> tuple[list[float], list[float]]:
+    run, base, height = 0.0, [], []
+    for i, v in enumerate(spec["series"][0]["values"]):
+        if i in spec.get("totals", []):
+            base.append(0.0)
+            height.append(v)
+            run = v
+        else:
+            nxt = run + v
+            base.append(min(run, nxt))
+            height.append(abs(v))
+            run = nxt
+    return base, height
+
+
+def _doughnut(slide, node: dict, chart, lay: dict) -> None:
+    plot = chart.plots[0]
+    chart.has_legend = bool(lay["legend"])
+    if chart.has_legend:
+        chart.legend.include_in_layout = False
+        chart.legend.position = XL_LEGEND_POSITION.TOP
+        chart.legend.font.size = Pt(lay["axis_size"] * PT_PER_PX)
+    plot.vary_by_categories = True
+    ser = plot.series[0]
+    for i, arc in enumerate(lay["arcs"]):
+        pt = ser.points[i]
+        pt.format.fill.solid()
+        pt.format.fill.fore_color.rgb = _hex(arc["color"])
+        pt.format.line.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+    hole = chart._chartSpace.xpath(".//c:doughnutChart/c:holeSize")  # noqa: SLF001
+    if hole:
+        hole[0].set("val", str(round(lay["hole"] * 100)))
+    if lay["kind"] == "doughnut":
+        plot.has_data_labels = True
+        dl = plot.data_labels
+        dl.font.size = Pt(lay["label_size"] * PT_PER_PX)
+        dl.font.bold = True
+        dl.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        dl.number_format, dl.number_format_is_linked = "General", False
+    cx, cy, r = lay["circle"]
+    _pin_plot(chart, lay, {"x": cx - r, "y": cy - r, "w": 2 * r, "h": 2 * r})
+    if lay.get("center"):
+        text, x, y = lay["center"]
+        size = lay["label_size"] * 2.2
+        _textbox(slide, f"{node['id']}#center", x - r * lay["hole"], y - size, 2 * r * lay["hole"], size * 2, text,
+                 size=size, color="#1F2933", bold=True, align=PP_ALIGN.CENTER, family=lay["font_family"])
+
+
+def _heatmap(slide, node: dict, lay: dict) -> None:
+    """No native chart type: native rectangles with a value label each, plus row and column labels."""
+    nid, fam, colors = node["id"], lay["font_family"], lay["colors"]
+    for c in lay["categories"]:
+        _textbox(slide, f"{nid}#col{c['index']}", c["x"] - 100, c["y"] - lay["axis_size"], 200, lay["axis_size"] * 1.4, c["text"],
+                 size=lay["axis_size"], color=colors["text"], align=PP_ALIGN.CENTER, family=fam)
+    ncols = max(1, len(lay["categories"]))
+    for i, cell in enumerate(lay["cells"]):
+        r = cell["rect"]
+        _rect_shape(slide, f"{nid}#cell{i}", r, cell["color"], radius=6)
+        _textbox(slide, f"{nid}#cell{i}-label", r["x"], r["y"], r["w"], r["h"], cell["label"], size=lay["label_size"], color=cell["text_color"],
+                 bold=True, align=PP_ALIGN.CENTER, family=fam)
+        if i % ncols == 0:
+            row = lay["series"][i // ncols]["name"]
+            _textbox(slide, f"{nid}#row{i // ncols}", lay["plot"]["x"] - 176, r["y"], 160, r["h"], row, size=lay["axis_size"], color=colors["text"],
+                     align=PP_ALIGN.RIGHT, family=fam)
 
 
 def _opacity(by_id: dict[str, dict], node: dict) -> float:

@@ -152,8 +152,8 @@ def test_reference_line_and_label_are_shapes_aligned_within_two_pixels(chart_ir,
     ref = node["data"]["layout"]["reference"]
     shapes = {s.name: s for s in _shapes(prs)}
     line = shapes[f"{node['id']}#reference"]
-    assert abs(line.top - ref["y"] * PX) <= 2 * PX and abs(line.left - ref["x0"] * PX) <= 2 * PX
-    assert abs(line.width - (ref["x1"] - ref["x0"]) * PX) <= 2 * PX
+    assert abs(line.top - ref["pos"] * PX) <= 2 * PX and abs(line.left - ref["from"] * PX) <= 2 * PX
+    assert abs(line.width - (ref["to"] - ref["from"]) * PX) <= 2 * PX
     assert shapes[f"{node['id']}#reference-label"].text_frame.text == "avg 288"
     # the highlighted bar differs from the others in the chart XML
     chart = next(s for s in _shapes(prs) if s.has_chart).chart

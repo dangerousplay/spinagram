@@ -1,7 +1,7 @@
 # Slides Tasks
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
-**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27; slides wasm 1.63 MB gz, budget 1.7 MB) · M3 In Progress · M2–M6 Planned
+**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27; slides wasm 1.63 MB gz, budget 1.7 MB) · M3 In Progress (C1-C7 done) · M2–M6 Planned
 **M1 progress**: T1–T18 done (T17 `deck serve`: server SVG + SSE + Slides page; verified with a live run). V-01..V-03 fixed.
 
 ## Execution Protocol
@@ -317,6 +317,8 @@ iframe; verified in Chromium (server, browser WASM, dark, DOM fallback). Open: s
 spinagram-core parts) toward 1.7 MB.
 
 # M3: Remaining P1 (charts, QA, data)
+
+Progress: C1-C7 landed in one commit (one geometry rewrite, ten chart types; example deck slides 04-06 show every type). C8, Q1-Q3, D1, D2 open.
 
 | ID | What | Depends | Gate |
 |---|---|---|---|
