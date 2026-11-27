@@ -1,0 +1,32 @@
+/* Slide preset for Tailwind v4: `@import "@spinagram/slides/tailwind.css";` in the deck CSS turns Tailwind on (it imports
+   tailwindcss itself) and maps the deck theme tokens (--sp-*) to Tailwind theme names, so `bg-accent`, `text-muted`,
+   `border-border` and `font-sans` follow the active theme and its dark mode. Utilities keep Tailwind's own scale. */
+@import "tailwindcss";
+
+@theme inline {
+  --color-surface: var(--sp-surface);
+  --color-card: var(--sp-card);
+  --color-text: var(--sp-text);
+  --color-muted: var(--sp-text-muted);
+  --color-border: var(--sp-border);
+  --color-accent: var(--sp-accent);
+  --color-positive: var(--sp-positive);
+  --color-warning: var(--sp-warning);
+  --color-tag-bg: var(--sp-tag-bg);
+  --color-tag-fg: var(--sp-tag-fg);
+  --font-sans: var(--sp-font-body);
+  --default-font-family: var(--sp-font-body);
+}
+
+/* The slide canvas is 1920 x 1080 px: rem is 16 px unless the deck sets the `rem` token (e.g. 20px scales every rem-based
+   utility, spacing and type, by 1.25). */
+@layer base {
+  html {
+    font-size: var(--sp-rem, 16px);
+    color: var(--sp-text);
+    background: var(--sp-surface);
+  }
+}
+
+/* Dark mode follows the deck's `dark` class, like the shadcn-free Tailwind convention. */
+@custom-variant dark (&:where(.dark, .dark *));

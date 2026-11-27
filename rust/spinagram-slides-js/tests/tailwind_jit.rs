@@ -103,3 +103,47 @@ fn timings() {
     let ir = render(&files);
     println!("deck build, tailwind deck (5 slides, warm generator): {:.0} ms, {} slides", t.elapsed().as_secs_f64() * 1e3, ir.slides.len());
 }
+
+fn preset_deck(css: &str, classes: &str, tokens: &[(&str, &str)]) -> DeckIr {
+    let mut files = BTreeMap::new();
+    files.insert("deck.tsx".to_string(), "import { defineDeck } from \"@spinagram/slides\";\nimport \"./tw.css\";\nimport A from \"./a\";\nexport default defineDeck({ slides: [{ id: \"a\", component: A }] });".to_string());
+    files.insert("tw.css".into(), css.into());
+    files.insert("a.tsx".into(), format!("export default () => <div id=\"r\" className=\"{classes}\">x</div>;"));
+    let mut t = default_tokens();
+    t.extend(tokens.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())));
+    let files2 = files.clone();
+    std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(move || {
+            let fonts = ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"].map(|f| std::fs::read(format!("{FONTS}/{f}")).unwrap()).to_vec();
+            render_deck(&RenderInput { files: &files2, entry: "deck.tsx", data: serde_json::json!({}), fonts, tokens: t, t_ms: 0 }).unwrap().1
+        })
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+fn fill_of(ir: &DeckIr) -> String {
+    spinagram_slides::svg::render_svg(&ir.slides[0]).split("fill=\"").nth(1).unwrap().split('"').next().unwrap().to_string()
+}
+
+#[test]
+fn the_slide_preset_maps_theme_tokens_to_tailwind_names() {
+    let css = "@import \"@spinagram/slides/tailwind.css\";";
+    let ir = preset_deck(css, "bg-accent w-[200px] h-[50px]", &[("accent", "#112233")]);
+    assert!(ir.findings.iter().all(|f| f.severity != spinagram_slides::ir::Severity::Error), "{:?}", ir.findings);
+    assert_eq!(fill_of(&ir), "#112233", "bg-accent follows the --sp-accent token");
+    let ir = preset_deck(css, "bg-accent w-[200px] h-[50px]", &[("accent", "#445566")]);
+    assert_eq!(fill_of(&ir), "#445566", "a re-themed deck re-colours without a rebuild of the sheet");
+}
+
+#[test]
+fn the_preset_scales_rem_with_the_rem_token() {
+    let css = "@import \"@spinagram/slides/tailwind.css\";";
+    let w = |tokens: &[(&str, &str)]| {
+        let ir = preset_deck(css, "w-16 h-8 bg-accent", tokens);
+        ir.slides[0].nodes.iter().find(|n| n.id.ends_with('r')).unwrap().rect.w
+    };
+    assert!((w(&[]) - 64.0).abs() < 0.5, "16 px root: w-16 = 4 rem = 64 px");
+    assert!((w(&[("rem", "20px")]) - 80.0).abs() < 0.5, "20 px root scales rem utilities by 1.25");
+}

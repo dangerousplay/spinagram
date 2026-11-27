@@ -4,10 +4,13 @@ import { compile } from 'tailwindcss';
 import indexCss from 'tailwindcss/index.css' with { type: 'text' };
 import themeCss from 'tailwindcss/theme.css' with { type: 'text' };
 import preflightCss from 'tailwindcss/preflight.css' with { type: 'text' };
+import presetCss from '../slides-lib/tailwind.css' with { type: 'text' };
 import utilitiesCss from 'tailwindcss/utilities.css' with { type: 'text' };
 
 const sheets = { 'index.css': indexCss, 'theme.css': themeCss, 'preflight.css': preflightCss, 'utilities.css': utilitiesCss };
+const PRESET = '@spinagram/slides/tailwind.css';
 const stylesheet = (id) => {
+  if (id === PRESET) return { path: 'virtual:spinagram/tailwind.css', base: '/', content: presetCss };
   const m = /^(?:tailwindcss(?:\/(\w+)(?:\.css)?)?|\.\/(\w+)\.css)$/.exec(id);
   if (!m) return null;
   const name = (m[1] || m[2] || 'index') + '.css';

@@ -79,7 +79,14 @@ pub fn link(files: &BTreeMap<String, String>, entry: &str) -> Result<Linked, Vec
         };
         let mut map = BTreeMap::new();
         for spec in &module.imports {
-            if std::path::Path::new(spec).extension().is_some_and(|e| e.eq_ignore_ascii_case("css")) {
+            if spec == crate::tailwind::PRESET {
+                // the slide preset: Tailwind plus the theme-token mapping, expanded by the generator (SLD-37)
+                let sheet = format!("@import \"{spec}\";");
+                if !css.contains(&sheet) {
+                    css.push(sheet);
+                }
+                map.insert(spec.clone(), "__css".to_string());
+            } else if std::path::Path::new(spec).extension().is_some_and(|e| e.eq_ignore_ascii_case("css")) {
                 match resolve_exact(&id, spec, files) {
                     Some(p) => {
                         if !css.contains(&files[&p]) {
@@ -147,6 +154,13 @@ mod tests {
         let f = files(&[("deck.tsx", "import './x.css';"), ("x.css", ".a{color:red}")]);
         let l = link(&f, "deck.tsx").unwrap();
         assert_eq!(l.css, vec![".a{color:red}"]);
+    }
+
+    #[test]
+    fn the_slide_preset_import_becomes_a_tailwind_sheet() {
+        let f = files(&[("deck.tsx", "import '@spinagram/slides/tailwind.css';")]);
+        let l = link(&f, "deck.tsx").unwrap();
+        assert_eq!(l.css, vec!["@import \"@spinagram/slides/tailwind.css\";"]);
     }
 
     #[test]
