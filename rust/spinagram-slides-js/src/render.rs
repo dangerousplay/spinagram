@@ -302,6 +302,22 @@ export default () => <Frame><Text>{tpl("Lead time is {{lead_time}} and again {{ 
     }
 
     #[test]
+    fn layered_author_css_beats_the_library_base_layer() {
+        // Tailwind v4 emits spacing utilities inside `@layer utilities`; the library reset must not outrank them (V-10)
+        let css = "@layer theme { :root { --spacing: 4px; } } @layer utilities { .p-10 { padding: calc(var(--spacing) * 10); } }";
+        let files = deck(&[
+            ("u.css", css),
+            ("slides/title.tsx", r#"import "../u.css";
+import { Frame } from "@spinagram/slides";
+export default () => <Frame><div className="p-10" id="pad" style={{ width: 400 }}><div id="in" style={{ height: 20 }}>x</div></div></Frame>;"#),
+        ]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        let title = &ir.slides[0];
+        let (outer, inner) = (title.node("pad").unwrap().rect, title.node("in").unwrap().rect);
+        assert!((inner.x - outer.x - 40.0).abs() < 0.5 && (inner.y - outer.y - 40.0).abs() < 0.5, "padding was {} / {}", inner.x - outer.x, inner.y - outer.y);
+    }
+
+    #[test]
     fn compile_errors_stop_the_render_with_file_and_line() {
         let files = deck(&[("slides/title.tsx", "export default () => <div>;")]);
         let e = render_deck(&input(&files)).map(|_| ()).unwrap_err();
