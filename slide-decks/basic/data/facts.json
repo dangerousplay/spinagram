@@ -1,0 +1,4 @@
+{"facts": [
+  {"id": "lead_time", "label": "Median lead time", "format": "float", "decimals": 1, "value": 4.2},
+  {"id": "deploys", "label": "Deploys per week", "format": "int", "value": 312}
+]}

@@ -138,6 +138,22 @@ reference architectures styled only with CSS.
 
 ![Order fulfilment activity with swimlanes](https://dangerousplay.github.io/spinagram/assets/demo/b03.svg)
 
+## Slides (preview)
+
+Presentations written as React + TSX, rendered natively (no browser, no Node): oxc compiles the TSX, React runs in an
+embedded JS engine under a deterministic clock, and a Rust layout engine produces slides that export to a PowerPoint whose
+text, shapes, tables and charts are native and editable.
+
+```bash
+spinagram deck new my-deck          # deck.tsx, slides/*.tsx, data/ (neutral example content)
+spinagram deck check my-deck        # overlaps, off-slide elements, unsupported CSS, missing data ids; exit 1 on errors
+spinagram deck build my-deck -f pptx   # or -f svg (one file per slide) / -f json (the slide IR)
+```
+
+Every number comes from a source declared in `deck.tsx` (`fact("id")`, `csv("name")`, `json("name")`); a missing id fails the
+build and the speaker notes list where each number came from. See `slide-decks/basic` and `.specs/features/slides/`.
+`spinagram deck deck.yaml` keeps building the diagram HTML deck.
+
 ## Outputs
 
 | Format | What you get |
