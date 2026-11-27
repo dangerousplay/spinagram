@@ -243,35 +243,35 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 
 | Requirement ID | Story | Phase | Status |
 |---|---|---|---|
-| SLD-01 | P1 author: slide discovery + 1920×1080 preview | Specify | In Tasks (T5,T16,T17) |
-| SLD-02 | P1 author: live reload ≤ 1 s | Specify | In Tasks (T17,W4) |
-| SLD-03 | P1 author: theme tokens + light/dark | Specify | In Tasks (T3,P5) |
-| SLD-04 | P1 author: neutral default theme | Specify | In Tasks (T3,T8) |
-| SLD-05 | P1 export: shapes/text runs/tables native | Specify | In Tasks (T1,T4,T11,T12) |
-| SLD-06 | P1 export: browser line breaks preserved | Specify | In Tasks (T2,T4,T11) |
-| SLD-07 | P1 export: images/icons as SVG+PNG pictures | Specify | In Tasks (T11,P4) |
-| SLD-08 | P1 export: native bullets | Specify | In Tasks (T12,Q3) |
-| SLD-09 | P1 export: notes + provenance | Specify | In Tasks (T11,D1) |
-| SLD-10 | P1 charts: SVG preview + native PPTX chart (10 types incl. waterfall/bullet/heatmap) | Specify | In Tasks (T13,T14,C1-C4) |
-| SLD-11 | P1 charts: annotations aligned in both outputs | Specify | In Tasks (T13,T14,C5) |
-| SLD-12 | P1 charts: legend / end labels rules | Specify | In Tasks (C5) |
-| SLD-13 | P1 charts: fixed categorical order | Specify | In Tasks (T13,C6) |
-| SLD-14 | P1 charts: preview tooltips | Specify | In Tasks (C8) |
-| SLD-15 | P1 data: facts/csv/json sources + `{{id}}` | Specify | In Tasks (T9) |
-| SLD-16 | P1 data: missing id fails build | Specify | In Tasks (T9) |
-| SLD-17 | P1 data: example badge | Specify | In Tasks (T9) |
-| SLD-18 | P1 QA: collisions/text-on-line/outside/clipped | Specify | In Tasks (T15,Q1) |
-| SLD-19 | P1 QA: unsupported-css | Specify | In Tasks (T4,T15) |
-| SLD-20 | P1 QA: palette checks | Specify | In Tasks (Q2) |
-| SLD-21 | P1 QA: exit codes | Specify | In Tasks (T15,T16) |
+| SLD-01 | P1 author: slide discovery + 1920×1080 preview | Specify | Done (T5,T16,T17) |
+| SLD-02 | P1 author: live reload ≤ 1 s | Specify | Done (T17,W4) |
+| SLD-03 | P1 author: theme tokens + light/dark | Specify | Done (T3,P5) |
+| SLD-04 | P1 author: neutral default theme | Specify | Done (T3,T8) |
+| SLD-05 | P1 export: shapes/text runs/tables native | Specify | Done (T1,T4,T11,T12) |
+| SLD-06 | P1 export: browser line breaks preserved | Specify | Done (T2,T4,T11) |
+| SLD-07 | P1 export: images/icons as SVG+PNG pictures | Specify | Done (T11,P4) |
+| SLD-08 | P1 export: native bullets | Specify | Done (T12,Q3) |
+| SLD-09 | P1 export: notes + provenance | Specify | Done (T11,D1) |
+| SLD-10 | P1 charts: SVG preview + native PPTX chart (10 types incl. waterfall/bullet/heatmap) | Specify | Done (T13,T14,C1-C4) |
+| SLD-11 | P1 charts: annotations aligned in both outputs | Specify | Done (T13,T14,C5) |
+| SLD-12 | P1 charts: legend / end labels rules | Specify | Done (C5) |
+| SLD-13 | P1 charts: fixed categorical order | Specify | Done (T13,C6) |
+| SLD-14 | P1 charts: preview tooltips | Specify | Done (C8) |
+| SLD-15 | P1 data: facts/csv/json sources + `{{id}}` | Specify | Done (T9) |
+| SLD-16 | P1 data: missing id fails build | Specify | Done (T9) |
+| SLD-17 | P1 data: example badge | Specify | Done (T9) |
+| SLD-18 | P1 QA: collisions/text-on-line/outside/clipped | Specify | Done (T15,Q1) |
+| SLD-19 | P1 QA: unsupported-css | Specify | Done (T4,T15) |
+| SLD-20 | P1 QA: palette checks | Specify | Done (Q2) |
+| SLD-21 | P1 QA: exit codes | Specify | Done (T15,T16) |
 | SLD-22 | P2 diagrams in slides | - | In Tasks (P1) |
 | SLD-23 | P2 diagrams dark variant | - | In Tasks (P1) |
 | SLD-24 | P2 components from tokens, native export | - | In Tasks (T8,P2) |
 | SLD-25 | P2 `deck new --archetype` | - | In Tasks (T16,P3) |
 | SLD-26 | P2 MCP tools | - | In Tasks (P6) |
 | SLD-27 | P3 more chart forms + data adapters | - | Deferred (hook only) |
-| SLD-28 | P1 author: in-process Rust TSX/CSS toolchain, no Node/bun | Design | In Tasks (T1,T6,T7,T10) |
-| SLD-29 | P1 author: per-slide compile error, others keep rendering | Specify | In Tasks (T6,T17) |
+| SLD-28 | P1 author: in-process Rust TSX/CSS toolchain, no Node/bun | Design | Done (T1,T6,T7,T10) |
+| SLD-29 | P1 author: per-slide compile error, others keep rendering | Specify | Done (T6,T17) |
 | SLD-30 | P2 reuse: icons through the shared resolver | - | In Tasks (P4) |
 | SLD-31 | P2 reuse: one theme directory for slides + diagrams | - | In Tasks (P5) |
 | SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned seam (design §9) |

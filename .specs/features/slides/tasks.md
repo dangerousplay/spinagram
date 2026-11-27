@@ -1,7 +1,7 @@
 # Slides Tasks
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
-**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27; slides wasm 1.63 MB gz, budget 1.7 MB) · M3 In Progress (C1-C7 done) · M2–M6 Planned
+**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27; slides wasm 1.63 MB gz, budget 1.7 MB) · M3 Done (2026-11-27; open: font-missing end to end) · M2–M6 Planned
 **M1 progress**: T1–T18 done (T17 `deck serve`: server SVG + SSE + Slides page; verified with a live run). V-01..V-03 fixed.
 
 ## Execution Protocol
@@ -318,7 +318,7 @@ spinagram-core parts) toward 1.7 MB.
 
 # M3: Remaining P1 (charts, QA, data)
 
-Progress: C1-C7 landed in one commit (one geometry rewrite, ten chart types; example deck slides 04-06 show every type). D2 done (opt-in pixel-diff harness `tests/test_slides_pixel_diff.py`: title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.65 %, parts 2.43 %, compare 1.22 % mean difference). C8 done (`<title>` tooltips per mark, inline SVG in the page). Q1 done (`clipped` via `overflow: hidden` clip rects in the IR; chart `text-on-line` since M1), Q2 done (`palette`: lightness, chroma, contrast, adjacent Delta E under protan/deutan/tritan; the first default palette FAILED three checks and was retuned). Q3, D1 open.
+Progress: C1-C7 landed in one commit (one geometry rewrite, ten chart types; example deck slides 04-06 show every type). D2 done (opt-in pixel-diff harness `tests/test_slides_pixel_diff.py`: title 0.46 %, kpis 0.80 %, chart 1.00 %, trends 0.65 %, parts 2.43 %, compare 1.22 % mean difference). C8 done (`<title>` tooltips per mark, inline SVG in the page). Q1 done (`clipped` via `overflow: hidden` clip rects in the IR; chart `text-on-line` since M1), Q2 done (`palette`: lightness, chroma, contrast, adjacent Delta E under protan/deutan/tritan; the first default palette FAILED three checks and was retuned). D1 done (`tpl("…{{id}}…")`, provenance per use). Q3 done except font-missing end to end: native list bullets with hanging indent, letter-spacing and case verified in PPTX; `font-missing` still needs the requested `font-family` lists (open). **M3 is complete apart from that item.**
 
 | ID | What | Depends | Gate |
 |---|---|---|---|

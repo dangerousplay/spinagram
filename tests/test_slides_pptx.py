@@ -11,6 +11,7 @@ pytest.importorskip("pptx")
 from pptx import Presentation  # noqa: E402
 from pptx.util import Emu  # noqa: E402
 
+from pptx.oxml.ns import qn  # noqa: E402
 from spinagram.backends.slides_pptx import PX, SlideExportError, SlideXml, export_pptx  # noqa: E402
 
 pytestmark = pytest.mark.skipif(rust.core() is None, reason="slides need the Rust core")
@@ -158,3 +159,22 @@ def test_reference_line_and_label_are_shapes_aligned_within_two_pixels(chart_ir,
     # the highlighted bar differs from the others in the chart XML
     chart = next(s for s in _shapes(prs) if s.has_chart).chart
     assert chart.plots[0].series[0].points[5].format.fill.fore_color.rgb != chart.plots[0].series[0].format.fill.fore_color.rgb
+
+
+def test_list_items_become_paragraphs_with_native_bullets_and_keep_case_and_spacing(tmp_path):
+    (tmp_path / "deck.tsx").write_text('import { defineDeck } from "@spinagram/slides";\nimport A from "./a";\nexport default defineDeck({ slides: [{ id: "l", component: A }] });\n')
+    (tmp_path / "a.tsx").write_text('''import { Frame, List } from "@spinagram/slides";
+export default () => <Frame><List items={["First item", "Second item"]} />
+  <p style={{ textTransform: "uppercase", letterSpacing: 4, fontSize: 28 }}>shout</p></Frame>;
+''')
+    ir = slides.build_ir(tmp_path)
+    assert ir["findings"] == []
+    prs = Presentation(export_pptx(ir, tmp_path / "l.pptx"))
+    boxes = [s for s in _shapes(prs) if s.has_text_frame and s.name.endswith("#text")]
+    items = [b for b in boxes if b.text_frame.text in ("First item", "Second item")]
+    assert len(items) == 2, [b.text_frame.text for b in boxes]
+    for b in items:
+        ppr = b.text_frame.paragraphs[0]._p.pPr  # noqa: SLF001
+        assert ppr.find(qn("a:buChar")) is not None and int(ppr.get("marL")) > 0 and int(ppr.get("indent")) == -int(ppr.get("marL"))
+    shout = next(b for b in boxes if b.text_frame.text == "SHOUT")
+    assert shout.text_frame.paragraphs[0].runs[0]._r.rPr.get("spc") == "200"  # noqa: SLF001 (4 px = 2 pt = 200)

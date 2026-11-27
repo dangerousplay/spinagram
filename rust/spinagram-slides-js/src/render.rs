@@ -288,6 +288,20 @@ export default () => <Frame><div style={{ width: 200, height: 40, overflow: "hid
     }
 
     #[test]
+    fn placeholders_in_text_resolve_from_facts_with_provenance_and_missing_ids_fail() {
+        let src = r#"import { Frame, Text, tpl } from "@spinagram/slides";
+export default () => <Frame><Text>{tpl("Lead time is {{lead_time}} and again {{ lead_time }}.")}</Text></Frame>;"#;
+        let files = deck(&[("slides/kpis.tsx", src)]);
+        let (_, ir) = render_deck(&input(&files)).unwrap();
+        let kpis = &ir.slides[1];
+        assert!(kpis.nodes.iter().any(|n| n.text.iter().any(|t| t.text.contains("Lead time is 4.2 d and again 4.2 d."))), "{:?}", ir.findings);
+        assert_eq!(kpis.provenance.len(), 2, "one record per use");
+        let bad = deck(&[("slides/kpis.tsx", &src.replace("{{lead_time}}", "{{nope}}"))]);
+        let (_, ir) = render_deck(&input(&bad)).unwrap();
+        assert!(ir.findings.iter().any(|f| f.rule == "data-missing" && f.message.contains("nope")));
+    }
+
+    #[test]
     fn compile_errors_stop_the_render_with_file_and_line() {
         let files = deck(&[("slides/title.tsx", "export default () => <div>;")]);
         let e = render_deck(&input(&files)).map(|_| ()).unwrap_err();

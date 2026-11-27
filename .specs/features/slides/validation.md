@@ -60,3 +60,14 @@ for 12 slides. rolldown viable but rejected (16 MB, 2.4 min build) in favour of 
 Also: `tests/test_web_unit.py` now passes (`bun install --frozen-lockfile` in `web/`); the earlier failure was only the missing install.
 Still failing here and unrelated to slides: `spinagram-core` `png::tests::text_is_drawn_with_the_given_font_file` (system fonts already draw the
 glyph) and clippy `used_underscore_items` in `spinagram-core-py` under rustc 1.100.
+
+
+## M3 verification notes (author session, 2026-11-27)
+
+- Chart types: column, bar, stacked, line, area, waterfall, doughnut, ring, bullet, heatmap on `slide-decks/basic` slides 04-06; each builds as a
+  native PowerPoint chart (heatmap: native shapes), annotations as native shapes aligned to the pinned plot area; `deck check` is clean.
+- LibreOffice vs Chromium-SVG mean pixel difference (`tests/test_slides_pixel_diff.py`): title 0.46 %, kpis 0.80 %, chart 1.00 %,
+  trends 0.65 %, parts 2.43 %, compare 1.22 % (targets 2.5 % / 3 %).
+- Known deviations: the bullet chart's measure bar has the same thickness as the range bars in PowerPoint (one chart cannot vary bar
+  thickness per series), the preview draws it thinner; line forecast segments are dashed in the preview, dash styling of PowerPoint line
+  points is best effort.

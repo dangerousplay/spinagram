@@ -36,6 +36,11 @@ fact.raw = (id: string): number | string => {
   return missing("fact", id);
 };
 
+/** Replaces every `{{fact_id}}` of a text with the formatted fact (provenance is recorded per use; a missing id fails the build). */
+export function tpl(text: string): string {
+  return text.replace(/\{\{\s*([A-Za-z_][\w.]*)\s*\}\}/g, (_m, id: string) => fact(id));
+}
+
 /** Rows of a CSV source (numeric cells are numbers). */
 export function csv(name: string): Record<string, number | string>[] {
   const src = (__sp_data || {})[name];
@@ -63,6 +68,10 @@ export const Title = ({ children, className }: P) => <h1 className={cls("sp-titl
 export const Text = ({ children, className }: P) => <p className={cls("sp-text", className)}>{children}</p>;
 export const Row = ({ children, className, style }: P) => <div className={cls("sp-row", className)} style={style}>{children}</div>;
 export const Card = ({ children, className, style }: P) => <div className={cls("sp-card", className)} style={style}>{children}</div>;
+/** A bulleted list; the exporter turns each item into a paragraph with a native bullet. */
+export const List = ({ items }: { items: ReactNode[] }) => (
+  <ul className="sp-list">{items.map((it, i) => <li key={`i${i}`}>{it}</li>)}</ul>
+);
 export const Tag = ({ children }: P) => <span className="sp-tag">{children}</span>;
 
 /** A KPI: label, big value, optional delta line. */

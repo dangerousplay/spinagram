@@ -8,6 +8,7 @@ without touching the shape code.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -191,9 +192,46 @@ def _style_run(run, tr: dict, opacity: float) -> None:
     _set_alpha(rpr, tr["color"]["a"] * opacity)
 
 
-def _text(slide, node: dict, opacity: float) -> None:
+_BULLETS = {"•", "◦", "▪", "‣", "-", "–", "∙"}
+
+
+def _split_marker(node: dict) -> tuple[dict | None, list[dict]]:
+    """A list item's marker run (the engine paints the bullet as a text run left of the text) and the remaining runs."""
     runs = node["text"]
+    if node["tag"] != "li" or len(runs) < 2:
+        return None, runs
+    for r in runs:
+        t = r["text"].strip()
+        if t in _BULLETS or re.fullmatch(r"\d+[.)]", t):
+            return r, [x for x in runs if x is not r]
+    return None, runs
+
+
+def _bullet(para, marker: dict, text_x: float, box_x: float) -> None:
+    """Native paragraph bullet in the marker's colour; hanging indent from the marker to the text."""
+    ppr = para._p.get_or_add_pPr()  # noqa: SLF001
+    hang = round((text_x - box_x) * PX)
+    ppr.set("marL", str(hang))
+    ppr.set("indent", str(-hang))
+    for tag in ("a:buClr", "a:buNone", "a:buChar", "a:buAutoNum"):
+        for old in ppr.findall(qn(tag)):
+            ppr.remove(old)
+    c = marker["color"]
+    clr = etree.SubElement(etree.SubElement(ppr, qn("a:buClr")), qn("a:srgbClr"))
+    clr.set("val", f"{c['r']:02X}{c['g']:02X}{c['b']:02X}")
+    t = marker["text"].strip()
+    if re.fullmatch(r"\d+[.)]", t):
+        etree.SubElement(ppr, qn("a:buAutoNum")).set("type", "arabicPeriod" if t.endswith(".") else "arabicParenR")
+    else:
+        etree.SubElement(ppr, qn("a:buChar")).set("char", "•" if t == "•" else t)
+
+
+def _text(slide, node: dict, opacity: float) -> None:
+    marker, runs = _split_marker(node)
     x0 = min(r["rect"]["x"] for r in runs)
+    text_x = x0
+    if marker:
+        x0 = min(x0, marker["rect"]["x"])
     y0 = min(r["rect"]["y"] for r in runs)
     x1 = max(r["rect"]["x"] + r["rect"]["w"] for r in runs)
     y1 = max(r["rect"]["y"] + r["rect"]["h"] for r in runs)
@@ -205,6 +243,8 @@ def _text(slide, node: dict, opacity: float) -> None:
     tf.vertical_anchor = MSO_ANCHOR.TOP
     para = tf.paragraphs[0]
     para.alignment = {"left": PP_ALIGN.LEFT, "right": PP_ALIGN.RIGHT, "center": PP_ALIGN.CENTER}[_alignment(runs)]
+    if marker:
+        _bullet(para, marker, text_x, x0)
     para.line_spacing = Pt(round(runs[0]["rect"]["h"] * PT_PER_PX, 2))  # exact: the engine's line height
     for i, tr in enumerate(runs):
         if i:
