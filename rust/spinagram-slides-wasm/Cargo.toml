@@ -1,0 +1,18 @@
+[package]
+name = "spinagram-slides-wasm"
+description = "spinagram slides preview in the browser: Takumi layout, IR and SVG through wasm-bindgen (no spinagram-core, so it stays small)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+spinagram-slides = { path = "../spinagram-slides", default-features = false }
+wasm-bindgen = "0.2"
+serde_json = "1"
+
+[lints]
+workspace = true

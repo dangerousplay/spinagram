@@ -1,7 +1,7 @@
 # Slides Tasks
 
 **Design**: `.specs/features/slides/design.md` · **Spec**: `spec.md` · **Context**: `context.md` · **Spike**: `.specs/research/slides-spike-results.md`
-**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27, W5 budget 2.8 MB gz vs the 1.7 MB target: see M2 notes) · M2–M6 Planned
+**Status**: M0 Done (2026-11-26) · M1 Done (2026-11-27) · M2 Done (2026-11-27; slides wasm 1.63 MB gz, budget 1.7 MB) · M3 In Progress · M2–M6 Planned
 **M1 progress**: T1–T18 done (T17 `deck serve`: server SVG + SSE + Slides page; verified with a live run). V-01..V-03 fixed.
 
 ## Execution Protocol
@@ -305,7 +305,7 @@ Results: `.specs/research/slides-spike-results.md`. Decision recorded in `STATE.
 | W2 | Browser runtime: load `runtime.js` + deck modules, same `host.js` in a worker, tree → WASM | `web/src/slides/` | W1 | bun test |
 | W3 | Native vs WASM identity test (same tree → same SVG bytes) | `tests/` + bun | W1 | quick-py + bun |
 | W4 | Hot reload of one slide ≤ 1 s, per-slide error, light/dark switch, HTML-fallback toggle | `web/` | W2 | bun |
-| W5 | Size/time budget in CI (**≤ 2.8 MB gzip** measured 2.60 MB with opt-level s and no wasm-opt; the spike's 1.7 MB was Takumi alone; ≤ 16 ms/slide measured 4-6 ms) | `.github/workflows/ci.yml` | W1 | CI |
+| W5 | Size/time budget in CI (**≤ 1.7 MB gzip**, measured 1.63 MB after the size pass in slides-spike-results.md; ≤ 16 ms/slide measured 4-6 ms) | `.github/workflows/ci.yml` | W1 | CI |
 
 M2 notes (2026-11-27): W1/W2/W3 landed in one commit (they share the render pipeline and fixtures). The slides wasm is built by
 `rust/spinagram-wasm/build.sh` (feature `slides`, opt-level s) into `web/src/wasm-slides` and is only loaded by the Slides page

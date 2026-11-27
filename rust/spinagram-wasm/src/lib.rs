@@ -4,9 +4,6 @@
 
 #![expect(clippy::missing_errors_doc, reason = "every fallible export throws a JS error with the reason; the text above each one says when")]
 
-#[cfg(feature = "slides")]
-mod slides;
-
 use spinagram_core::font;
 use spinagram_core::text::{Font, Measurer};
 use spinagram_core::{edit, reroute, scene, svg};

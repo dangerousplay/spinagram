@@ -130,3 +130,22 @@ cd boa-probe/js && bun add react@19.2.0 react-reconciler@0.33.0 && bun build ent
   --define 'process.env.NODE_ENV="production"' --outfile=bundle.js && cd ../.. && target/release/boa-probe 12
 $CAP -m 6G -- cargo build -j 4 --release --target wasm32-unknown-unknown -p takumi-wasm -p blitz-wasm && bun wasm_run.mjs target/wasm32-unknown-unknown/release/takumi_wasm.wasm
 ```
+
+
+## M2 follow-up: shrinking the slides wasm (2026-11-27)
+
+Measured on `web/src/wasm-slides/spinagram_wasm_bg.wasm` (wasm-bindgen output with name and producers sections removed). Boa is
+not in the browser wasm (the browser's engine runs React); fonts are not embedded.
+
+| Step | raw | gzip |
+|---|---|---|
+| Baseline: `spinagram-wasm --features slides`, opt-level s | 8.20 MB | 2.59 MB |
+| + `wasm-opt` -Oz / -O3 / -Os on that | 7.5-7.65 MB | 2.69-2.70 MB (worse) |
+| Own crate `spinagram-slides-wasm` (drops spinagram-core: edit ops, regex, saphyr, second skrifa) | 6.58 MB | 2.07 MB |
+| + opt-level z, panic=abort, fat LTO | 4.98 MB | 1.73 MB |
+| + `wasm-opt -Oz` on that | 4.22 MB | 1.74 MB (raw -15 %, gzip +0.1 %) |
+| + drop WOFF/WOFF2 decoders (`spinagram-slides` feature `woff`, off in the wasm) | 4.73 MB | **1.62 MB** |
+| Final build.sh output (with `wasm-opt -Oz` when binaryen exists) | 3.98 MB | **1.63 MB** |
+
+CI budget: 1.70 MB gzip (achieved + ~4 %). The M2 size deviation is closed. Remaining contributors (twiggy on the unstripped
+build): ICU data tables in `.rodata` (~1.1 MB raw, pulled by takumi-core), `lightningcss` property parsing, takumi layout.

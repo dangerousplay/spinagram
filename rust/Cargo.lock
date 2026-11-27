@@ -2733,13 +2733,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "spinagram-slides-wasm"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "spinagram-slides",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "spinagram-wasm"
 version = "0.1.0"
 dependencies = [
  "js-sys",
  "serde_json",
  "spinagram-core",
- "spinagram-slides",
  "wasm-bindgen",
 ]
 

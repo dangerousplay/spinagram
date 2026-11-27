@@ -6,6 +6,11 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+default = ["woff"]
+# WOFF/WOFF2 font files (brotli + zlib decoders); the browser preview leaves them out to stay small
+woff = ["takumi-core/woff", "takumi-core/woff2"]
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -16,7 +21,7 @@ svgtypes = "0.16"
 # CSS parse for the animation seam (keyframes/transitions are recorded, not exported); no bundler, nodejs or sourcemap features.
 lightningcss = { version = "=1.0.0-alpha.72", default-features = false }
 # Takumi: layout + paint document. default-features = false leaves out the image decoders (C code, wasm unfriendly).
-takumi-core = { version = "=0.39.0", default-features = false, features = ["html", "paint-tree", "woff", "woff2"] }
+takumi-core = { version = "=0.39.0", default-features = false, features = ["html", "paint-tree"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.3", features = ["wasm_js"] }

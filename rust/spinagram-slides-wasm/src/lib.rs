@@ -1,6 +1,8 @@
 //! Slides preview in the browser (design §7): the page's JS engine runs React and posts the element tree; this renders it
 //! with the same Rust pipeline as the native `deck build`, so preview and export produce the same SVG.
 
+#![expect(clippy::missing_errors_doc, reason = "every fallible export throws a JS error with the reason")]
+
 use std::cell::RefCell;
 
 use spinagram_slides::html::El;
@@ -9,7 +11,10 @@ use spinagram_slides::render::render_slide;
 use spinagram_slides::svg::render_svg;
 use wasm_bindgen::prelude::*;
 
-use super::throw;
+/// A JS `Error` with the error's message.
+fn throw(e: impl std::fmt::Display) -> JsValue {
+    JsError::new(&e.to_string()).into()
+}
 
 thread_local! {
     static FONTS: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
