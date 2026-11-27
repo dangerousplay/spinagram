@@ -156,3 +156,18 @@ pytest 3286 passed (Rust core) and 3225 passed / 61 skipped (`SPINAGRAM_RUST=0`)
 the toolchain here, untouched); `cargo deny check` ok; bun 32 (wasm) + 254 (web) pass; diagram SVG parity 49/49 in all font modes; slides wasm 1,673,981 B gz against the
 1,700,000 budget (the first TW build was 1,727,037: the typed CSS printer pulled in by the rule matcher cost about 53 KB, so the matcher uses a small tokenizer).
 `rust/spinagram-core-py` lint and the png test predate this milestone.
+
+## TW verification (2026-11-27, orchestrator — author ≠ verifier)
+
+**Diff range:** `96e7108..d8cafe6` (8 commits). Verified: all branch commits on the noreply identity, 0 attribution
+lines, hygiene grep 0 hits, clean tree; the only large blob is the intended `runtime/tailwind.js` (0.35 MB, pinned
+Tailwind 4.3.5 bundle, licence recorded). `slide-decks/tailwind` needs only `@import "@spinagram/slides/tailwind.css"`
+(no CLI, no node_modules): `deck check` → 5 slides, 0 findings, 0.73 s wall incl. the Tailwind compile in Boa;
+`deck build -f svg,pptx` ok; LibreOffice PPTX matches the SVG by eye for `kpis`, `table` (row and header rules now drawn)
+and `dark`. Gates and parity numbers (SVG 0.04–0.46 %, PPTX 0.32–1.11 % vs React+Chromium) are author-reported.
+
+| ID | Severity | Observation | Suggestion |
+|---|---|---|---|
+| V-17 | Low | The example deck uses web-scale type (`text-lg` labels, small deltas) on a 1920×1080 canvas; labels are hard to read at presentation distance. The preset keeps Tailwind's scale (`rem` token default 16 px, author SPEC_DEVIATION) | Default the preset's root to a slide scale (e.g. 24 px) or document the `rem` token prominently; size the example deck for slides |
+| V-18 | Low | `table` slide: the first column header ("Region") sits indented/centred relative to its left-aligned cells (same in SVG and PPTX) | Check `th` alignment default vs Tailwind Preflight (`text-align: inherit`) in the example and the table mapping |
+| V-19 | Low | `dark` slide: the badge text is dark blue on a dark blue fill (low contrast) in both outputs and `deck check` does not flag it | Add a text-contrast QA rule (WCAG ≥ 4.5:1 for text) or fix the example colours |
