@@ -21,6 +21,11 @@ SKIP_DIRS = {"node_modules", ".spinagram", ".git", "__pycache__", "dist", "build
 SOURCE_SUFFIXES = {".tsx", ".ts", ".jsx", ".js", ".css"}
 ENTRY = "deck.tsx"
 
+def _dark_dir() -> str:
+    """The bundled dark variant (a theme directory kept out of the built-in theme list of the diagram UI)."""
+    return str(Path(__file__).parent / "slide_themes_dark")
+
+
 def _theme_tokens(theme, key: str = "tokens") -> dict[str, str]:
     return {str(k): str(v) for k, v in (theme.get("slides", key, default={}) or {}).items()}
 
@@ -28,7 +33,7 @@ def _theme_tokens(theme, key: str = "tokens") -> dict[str, str]:
 def _modes() -> dict[str, dict[str, str]]:
     """Token overrides per colour mode: light is the neutral default, dark comes from the bundled dark theme directory."""
     from .theme import Theme
-    return {"light": {}, "dark": _theme_tokens(Theme.load("dark"))}
+    return {"light": {}, "dark": _theme_tokens(Theme.load(_dark_dir()))}
 
 
 MODES: dict[str, dict[str, str]] = _modes()
@@ -135,7 +140,7 @@ def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
     from .backends.svg import to_svg
     from .theme import Theme
 
-    theme = ir.get("_theme") or Theme.load("dark" if mode == "dark" else None)
+    theme = ir.get("_theme") or Theme.load(_dark_dir() if mode == "dark" else None)
     scenes: dict[str, Any] = {}
     for slide in ir["slides"]:
         for node in slide["nodes"]:
