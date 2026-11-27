@@ -280,9 +280,19 @@ pub struct PRun {
 
 /// Opacity and friends of a box.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PEffects {
     /// Group opacity.
     pub opacity: f32,
+    /// Filters over the group (blur, drop-shadow, ...); not exportable.
+    #[serde(default)]
+    pub filters: Vec<serde_json::Value>,
+    /// `clip-path` shape; not exportable.
+    #[serde(default)]
+    pub clip: Option<serde_json::Value>,
+    /// `mask`; not exportable.
+    #[serde(default)]
+    pub mask: Option<serde_json::Value>,
 }
 
 /// Node specific content.

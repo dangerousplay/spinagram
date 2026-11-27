@@ -53,6 +53,8 @@ pub struct Html {
     pub html: String,
     /// Every element id in document order.
     pub ids: Vec<String>,
+    /// `data-*` attributes by element id (the engine does not expose attributes; semantics travel here).
+    pub data: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 const VOID: &[&str] = &["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
@@ -103,6 +105,7 @@ struct Writer {
     out: String,
     ids: Vec<String>,
     seen: HashSet<String>,
+    data: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 impl Writer {
@@ -136,6 +139,9 @@ impl Writer {
                     _ => continue,
                 }
             };
+            if name.starts_with("data-") {
+                self.data.entry(id.clone()).or_default().insert(name.clone(), value.clone());
+            }
             self.out.push(' ');
             self.out.push_str(&name);
             self.out.push_str("=\"");
@@ -177,10 +183,10 @@ pub fn to_html(slide_id: &str, root: &El) -> Result<Html, HtmlError> {
     if root.id.is_none() && root.key.is_none() {
         root.id = Some(slide_id.to_string());
     }
-    let mut w = Writer { out: String::from("<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"), ids: Vec::new(), seen: HashSet::new() };
+    let mut w = Writer { out: String::from("<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"), ids: Vec::new(), seen: HashSet::new(), data: BTreeMap::new() };
     w.element(&root, "", 0)?;
     w.out.push_str("</body></html>");
-    Ok(Html { html: w.out, ids: w.ids })
+    Ok(Html { html: w.out, ids: w.ids, data: w.data })
 }
 
 #[cfg(test)]
