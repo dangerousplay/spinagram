@@ -7,6 +7,7 @@ builder methods on :class:`Diagram`, so both front-ends share every feature.
 from __future__ import annotations
 
 import re
+import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -614,6 +615,19 @@ class Diagram:
         if not self.grids:
             raise ValueError(f"{self.id}: cell={cell!r} needs a grid (d.grid(...) or grid: in YAML)")
         return self.grids[-1][tuple(int(v) for v in cell)]
+
+    def expand(self, theme: Any) -> None:
+        """Run :meth:`_expand` once per theme: ``api.scenes`` and ``build_scene`` both call this before layout and
+        the second call (same theme object) is a no-op. A different theme expands again."""
+        done = self.__dict__.get("_expanded_for")  # a weakref: copies of the diagram share it, never the theme
+        if done is not None and done() is theme:
+            return
+        self.__dict__["_expanded_for"] = weakref.ref(theme)
+        self._expand(theme)
+
+    def _expand(self, theme: Any) -> None:
+        """Hook for subclasses that derive their elements (a homelab inventory); called by :meth:`expand`, before
+        layout, once per theme. The base diagram has nothing to expand."""
 
     def add(self, kind: str, title: Any = None, *, id: str | None = None, x: float = 0, y: float = 0,
             w: float = 0, h: float = 0, size: tuple[float, float] | None = None, **kw: Any) -> Node:

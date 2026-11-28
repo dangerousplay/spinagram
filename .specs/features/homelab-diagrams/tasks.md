@@ -61,7 +61,7 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 ### T2: Spike: scale and `check` on composed cards
 
 **What**: Throwaway script builds a manual diagram of ~900 elements (folder-like rect nodes with free labels inside, edges with `via`), measures render time (svg+png) and runs `check`; record numbers and which qa rules fire on labels inside nodes in `design.md` → "Spike results". No production code.
-**Where**: `.specs/features/homelab-diagrams/design.md` (section append), script under `/tmp`
+**Where**: `.specs/features/homelab-diagrams/design.md` (section append); throwaway script outside the repo
 **Depends on**: T1
 **Requirement**: Risk table (design)
 **Done when**:
@@ -103,7 +103,7 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 ### T5: Links (`href`) on nodes and labels
 
 **What**: `Node.href` (YAML `href:`) → `Shape.href` / `Text.href` → SVG `<a href>` wrapper (Python + Rust, escaped, only `http(s)`/`mailto`/relative allowed), PPTX hyperlink click action, Figma `hyperlink`, Excalidraw `link`.
-**Where**: `model.py`, `yaml_io.py`, `scene.py`, `scene_json.py`, `layout.py`, `rust/.../scene.rs`, `svg.rs`, `backends/{svg,pptx,figma,excalidraw}.py`
+**Where**: `rust/schema/scene.schema.json`, `rust/spinagram-core/src/edit_values.rs`, `rust/spinagram-core/src/scene.rs`, `rust/spinagram-core/src/svg.rs`, `src/spinagram/backends/excalidraw.py`, `src/spinagram/backends/figma.py`, `src/spinagram/backends/pptx.py`, `src/spinagram/backends/svg.py`, `src/spinagram/css.py`, `src/spinagram/layout.py`, `src/spinagram/model.py`, `src/spinagram/scene.py`, `src/spinagram/scene_json.py`, `src/spinagram/yaml_io.py`, `tests/test_homelab_casing.py`, `tests/test_homelab_links.py`, `tests/test_homelab_symbols.py`
 **Depends on**: T4
 **Requirement**: HLB-31
 **Done when**:
@@ -115,7 +115,7 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 ### T6: Mono font role + contained-label qa rule
 
 **What**: Theme `fonts.mono` role; label/node `font: mono` (YAML + Python, CSS `font-family: mono` limited to theme roles) in Python metrics (`text.py`) and Rust `font.rs`/`svg.rs`; plus the qa change decided in T2 (labels declared inside a node via `extra.inside` are not overlap findings).
-**Where**: `theme.py`, `text.py`, `model.py`, `yaml_io.py`, `css.py`, `layout.py`, `qa.py`, `rust/.../font.rs`, `svg.rs`, `scene.rs`
+**Where**: `rust/spinagram-core/src/edit_values.rs`, `src/spinagram/layout.py`, `src/spinagram/qa.py`, `src/spinagram/scene.py`, `src/spinagram/yaml_io.py`, `tests/test_homelab_mono.py`
 **Depends on**: T5
 **Requirement**: HLB-06, HLB-08, HLB-16
 **Done when**:
@@ -128,15 +128,16 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 ### T7: YAML `type:` dispatch hook
 
 **What**: `yaml_io.from_dict` dispatches on top-level `type` (`homelab` → lazy import `spinagram.homelab.builder.from_yaml`; unknown → `ValueError` listing types); `Diagram._expand()` no-op hook called at the start of `build_scene` (guarded, idempotent).
-**Where**: `src/spinagram/yaml_io.py`, `src/spinagram/model.py`, `src/spinagram/layout.py` (or wherever `build_scene` starts)
+**Where**: `src/spinagram/api.py`, `src/spinagram/layout.py`, `src/spinagram/model.py`, `src/spinagram/yaml_io.py`, `tests/test_homelab_dispatch.py`
 **Depends on**: T6
 **Requirement**: HLB-01
 **Done when**:
-- [ ] Unknown type error asserted; plain diagrams unaffected (T1 golden)
-- [ ] Hook called once per scene build (test with a subclass)
-- [ ] Quick gate passes
+- [x] Unknown type error asserted; plain diagrams unaffected (T1 golden)
+- [x] Hook called once per scene build (test with a subclass)
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
 
 ### T8: Themes `homelab` and `homelab-light`
 

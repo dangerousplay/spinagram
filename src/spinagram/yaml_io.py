@@ -79,7 +79,17 @@ def _node(d: Diagram, n: dict, data: dict[str, Any]) -> None:
         g.children.append(node.id)
 
 
+DIAGRAM_TYPES = ("diagram", "homelab")  # the top-level ``type:`` values; no type is a plain diagram
+
+
 def from_dict(data: dict[str, Any], base_dir: Path | None = None) -> Diagram:
+    kind = data.get("type")
+    if kind is not None and kind not in DIAGRAM_TYPES:
+        raise ValueError(f"unknown diagram type {kind!r}; use {' or '.join(DIAGRAM_TYPES)}")
+    if kind == "homelab":  # the inventory builder; imported on use so plain diagrams never load it
+        from .homelab.builder import from_yaml
+
+        return from_yaml(data, base_dir)
     for req in ("id", "title"):
         if req not in data:
             raise ValueError(f"diagram is missing required key {req!r}")
