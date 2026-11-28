@@ -38,6 +38,7 @@ colors:
   tcp: "#0969b5"
   udp: "#0a7480"
   warn: "#b45309"
+  docker: "#1d5a9a"
 
 homelab:
   accent: {max_luminance: 0.14}

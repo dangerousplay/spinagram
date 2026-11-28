@@ -41,6 +41,7 @@ colors:
   tcp: "#79c0ff"
   udp: "#39c5cf"
   warn: "#f0883e"
+  docker: "#2f6fb0"
 
 fonts:
   heading: &sans

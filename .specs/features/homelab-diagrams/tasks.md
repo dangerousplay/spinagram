@@ -213,10 +213,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T11
 **Requirement**: HLB-08, HLB-09, HLB-10, HLB-11
 **Done when**:
-- [ ] Each branch asserted (public/local/internal hostnames, VM vs CT, docker with/without apps, warn threshold below/at, wrap/no wrap)
-- [ ] Quick gate passes
+- [x] Each branch asserted (public/local/internal hostnames, VM vs CT, docker with/without apps, warn threshold below/at, wrap/no wrap)
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
 
 ### T13: Blocks III — panels
 

@@ -486,3 +486,228 @@ def service_tile(ctx: Ctx, key: str, x: float, y: float, w: float, s: inv.Item) 
 def section_label(ctx: Ctx, id: str, x: float, y: float, s: str, inside: str | None = None) -> None:
     """Small spaced capitals in the hardware colour (HARDWARE, SERVICES, group names)."""
     ctx.text(id, x, y, s.upper(), 11.5, ctx.c("hw"), 700, tracking=0.12, inside=inside)
+
+
+# ------------------------------------------------------------------------------------------------ guests (chips)
+CHIP_H, APP_ROW = 64, 21
+
+
+def chip_height(g: inv.Guest) -> float:
+    """A guest chip: 64 px, or a header plus one 21 px row per app."""
+    return 46 + len(g.apps) * APP_ROW + 8 if g.apps else CHIP_H
+
+
+def docker_badge(ctx: Ctx, id: str, cx: float, cy: float) -> None:
+    """The Docker whale on a chip corner: this container runs its apps as Docker containers."""
+    ctx.rect(f"{id}-docker", cx - 12, cy - 12, 24, 24, ctx.c("panel"), ctx.c("docker"), 1.2, r=12, cls="hl-docker")
+    ctx.icon(f"{id}-docker-icon", "docker", cx - 8.5, cy - 8.5, 17)
+
+
+def _chip_ids(ctx: Ctx, key: str, x: float, y: float, w: float, h: float, g: inv.Guest, zone_vlan: str | None,
+              card: str | None) -> None:
+    node = f" · {g.node}" if g.node else ""
+    ctx.text(f"chip-{key}-id", x + w - 12, y + 21, f"{g.kind} {g.id}{node}", 12, ctx.c("faint"), 500, mono=True,
+             anchor="end", inside=card)
+    ctx.text(f"chip-{key}-ip", x + w - 12, y + 37, g.ip or f".{g.id}", 11, ctx.c("faint"), 500, mono=True, anchor="end",
+             inside=card)
+    if g.vlan and g.vlan != zone_vlan:
+        ctx.rect(f"chip-{key}-vlan", x, y + 8, 4, h - 16, ctx.vc(g.vlan), None, r=2, cls="hl-vlan-bar")
+
+
+def _ids_width(ctx: Ctx, g: inv.Guest) -> float:
+    node = f" · {g.node}" if g.node else ""
+    return max(ctx.w(f"{g.kind} {g.id}{node}", 12, 500, True), ctx.w(g.ip or f".{g.id}", 11, 500, True))
+
+
+def chip_min_width(ctx: Ctx, g: inv.Guest) -> float:
+    """Narrowest chip that fits the guest's text next to its id column."""
+    ids = _ids_width(ctx, g) + 24
+    if g.apps:
+        rows = max((38 + max(ctx.w(a.name, 12.5, 700), 90) + 12 +
+                    (ctx.w(ctx.fqdn(a.host), 11, 500, True) if a.host else ctx.w(a.note, 11.5)) for a in g.apps), default=0)
+        return max(rows + 12, 14 + max(ctx.w(g.name, 14.5, 700), ctx.w(g.note, 11.5)) + ids)
+    n = len(g.icons)
+    nx = 12 + 46 + 10 if n == 4 else 10 + n * ((32 if n == 1 else 26) + 4) + 6
+    host, _, _ = ctx.hostname(g)
+    host_w = ctx.w(host, 11.5, 500, True) + (8 + ctx.w("LAN", 9.5, 500, True) + 8 if g.exposure == "local" and host else 0)
+    return nx + max(ctx.w(g.name, 14.5, 700), ctx.w(g.note, 11.5), host_w) + ids
+
+
+def chip(ctx: Ctx, key: str, x: float, y: float, w: float, g: inv.Guest, zone_vlan: str | None = None) -> float:
+    """A guest in a zone: icons, name, note, hostname (+ LAN pill), ``CT|VM <id>`` and the address on the right; a
+    guest with ``apps`` is one taller card with a row per app. Returns the height."""
+    h = chip_height(g)
+    cid = ctx.rect(f"chip-{key}", x, y, w, h, ctx.c("chip"), ctx.c("border"), 1, r=9, cls="hl-chip")
+    if g.apps:
+        ctx.text(f"chip-{key}-name", x + 14, y + 22, g.name, 14.5, ctx.c("text"), 700, inside=cid)
+        if g.note:
+            ctx.text(f"chip-{key}-note", x + 14, y + 38, g.note, 11.5, ctx.c("muted"), inside=cid)
+        name_w = max((ctx.w(a.name, 12.5, 700) for a in g.apps), default=0)
+        hx = x + 38 + max(90.0, name_w) + 12
+        for k, a in enumerate(g.apps):
+            ry = y + 50 + k * APP_ROW
+            ctx.icon(f"chip-{key}-app{k}-icon", a.icon, x + 14, ry, 17)
+            ctx.text(f"chip-{key}-app{k}-name", x + 38, ry + 13, a.name, 12.5, ctx.c("text"), 700, inside=cid)
+            if a.host:
+                name = ctx.fqdn(a.host)
+                ctx.text(f"chip-{key}-app{k}-host", hx, ry + 13, name, 11, ctx.c("link"), 500, mono=True,
+                         href=a.url or f"https://{name}", inside=cid)
+            elif a.note:
+                ctx.text(f"chip-{key}-app{k}-note", hx, ry + 13, a.note, 11.5, ctx.c("muted"), inside=cid)
+    else:
+        icons = list(g.icons)
+        if len(icons) == 4:  # 2 x 2 grid
+            for k, ic in enumerate(icons):
+                ctx.icon(f"chip-{key}-icon{k}", ic, x + 12 + (k % 2) * 23, y + 13 + (k // 2) * 21, 19)
+            nx = x + 12 + 46 + 10
+        else:
+            isz = 32 if len(icons) == 1 else 26
+            ix = x + 10
+            for k, ic in enumerate(icons):
+                ctx.icon(f"chip-{key}-icon{k}", ic, ix, y + (CHIP_H - isz) / 2, isz)
+                ix += isz + 4
+            nx = ix + 6
+        ctx.text(f"chip-{key}-name", nx, y + 21, g.name, 14.5, ctx.c("text"), 700, inside=cid)
+        if g.note:
+            ctx.text(f"chip-{key}-note", nx, y + 37, g.note, 11.5, ctx.c("muted"), inside=cid)
+        name, ncol, href = ctx.hostname(g, ctx.c("muted"))
+        if name:
+            hw = ctx.text(f"chip-{key}-host", nx, y + 54, name, 11.5, ncol or ctx.c("muted"), 500, mono=True, href=href,
+                          inside=cid)
+            if g.exposure == "local":
+                ctx.pill(f"chip-{key}-lan", nx + hw + 8, y + 44, "LAN", ctx.c("muted"), 9.5, pad=4, h=14, inside=cid)
+    _chip_ids(ctx, key, x, y, w, h, g, zone_vlan, cid)
+    if g.docker and g.apps:
+        docker_badge(ctx, f"chip-{key}", x + 2, y + 2)
+    return h
+
+
+# ------------------------------------------------------------------------------------------------ guest cards, pools
+DISK_W = {"hdd": 30, "ssd": 44, "nvme": 96}
+
+
+def disk(ctx: Ctx, id: str, kind: str, x: float, y: float) -> float:
+    """One disk glyph with its top at ``y`` (a 40 px row); returns its width."""
+    w = DISK_W.get(kind, 96)
+    oy, h = {"hdd": (0, 40), "ssd": (6, 28)}.get(kind, (10, 20))
+    ctx.shape("disk", id, x, y + oy, w, h, ctx.c("disk"), ctx.c("disk-edge"), 1.2, cls="hl-disk",
+              variant=kind if kind in DISK_W else "nvme")
+    return w
+
+
+def _group_layout(ctx: Ctx, grp: inv.DiskGroup) -> tuple[float, float, float]:
+    """(disk span, total width incl. labels, height below the row top) of a disk group."""
+    disks = grp.count * (DISK_W.get(grp.kind, 96) + 7) - 7
+    texts = max(ctx.w(grp.label, 12.5, 500), ctx.w(grp.sub, 11.5), ctx.w(grp.sub2, 11.5))
+    lines = sum(1 for t in (grp.label, grp.sub, grp.sub2) if t)
+    if grp.kind == "nvme":  # labels right of the stick
+        return disks, disks + 8 + texts, max(40.0, 10 + lines * 15.5)
+    return disks, max(disks, texts), 52 + lines * 15.5
+
+
+def _pool_rows(ctx: Ctx, p: inv.Pool, w: float) -> list[list[tuple[inv.DiskGroup, float]]]:
+    rows: list[list[tuple[inv.DiskGroup, float]]] = [[]]
+    gx = 0.0
+    inner = w - 28
+    for grp in p.groups:
+        disks, total, _ = _group_layout(ctx, grp)
+        if rows[-1] and (gx + disks > inner or gx + total > inner + 10):
+            rows.append([])
+            gx = 0.0
+        rows[-1].append((grp, gx))
+        gx += total + 30
+    return rows
+
+
+def pool_height(ctx: Ctx, w: float, p: inv.Pool) -> float:
+    rows = _pool_rows(ctx, p, w)
+    hs = [max((_group_layout(ctx, g)[2] for g, _ in r), default=0) for r in rows]
+    return 54 + sum(hs) + 12 * (len(hs) - 1) + 6
+
+
+def pool(ctx: Ctx, key: str, x: float, y: float, w: float, p: inv.Pool) -> float:
+    """A storage pool: name, layout, usage text, usage bar (warning colour at ``warn`` %), disk groups (wrapping)."""
+    h = pool_height(ctx, w, p)
+    pid = ctx.rect(f"pool-{key}", x, y, w, h, ctx.c("chip"), ctx.c("border"), 1, r=10, cls="hl-pool")
+    nw = ctx.text(f"pool-{key}-name", x + 14, y + 24, p.name, 15.5, ctx.c("text"), 700, inside=pid)
+    if p.layout:
+        ctx.text(f"pool-{key}-layout", x + 14 + nw + 12, y + 24, p.layout, 12.5, ctx.c("muted"), inside=pid)
+    if p.used:
+        ctx.text(f"pool-{key}-used", x + w - 14, y + 24, p.used, 12, ctx.c("muted"), anchor="end", inside=pid)
+    bw = w - 28
+    ctx.rect(f"pool-{key}-track", x + 14, y + 34, bw, 8, ctx.c("border"), None, r=4, cls="hl-pool-track")
+    bar = ctx.c("warn") if p.pct >= p.warn else ctx.vc(ctx.lab.vlans[0].key if ctx.lab.vlans else None)
+    ctx.rect(f"pool-{key}-bar", x + 14, y + 34, max(bw * min(p.pct, 100) / 100, 8), 8, bar, None, r=4,
+             cls="hl-pool-bar")
+    ry = y + 54
+    for r, row in enumerate(_pool_rows(ctx, p, w)):
+        rh = 0.0
+        for j, (grp, gx) in enumerate(row):
+            gk = f"{key}-g{r}-{j}"
+            dx = x + 14 + gx
+            for n in range(grp.count):
+                dx += disk(ctx, f"pool-{gk}-disk{n}", grp.kind, dx, ry) + 7
+            span, _, gh = _group_layout(ctx, grp)
+            rh = max(rh, gh)
+            lines = [(t, 12.5 if i == 0 else 11.5, ctx.c("text") if i == 0 else ctx.c("muted"), 500 if i == 0 else 400)
+                     for i, t in enumerate((grp.label, grp.sub, grp.sub2)) if t]
+            if grp.kind == "nvme":
+                tx, ty = x + 14 + gx + span + 8, ry + 14
+            else:
+                x0 = x + 14 + gx
+                ctx.rect(f"pool-{gk}-bracket", x0, ry + 48, span, 1.2, ctx.c("disk-edge"), None, cls="hl-bracket")
+                tx, ty = x0, ry + 66
+            for i, (t, size, col, wt) in enumerate(lines):
+                ctx.text(f"pool-{gk}-t{i}", tx, ty + i * 15.5, t, size, col, wt, inside=pid)
+        ry += rh + 12
+    return h
+
+
+def guest_height(ctx: Ctx, w: float, g: inv.Guest) -> float:
+    h = 84.0
+    if g.pools:
+        h += sum(pool_height(ctx, w - 28, p) + 8 for p in g.pools)
+    if g.addons or g.addons_text:
+        h += 36
+    if g.footer:
+        h += 22
+    return h
+
+
+def guest_card_min_width(ctx: Ctx, g: inv.Guest) -> float:
+    pill = ctx.w(ctx.vlan_tag(g.vlan), 10.5, 500, True) + 12 if g.vlan else 0
+    return max(60 + max(ctx.w(g.name, 17, 700) + 14 + pill, _addr_width(ctx, g.ip, g), ctx.w(g.note, 12.5)) + 16,
+               60 + len(g.addons) * 34 + ctx.w(g.addons_text, 12) + 16 if g.addons else 0, 360)
+
+
+def guest_card(ctx: Ctx, key: str, x: float, y: float, w: float, g: inv.Guest) -> float:
+    """A VM/CT outside the zones: icon (+ badge), name, VLAN pill, IP · hostname, note; then its pools, add-on
+    icons and a footer line. Returns the height."""
+    h = guest_height(ctx, w, g)
+    col = ctx.vc(g.vlan) if g.vlan else ctx.c("trunk-border")
+    cid = ctx.rect(f"guest-{key}", x, y, w, h, ctx.c("panel"), ctx.tint(col, 0.6, ctx.c("panel")), 1.5, r=12,
+                   cls="hl-guest")
+    ctx.icon(f"guest-{key}-icon", g.icons[0] if g.icons else None, x + 16, y + 14, 34)
+    if g.badge:
+        ctx.rect(f"guest-{key}-badge-bg", x + 34, y + 33, 22, 22, ctx.c("panel"), None, r=11)
+        ctx.icon(f"guest-{key}-badge", g.badge, x + 35, y + 34, 20)
+    ctx.text(f"guest-{key}-name", x + 60, y + 32, g.name, 17, ctx.c("text"), 700, inside=cid)
+    if g.vlan:
+        ctx.pill(f"guest-{key}-vlan", x + w - 14, y + 16, ctx.vlan_tag(g.vlan), col, 10.5, anchor="end", inside=cid)
+    addr(ctx, f"guest-{key}-addr", x + 60, y + 51, g.ip, g, col, inside=cid)
+    if g.note:
+        ctx.text(f"guest-{key}-note", x + 60, y + 69, g.note, 12.5, ctx.c("muted"), inside=cid)
+    yy = y + 84
+    for i, p in enumerate(g.pools):
+        yy += pool(ctx, f"{key}-{i}", x + 14, yy, w - 28, p) + 8
+    if g.addons or g.addons_text:
+        ax = x + 18
+        for i, ic in enumerate(g.addons):
+            ctx.icon(f"guest-{key}-addon{i}", ic, ax, yy - 4, 26)
+            ax += 34
+        if g.addons_text:
+            ctx.text(f"guest-{key}-addons", ax + 8, yy + 14, g.addons_text, 12, ctx.c("muted"), inside=cid)
+        yy += 36
+    if g.footer:
+        ctx.text(f"guest-{key}-footer", x + 18, yy + 8, g.footer, 12, ctx.c("muted"), inside=cid)
+    return h

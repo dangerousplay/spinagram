@@ -278,3 +278,134 @@ def test_bound_cable_ends_on_the_folder_body_past_the_tab(ctx, theme):
     assert conns[0].points[-1] == pytest.approx((past, 500), abs=0.01)  # body top, below the tab row
     assert conns[1].points[-1] == pytest.approx((on_tab, 500 - B.TAB), abs=0.01)  # on the tab itself: its top
     assert conns[0].dst.shape_id == pc
+
+
+# guests, chips, pools (T12) ------------------------------------------------------------------------------------------
+def _guest(**kw):
+    from spinagram.homelab.inventory import Guest, _build
+
+    return _build(Guest, {"id": "152", "name": "Jellyfin", **kw}, "g")
+
+
+def test_chip_single_public_local_internal(ctx):
+    g = _guest(icons=["jellyfin"], note="streaming", host="jellyfin", exposure="local")
+    assert B.chip(ctx, "a", 100, 100, 300, g, "20") == B.CHIP_H
+    ns = nodes(ctx, "hl-chip-a")
+    assert ns["hl-chip-a-host"].title == "jellyfin.example.com" and ns["hl-chip-a-host"].color == ctx.c("link")
+    assert ns["hl-chip-a-host"].extra["href"] == "https://jellyfin.example.com"
+    assert ns["hl-chip-a-lan-pill-t"].title == "LAN"
+    assert ns["hl-chip-a-id"].title == "CT 152" and ns["hl-chip-a-ip"].title == ".152"
+    assert "hl-chip-a-vlan" not in ns and "hl-chip-a-docker" not in ns
+    g = _guest(icons=["loki"], internal="loki", kind="VM", node="pve2", ip=".16", vlan="10")
+    B.chip(ctx, "b", 100, 200, 300, g, "20")
+    ns = nodes(ctx, "hl-chip-b")
+    assert ns["hl-chip-b-host"].title == "loki.internal" and "href" not in ns["hl-chip-b-host"].extra
+    assert "hl-chip-b-lan-pill" not in ns
+    assert ns["hl-chip-b-id"].title == "VM 152 · pve2" and ns["hl-chip-b-ip"].title == ".16"
+    assert "#58a6ff" in ns["hl-chip-b-vlan"].css  # guest VLAN differs from the zone: a bar in its colour
+
+
+def test_chip_icon_layouts(ctx):
+    B.chip(ctx, "four", 0, 0, 300, _guest(icons=["a", "b", "c", "d"]))
+    B.chip(ctx, "two", 0, 100, 300, _guest(icons=["a", "b"]))
+    four = sorted((n.x, n.y, n.w) for n in nodes(ctx, "hl-chip-four-icon").values())
+    two = sorted((n.x, n.w) for n in nodes(ctx, "hl-chip-two-icon").values())
+    assert four == [(12, 13, 19), (12, 34, 19), (35, 13, 19), (35, 34, 19)]
+    assert two == [(10, 26), (40, 26)]
+    assert nodes(ctx, "hl-chip-four-name")["hl-chip-four-name"].x == 68
+
+
+def test_chip_with_apps_and_docker(ctx):
+    g = _guest(name="Edge stack", docker=True, apps=[{"name": "Traefik", "icon": "traefik", "host": "traefik"},
+                                                      {"name": "CrowdSec", "note": "agent"}])
+    h = B.chip(ctx, "e", 0, 0, 320, g)
+    assert h == B.chip_height(g) == 46 + 2 * 21 + 8
+    ns = nodes(ctx, "hl-chip-e")
+    assert ns["hl-chip-e-app0-host"].title == "traefik.example.com" and ns["hl-chip-e-app1-note"].title == "agent"
+    assert "hl-chip-e-docker" in ns
+    g.apps = []
+    B.chip(ctx, "nd", 0, 200, 320, g)  # docker without apps: no badge
+    assert "hl-chip-nd-docker" not in nodes(ctx, "hl-chip-nd")
+
+
+def test_chip_min_width_covers_the_text(ctx):
+    g = _guest(icons=["x"], note="a very long note that needs room in the chip", host="jellyfin")
+    assert B.chip_min_width(ctx, g) > ctx.w(g.note, 11.5) + 50
+
+
+def _pool(**kw):
+    from spinagram.homelab.inventory import Pool, _build
+
+    return _build(Pool, {"name": "Vault", **kw}, "p")
+
+
+def test_pool_bar_colour_at_the_warning_threshold(ctx):
+    for pct, warn in ((84, 85), (85, 85), (60, 50)):
+        ctx.d.nodes.clear()
+        ctx._ids.clear()
+        B.pool(ctx, "v", 0, 0, 440, _pool(pct=pct, warn=warn, used="x"))
+        bar = nodes(ctx, "hl-pool-v-bar")["hl-pool-v-bar"]
+        assert (ctx.c("warn") in bar.css) == (pct >= warn), (pct, warn)
+        assert bar.w == pytest.approx(412 * pct / 100)
+
+
+def test_pool_groups_wrap_when_they_do_not_fit(ctx):
+    groups = [{"kind": "hdd", "count": 7, "label": "data · RAIDZ1", "sub": "7x Exos", "sub2": "1 may fail"},
+              {"kind": "ssd", "count": 2, "label": "special vdev", "sub": "mirror"}]
+    wide, narrow = _pool(groups=groups), _pool(groups=groups)
+    assert len(B._pool_rows(ctx, wide, 440)) == 1 and len(B._pool_rows(ctx, narrow, 300)) == 2
+    assert B.pool_height(ctx, 300, narrow) > B.pool_height(ctx, 440, wide)
+    B.pool(ctx, "n", 0, 0, 300, narrow)
+    disks = [n for n in ctx.d.nodes if n.kind == "disk"]
+    assert len(disks) == 9 and {n.extra["variant"] for n in disks} == {"hdd", "ssd"}
+    hdd_y = {n.y for n in disks if n.extra["variant"] == "hdd"}
+    ssd_y = {n.y for n in disks if n.extra["variant"] == "ssd"}
+    assert hdd_y == {54} and len(ssd_y) == 1 and min(ssd_y) > 54 + 40  # the ssd group wrapped below the hdd row
+
+
+def test_nvme_labels_sit_right_of_the_stick(ctx):
+    p = _pool(groups=[{"kind": "nvme", "count": 1, "label": "data", "sub": "970 EVO"}])
+    B.pool(ctx, "f", 0, 0, 440, p)
+    stick = next(n for n in ctx.d.nodes if n.kind == "disk")
+    label = nodes(ctx, "hl-pool-f-g0-0-t0")["hl-pool-f-g0-0-t0"]
+    assert stick.extra["variant"] == "nvme" and label.x == pytest.approx(stick.x + 96 + 8)
+    assert "hl-pool-f-g0-0-bracket" not in nodes(ctx, "hl-pool-f")
+
+
+def test_guest_card_with_pools_addons_badge_footer(ctx):
+    g = _guest(name="TrueNAS", kind="VM", vlan="10", ip="10.0.10.10", internal="truenas", icons=["truenas"],
+               note="VM 133", badge="whatsapp", addons=["esphome"], addons_text="ESPHome", footer="snapshots",
+               pools=[{"name": "Vault", "pct": 48, "groups": [{"kind": "hdd", "count": 2, "label": "mirror"}]}])
+    h = B.guest_card(ctx, "t", 100, 100, 480, g)
+    assert h == pytest.approx(B.guest_height(ctx, 480, g)) and h == pytest.approx(84 + B.pool_height(ctx, 452, g.pools[0]) + 8 + 36 + 22)
+    ns = nodes(ctx, "hl-guest-t")
+    assert ns["hl-guest-t-vlan-pill-t"].title == "VLAN 10 · LAN"
+    assert ns["hl-guest-t-addr-host"].title == "truenas.internal" and ns["hl-guest-t-footer"].title == "snapshots"
+    assert ns["hl-guest-t-badge"].icon == "whatsapp" and ns["hl-guest-t-addon0"].icon == "esphome"
+    assert "#58a6ff" in B.mix("#58a6ff", "#000000", 1) and ctx.tint("#58a6ff", 0.6, ctx.c("panel")) in ns["hl-guest-t"].css
+    assert any(n.id.startswith("hl-pool-t-0") for n in ctx.d.nodes)
+    assert B.guest_card_min_width(ctx, g) >= 360
+
+
+def test_guest_blocks_render_check_clean(ctx, theme):
+    import yaml as _yaml
+    from pathlib import Path
+
+    from spinagram.homelab.inventory import from_reference
+
+    ref = load(from_reference(_yaml.safe_load((Path(__file__).parent / "fixtures/homelab/reference_inventory.yaml").read_text())))
+    c = B.Ctx.make(Diagram("G", "G"), theme, ref)
+    y = 100
+    for i, g in enumerate(ref.servers[0].guests):
+        y += B.guest_card(c, f"g{i}", 60, y, 480, g) + 14
+    x = 600
+    zone = ref.servers[0].zones[0]
+    for gi, grp in enumerate(zone.groups):
+        yy = 100
+        for j, g in enumerate(grp.guests):
+            yy += B.chip(c, f"c{gi}-{j}", x, yy, max(B.chip_min_width(c, gg) for gg in grp.guests), g, zone.vlan) + 7
+        x += 340
+    c.d.meta["canvas"] = {"width": x + 100}
+    issues = [(i.item, i.kind, i.detail) for i in check(scenes([c.d], theme)[0])
+              if i.kind not in ("outside-safe-area", "icon-missing")]
+    assert issues == []
