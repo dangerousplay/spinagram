@@ -186,3 +186,33 @@ flows: [{title: Media pipeline, nodes: {...}, stacks: {...}, shares: {...}, edge
 | Placement | Dedicated packer | Skeleton is domain-specific; graph engines don't produce it |
 | Light mode | Theme pair + accent darkening in expansion | Same geometry guaranteed (palette-only difference) |
 | HTML | Generic backend + optional homelab search data | Any diagram benefits from pan/zoom/links |
+
+## Spike results (T2, 2026-11-28)
+
+Throwaway script `/tmp/spike/spike.py`: 60 `rect` cards (340x250) each with 13 free labels inside, 18 edges with `via`,
+840 model nodes in total, manual layout, canvas 2400x3200 (a theme extending `default`). Measured in one process:
+
+| Step | Rust core on | `SPINAGRAM_RUST=0` |
+| ---- | ------------ | ------------------ |
+| `api.scenes` (build scene, fit text, route) | 0.04 s | 0.01 s |
+| `qa.check` | 0.01 s | 0.01 s |
+| SVG backend (incl. scene build) | 0.02 s (195 KB) | 0.02 s |
+| PNG backend (incl. scene build) | 0.71 s (822 KB) | 0.68 s |
+
+(The Python-mode numbers come from the same process after flipping the env var, so treat them as indicative.)
+Scale is not a risk: ~900 elements render far inside the 3 s budget.
+
+`check` findings:
+- With the default 1920 px canvas: 633 `outside-safe-area` (one per label/card past the margin): purely the canvas
+  being too small, so the homelab theme must set the canvas width (design: 2400) and the expansion must size the
+  canvas to the content (margin 80 is enforced on every element).
+- With a sufficient canvas: **no finding** for free labels placed inside a card node. No rule treats a label inside
+  a node as an overlap, so no `extra.inside` marker is needed to silence false positives.
+- Blind spot: a free label wider than its card, spilling over the card edge, and two free labels overlapping each
+  other produce **no finding** either (`node_text_overlap` / `overflow-x` only look at a node's own label).
+
+Decision for T6 (qa for contained labels): **yes, a qa change is needed, but additive, not a suppression**: add a
+rule (e.g. `label-overflow`) that reports a free label (`kind: text`) whose measured box crosses the edge of the
+card that contains its anchor point, and two free labels whose measured boxes intersect. It must only run for
+labels tagged as inside a card (class `hl` / `extra.inside=<card id>`), so existing diagrams stay byte-identical
+and quiet. This is what makes HLB-16 (`check` reports overflow/overlap) true for composed cards.
