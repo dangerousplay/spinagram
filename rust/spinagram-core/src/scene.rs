@@ -377,6 +377,12 @@ pub struct Connector {
     /// Bend radius of a `poly` route in px (clamped to half of the shorter adjacent segment); 0 draws sharp corners.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub corner_radius: f64,
+    /// Colour of a wider under-stroke on the same path (the trunk cable look); `None` draws no casing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub casing: Option<String>,
+    /// Width in px of the casing under-stroke.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub casing_width: f64,
 }
 
 /// Free text at a position.
