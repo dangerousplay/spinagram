@@ -152,7 +152,7 @@ class _Doc:
     def connector(self, c: Connector) -> None:
         a = self.polyline(c.id, c.points, type="arrow", strokeColor=c.color, strokeWidth=_n(c.width),
                           strokeStyle=_style(c.dashed, c.dash), opacity=round(c.opacity * 100),
-                          roundness={"type": 2} if c.route == "curve" else None, elbowed=False,
+                          roundness={"type": 2} if c.route == "curve" or (c.route == "poly" and c.corner_radius > 0) else None, elbowed=False,
                           startArrowhead=_HEADS.get(c.marker_start) if c.arrow_start else None,
                           endArrowhead=_HEADS.get(c.marker_end) if c.arrow_end else None,
                           startBinding=None, endBinding=None)

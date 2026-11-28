@@ -16,7 +16,7 @@ from urllib.parse import quote_plus
 
 from .. import scene_json
 from ..rust import core
-from ..scene import Cell, Connector, Icon, Image, Label, Line, Run, Scene, Shape, TableGrid, Text, TextBlock
+from ..scene import Cell, Connector, Icon, Image, Label, Line, Run, Scene, Shape, TableGrid, Text, TextBlock, rounded_segments
 from . import fontsubset
 
 # Python 3.12+ sums floats with compensation; the Rust writer must add the same way for block and table totals
@@ -239,14 +239,19 @@ class _Svg:
         if c.route == "curve":
             (x1, y1), (cx, cy), (x2, y2) = pts
             d = f"M{x1:.1f},{y1:.1f} Q{cx:.1f},{cy:.1f} {x2:.1f},{y2:.1f}"
+        elif c.route == "poly" and c.corner_radius > 0:
+            d = " ".join(f"{k} " + " ".join(f"{x:.1f},{y:.1f}" for x, y in rest) for k, *rest in rounded_segments(pts, c.corner_radius))
         else:
             d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+        smooth = ""
+        if c.route == "poly" and c.corner_radius > 0:  # round joins always; round caps only on solid lines (they would blob a dash pattern)
+            smooth = ' stroke-linejoin="round"' + ("" if c.dashed or c.dash else ' stroke-linecap="round"')
         ends = (f' marker-end="url(#{self.marker(c.color, c.marker_end)})"' if c.arrow_end else "") + (
             f' marker-start="url(#{self.marker(c.color, c.marker_start)})"' if c.arrow_start else "")
         op = f' opacity="{c.opacity:g}"' if c.opacity < 1 else ""
         mark = self._mark()
         self.mid.append(f'<path d="{d}" fill="none" stroke="{_attr(c.color)}" stroke-width="{c.width:g}"'
-                        f'{_dash(c.dashed, c.dash)}{op}{ends}/>')
+                        f'{smooth}{_dash(c.dashed, c.dash)}{op}{ends}/>')
         self._wrap(c.id, mark)
         if c.label:
             self.shape(c.label)

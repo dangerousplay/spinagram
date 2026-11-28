@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .. import shapes
-from ..scene import Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock
+from ..scene import Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, rounded_segments
 
 CHUNK_LIMIT = 45_000
 
@@ -361,6 +361,21 @@ class _Emitter:
             verts = [(x0, y0), (x2, y2)]
             seg = [{"start": 0, "end": 1, "tangentStart": {"x": 2 / 3 * (qx - x0), "y": 2 / 3 * (qy - y0)},
                     "tangentEnd": {"x": 2 / 3 * (qx - x2), "y": 2 / 3 * (qy - y2)}}]
+        elif c.route == "poly" and c.corner_radius > 0:  # rounded bends: a curved segment (quadratic as a cubic) between the two tangent points
+            verts, seg = [], []
+            cmds = rounded_segments(pts, c.corner_radius)
+            for k, *rest in cmds:
+                if k == "Q":
+                    (qx, qy), (x2, y2) = rest
+                    x0, y0 = verts[-1]
+                    seg.append({"start": len(verts) - 1, "end": len(verts),
+                                "tangentStart": {"x": 2 / 3 * (qx - x0), "y": 2 / 3 * (qy - y0)},
+                                "tangentEnd": {"x": 2 / 3 * (qx - x2), "y": 2 / 3 * (qy - y2)}})
+                    verts.append((x2, y2))
+                else:
+                    if verts:
+                        seg.append({"start": len(verts) - 1, "end": len(verts)})
+                    verts.append(rest[0])
         else:
             verts = list(pts)
             seg = [{"start": i, "end": i + 1} for i in range(len(verts) - 1)]

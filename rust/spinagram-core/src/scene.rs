@@ -374,6 +374,9 @@ pub struct Connector {
     pub marker_end: MarkerKind,
     /// Opacity of the whole item.
     pub opacity: f64,
+    /// Bend radius of a `poly` route in px (clamped to half of the shorter adjacent segment); 0 draws sharp corners.
+    #[serde(default)]
+    pub corner_radius: f64,
 }
 
 /// Free text at a position.

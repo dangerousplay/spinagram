@@ -139,6 +139,7 @@ class Connector:
     marker_start: str = "arrow"        # arrow | open-arrow | diamond | open-diamond | circle | bar | none
     marker_end: str = "arrow"
     opacity: float = 1.0
+    corner_radius: float = 0.0         # route="poly": rounded bends (px, clamped to half of the shorter adjacent segment); 0 = sharp
 
 
 @dataclass
@@ -306,3 +307,24 @@ def embed(scene: Scene, pad: float = 8.0) -> Scene:
         scene.view = (x0, y0, x1 - x0, y1 - y0)
     scene.background = "none"
     return scene
+
+
+def rounded_segments(points: list, radius: float) -> list[tuple]:
+    """A polyline with rounded bends as drawing commands: ``("M", p)``, ``("L", p)`` and ``("Q", control, p)``. At each interior point
+    the radius is clamped to half of the shorter adjacent segment; collinear and repeated points stay as plain lines."""
+    pts = [p for i, p in enumerate(points) if i == 0 or (abs(p[0] - points[i - 1][0]) > 1e-9 or abs(p[1] - points[i - 1][1]) > 1e-9)]
+    out: list[tuple] = [("M", pts[0])]
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1], pts[i], pts[i + 1]
+        l1 = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+        l2 = ((c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2) ** 0.5
+        cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+        r = min(radius, l1 / 2, l2 / 2)
+        if r < 0.5 or abs(cross) < 1e-9:
+            out.append(("L", b))
+            continue
+        out.append(("L", (b[0] - (b[0] - a[0]) / l1 * r, b[1] - (b[1] - a[1]) / l1 * r)))
+        out.append(("Q", b, (b[0] + (c[0] - b[0]) / l2 * r, b[1] + (c[1] - b[1]) / l2 * r)))
+    if len(pts) > 1:
+        out.append(("L", pts[-1]))
+    return out

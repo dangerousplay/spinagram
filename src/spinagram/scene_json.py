@@ -74,7 +74,7 @@ def _connector(c: Connector) -> dict[str, Any]:
             "arrow_end": c.arrow_end, "src": _binding(c.src), "dst": _binding(c.dst),
             "label": None if c.label is None else _shape(c.label),
             "dash": None if c.dash is None else list(c.dash), "marker_start": c.marker_start,
-            "marker_end": c.marker_end, "opacity": c.opacity}
+            "marker_end": c.marker_end, "opacity": c.opacity, "corner_radius": c.corner_radius}
 
 
 def _cell(c: Cell) -> dict[str, Any]:

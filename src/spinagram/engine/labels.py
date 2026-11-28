@@ -94,7 +94,11 @@ def place(connectors, fixed: set[str], obstacles: list[Rect], bounds: Rect, path
             continue
         lab = c.label
         best, best_cost = None, None
-        cands = candidates(path(c), lab.h)
+        pts = path(c)
+        if getattr(c, "corner_radius", 0) > 0 and getattr(c, "route", "") == "poly" and len(pts) > 2:  # smooth edges: centred on the longest straight run
+            a, b = max(zip(pts, pts[1:]), key=lambda s: math.dist(*s))
+            pts = [a, b]
+        cands = candidates(pts, lab.h)
         for cx, cy in cands:
             r = (cx - lab.w / 2, cy - lab.h / 2, lab.w, lab.h)
             cost = sum(overlap(r, o) for o in (*obstacles, *heads, *placed)) + outside(r, bounds)
