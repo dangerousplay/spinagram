@@ -228,7 +228,7 @@ class _Builder:
             if role.get("upper"):
                 text = text.upper()
             anchor = {"center": "middle", "right": "end"}.get(n.align, "start")
-            tracking = role.get("tracking", 0) * size
+            tracking = float(n.extra.get("tracking", role.get("tracking", 0))) * size  # em; ``tracking:`` on the label wins
             t = self.text(n.id, n.x, n.y, text, font, color, anchor=anchor, letter_spacing=tracking)
             if n.extra.get("max_width"):  # wrapped to max_width (spaces, then safe token breaks)
                 lines = textfit.wrap_fit([text], font, float(n.extra["max_width"]))

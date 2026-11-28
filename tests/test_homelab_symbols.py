@@ -60,11 +60,13 @@ def test_disk_variants_stay_inside_and_differ(variant):
 def test_folder_tab_follows_tab_w_and_tab_h():
     tab = shapes.parts("folder", 10, 20, 300, 160, {"tab_w": 120, "tab_h": 30})
     pts = _coords(tab[0].d)
-    assert (130.0, 20.0) in pts and (130.0, 50.0) in pts and (310.0, 50.0) in pts  # tab corner, step, body edge
+    # the tab's top edge runs to tab_w - 16, the shoulder lands on the body top at tab_w + 8, corners are rounded
+    assert (114.0, 20.0) in pts and (138.0, 50.0) in pts and (298.0, 50.0) in pts and (310.0, 62.0) in pts
+    assert min(y for _, y in pts) == 20.0 and max(y for _, y in pts) == 180.0
     assert shapes.text_box("folder", 10, 20, 300, 160, {"tab_w": 120, "tab_h": 30}) == (10, 50, 300, 130)
     wide = shapes.parts("folder", 10, 20, 300, 160, {"tab_w": 200, "tab_h": 40})
-    assert (210.0, 60.0) in _coords(wide[0].d)
-    assert [p.paint for p in tab] == ["shape", "stroke"]
+    assert (218.0, 60.0) in _coords(wide[0].d)
+    assert [p.paint for p in tab] == ["shape"] and tab[0].d.endswith("Z")  # one outline, no seam under the tab
 
 
 def test_cloud_is_one_closed_curved_path():

@@ -164,11 +164,26 @@ def _folder_tab(w: float, h: float, ex: dict) -> tuple[float, float]:
     return max(tw, 1.0), max(th, 1.0)
 
 
+def _q(p0: tuple[float, float], c: tuple[float, float], p2: tuple[float, float]) -> str:
+    """A quadratic Bézier from ``p0`` as the equivalent cubic ``C`` segment (backends take M, L, C and Z only)."""
+    c1 = (p0[0] + 2 / 3 * (c[0] - p0[0]), p0[1] + 2 / 3 * (c[1] - p0[1]))
+    c2 = (p2[0] + 2 / 3 * (c[0] - p2[0]), p2[1] + 2 / 3 * (c[1] - p2[1]))
+    return f" C {_f(c1[0])} {_f(c1[1])} {_f(c2[0])} {_f(c2[1])} {_f(p2[0])} {_f(p2[1])}"
+
+
 def _folder(x, y, w, h, ex) -> list[Part]:
+    """One outline: a tab of ``tab_w`` x ``tab_h`` on the top-left edge with a curved shoulder down to the body
+    (top at ``y + tab_h``); rounded corners, as the folder cards of the reference homelab diagram."""
     tw, th = _folder_tab(w, h, ex)
-    body = _poly([(x, y), (x + tw, y), (x + tw, y + th), (x + w, y + th), (x + w, y + h), (x, y + h)])
-    seam = f"M {_f(x)} {_f(y + th)} L {_f(x + tw)} {_f(y + th)}"
-    return [Part(body), Part(seam, "stroke")]
+    yb, r, rt = y + th, min(12.0, (h - th) / 2, w / 4), min(9.0, th / 2, tw / 3)
+    sl = min(16.0, tw / 3)
+    d = f"M {_f(x)} {_f(y + h - r)} L {_f(x)} {_f(y + rt)}" + _q((x, y + rt), (x, y), (x + rt, y))
+    d += f" L {_f(x + tw - sl)} {_f(y)}"
+    d += (f" C {_f(x + tw - sl / 3)} {_f(y)} {_f(x + tw - sl / 3)} {_f(yb)} {_f(x + tw + sl / 2)} {_f(yb)}"
+          f" L {_f(x + w - r)} {_f(yb)}") + _q((x + w - r, yb), (x + w, yb), (x + w, yb + r))
+    d += f" L {_f(x + w)} {_f(y + h - r)}" + _q((x + w, y + h - r), (x + w, y + h), (x + w - r, y + h))
+    d += f" L {_f(x + r)} {_f(y + h)}" + _q((x + r, y + h), (x, y + h), (x, y + h - r)) + " Z"
+    return [Part(d)]
 
 
 def _folder_text(x, y, w, h, ex) -> Box:
