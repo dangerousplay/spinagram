@@ -1,0 +1,44 @@
+# Light mode of the homelab theme (reference PR #4): same geometry, light palette. Accents (VLAN, protocol) are
+# darkened by the expansion until their relative luminance is at most `homelab.accent.max_luminance`; trunk cables
+# invert (dark cable, light core).
+name: homelab-light
+extends: homelab
+
+canvas: {background: "#f5f7fa", grid: "#e4e9ef"}
+
+colors:
+  bg: "#f5f7fa"
+  grid: "#e4e9ef"
+  panel: "#ffffff"
+  panel2: "#eef2f6"
+  chip: "#f0f4f8"
+  border: "#cbd5e1"
+  text: "#172536"
+  text-muted: "#4b5d70"
+  muted: "#4b5d70"
+  faint: "#596b7e"
+  trunk: "#475569"
+  trunk-border: "#94a3b8"
+  link: "#0969b5"
+  watermark: "#bd4319"
+  disk: "#e5ebf2"
+  disk-edge: "#66788a"
+  unknown: "#66788a"
+  hw: "#8b5428"
+  hw-bg: "#f3f6fa"
+  hw-border: "#cbd5e1"
+  cloud: "#e7eef6"
+  cloud-border: "#a6b6c8"
+  soft: "#33465c"
+  jack: "#dbe4ee"
+  jack-free: "#cbd5e1"
+  switch-bg: "#eef2f6"
+  server-bg: "#edf2f7"
+  glyph: "#445569"
+  tcp: "#0969b5"
+  udp: "#0a7480"
+  warn: "#b45309"
+
+homelab:
+  accent: {max_luminance: 0.14}
+  trunk: {cable: trunk, core: panel}

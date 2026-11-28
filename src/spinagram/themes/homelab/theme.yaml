@@ -1,0 +1,77 @@
+# Homelab diagrams (dark). Palette of the reference (Goblinmine/homelab-diagram, MIT). Colours live in `colors`
+# only; `homelab-light` extends this theme and overrides colours and the accent limit, nothing else, so both modes
+# share every coordinate.
+name: homelab
+extends: default
+
+canvas: {width: 2400, height: 1080, background: "#0b0f15", grid: "#151c26", margin: 80}
+
+colors:
+  bg: "#0b0f15"
+  grid: "#151c26"
+  panel: "#111821"
+  panel2: "#161f2b"
+  chip: "#19222e"
+  border: "#253042"
+  text: "#e6edf3"
+  text-muted: "#8d9aab"
+  muted: "#8d9aab"
+  faint: "#5d6a7c"
+  trunk: "#d5dde6"
+  trunk-border: "#3a475a"
+  link: "#79c0ff"
+  watermark: "#ff5722"
+  disk: "#1d2734"
+  disk-edge: "#5a6b82"
+  unknown: "#6b7a90"
+  hw: "#c08a5c"
+  hw-bg: "#151d29"
+  hw-border: "#2e3a4c"
+  cloud: "#1a2433"
+  cloud-border: "#3a4a60"
+  soft: "#c3cdd9"
+  jack: "#2a3443"
+  jack-free: "#1b222c"
+  switch-bg: "#141b25"
+  server-bg: "#0f151e"
+  glyph: "#c9d1d9"
+  tcp: "#79c0ff"
+  udp: "#39c5cf"
+  warn: "#f0883e"
+
+fonts:
+  heading: &sans
+    family: "Fira Sans"
+    fallback: "Helvetica, Arial, sans-serif"
+    files: {"400": fonts/FiraSans-Regular.ttf, "500": fonts/FiraSans-Medium.ttf, "700": fonts/FiraSans-Bold.ttf}
+    figma: {"400": Regular, "500": Medium, "700": Bold}
+  body: *sans
+  mono:
+    family: "Fira Code"
+    fallback: "Consolas, Menlo, monospace"
+    files: {"400": fonts/FiraCode-Regular.ttf, "500": fonts/FiraCode-Medium.ttf}
+    figma: {"400": Regular, "500": Medium}
+
+# Bare names resolve in the `selfhosted` pack first, then in the theme glyph directory (`glyph-cpu`, ...).
+icons:
+  dir: icons
+  pattern: "{name}.svg"
+  packs: [selfhosted]
+
+styles:
+  node:
+    default: {fill: panel, stroke: border, title: text, body: muted, tone: dark}
+    panel: {fill: panel, stroke: border, title: text, body: muted, tone: dark}
+    chip: {fill: chip, stroke: border, title: text, body: muted, tone: dark}
+    trunk: {fill: panel, stroke: trunk-border, title: text, body: muted, tone: dark}
+  edge:
+    default: link
+    trunk: trunk
+    unknown: unknown
+
+# Sizes and cable widths read by the homelab expansion (px).
+homelab:
+  speeds: {10G: 9.5, 2.5G: 3.8, 1G: 2.4, 100M: 1.4}
+  sizes: {tab_h: 34, chip_min_w: 300, side_left_w: 410, side_right_w: 470}
+  accent: {max_luminance: null}
+  trunk: {cable: trunk, core: bg}

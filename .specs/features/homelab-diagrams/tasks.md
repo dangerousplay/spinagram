@@ -152,11 +152,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Reuses**: `theme.py` extends, `backends/fontsubset.py`
 **Requirement**: HLB-20, HLB-21, HLB-23
 **Done when**:
-- [ ] `Theme.load("homelab")` and `("homelab-light")` load; light extends dark and differs only in colours/accent
-- [ ] Fonts measured from files (metric test); glyph icons resolve by bare name
-- [ ] Wheel size delta noted in tasks.md notes; quick gate passes
+- [x] `Theme.load("homelab")` and `("homelab-light")` load; light extends dark and differs only in colours/accent
+- [x] Fonts measured from files (metric test); glyph icons resolve by bare name
+- [x] Wheel size delta noted in tasks.md notes; quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Fonts subset to ~145 KB (5 TTF) + OFL texts; glyphs ~3.6 KB; wheel delta ≈ 150 KB.
 
 ### T9: Inventory schema, load, dump, validation
 
