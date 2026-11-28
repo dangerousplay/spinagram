@@ -161,7 +161,7 @@ class Edge:
     css: str | None = None
     fan: str | None = None      # "bus": into a zone through a bar spanning the zone's children
     route: str | None = None    # "ortho": routed around boxes, avoiding crossings; "elbow": two bends at ``mid``;
-    # None: straight (or defaults.edge.route)
+    # None: the CSS ``route``, the diagram's ``edge_route``, the theme's ``defaults.edge.route``, else straight; "straight" opts out of a default
     fan_in: bool = False        # edges into the same target with fan_in share one trunk and one arrowhead
     meaning: str | None = None  # legend label for this edge style (``d.legend(items="auto")``)
     straight: bool = False      # anchor both ends on the boxes' shared span so the edge is axis-aligned
@@ -356,7 +356,7 @@ class Snake:
 
 SNAKE_MODES = ("boustrophedon", "restart")
 ORIGINS = ("canvas", "safe")
-EDGE_ROUTES = (None, "ortho", "elbow")
+EDGE_ROUTES = (None, "straight", "ortho", "elbow")
 
 
 @dataclass
@@ -503,6 +503,7 @@ class Diagram:
     output: str | None = None     # stable output file name (``<output>.svg``); None: ``<id>-<slugified title>``
     requires: str | None = None   # spinagram version specifier this spec was written for (``>=0.4,<0.5``)
     origin: str = "canvas"        # canvas: coordinates from the canvas corner; safe: from the safe area (+margin)
+    edge_route: str | None = None  # default route of the edges without their own: straight | ortho | elbow (None: the theme's defaults.edge.route, else straight)
 
     _open: list[Group] = field(default_factory=list, repr=False, compare=False)
     _sizes: list[tuple[float, float] | None] = field(default_factory=list, repr=False, compare=False)
@@ -679,7 +680,7 @@ class Diagram:
         else:
             e = Edge(src=_endpoint(src), dst=_endpoint(dst), **kw)
         if e.route not in EDGE_ROUTES:
-            raise ValueError(f"{self.id}: edge route {e.route!r}; use ortho, elbow or none")
+            raise ValueError(f"{self.id}: edge route {e.route!r}; use straight, ortho or elbow")
         if e.via:
             e.via = [(float(p[0]), float(p[1])) for p in e.via]
         self._check_pseudo(e)

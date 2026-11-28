@@ -1,5 +1,6 @@
 id: EX2
 title: When does a change need review?
+edge_route: straight
 subtitle: YAML example with shorthand edges
 source: Example diagram · spinagram
 zones:

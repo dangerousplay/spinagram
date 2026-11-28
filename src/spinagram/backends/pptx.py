@@ -111,6 +111,19 @@ def _segments(text: str, b: TextBlock) -> list[tuple[str, object]]:
     return [(t, f) for t, f in out]
 
 
+def simplify_path(points: list) -> list:
+    """The polyline without repeated points and without collinear middle points."""
+    out: list = []
+    for p in points:
+        if out and abs(out[-1][0] - p[0]) < 0.01 and abs(out[-1][1] - p[1]) < 0.01:
+            continue
+        while len(out) >= 2 and ((out[-2][0] - out[-1][0]) * (p[1] - out[-1][1]) - (out[-2][1] - out[-1][1]) * (p[0] - out[-1][0])) == 0 and \
+                (out[-1][0] - out[-2][0]) * (p[0] - out[-1][0]) + (out[-1][1] - out[-2][1]) * (p[1] - out[-1][1]) > 0:
+            out.pop()
+        out.append(p)
+    return out
+
+
 class _Slide:
     def __init__(self, prs, scene: Scene, svg: str = "vector", svg_parts: dict | None = None, slide=None):
         self.scene = scene
@@ -423,9 +436,11 @@ class _Slide:
             return (b is not None and (b.frac == 0.5 or b.target == "zone") and b.side in CXN_IDX
                     and b.shape_id in self.shapes)
 
-        bound = c.route == "straight" and any(bindable(b) for b in (c.src, c.dst))
-        if bound or c.route == "straight":
-            (x1, y1), (x2, y2) = c.points[0], c.points[-1]
+        pts_s = simplify_path(c.points) if c.route == "poly" else c.points
+        straight = c.route == "straight" or (c.route == "poly" and len(pts_s) == 2)  # an ortho edge between aligned boxes is one segment
+        bound = straight and any(bindable(b) for b in (c.src, c.dst))
+        if bound or straight:
+            (x1, y1), (x2, y2) = pts_s[0], pts_s[-1]
             cx = self.slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, _e(x1), _e(y1), _e(x2), _e(y2))
             for b, begin in ((c.src, True), (c.dst, False)):
                 if bindable(b):

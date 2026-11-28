@@ -309,9 +309,13 @@ Small multiples, scatter, sparklines in tables; a data adapter interface so SQL/
 | SLD-40 | P1 QA: diagram label collisions with edges/boxes and node text overlap are findings | Q | Done (Q2, Q3) |
 | SLD-41 | P1 QA: `min-font-size` (warn < 18 px, error < 12 px at 1920 width) | Q | Done (Q4) |
 | SLD-42 | P1 QA: text contrast (WCAG 4.5:1, 3:1 large) | Q | Done (Q5) |
+| SLD-43 | P1 diagrams: default edge route (theme, diagram, CSS, edge), explicit `straight`, `diagonal-edge` check, ortho in slides | QD | Done (QD1) |
+| SLD-44 | P1 diagrams: smooth orthogonal edges (rounded bends, round joins, proportional arrowheads) | QD | Pending |
+| SLD-45 | P1 diagrams: PPTX connectors stay orthogonal when a shape moves | QD | Pending |
+| SLD-46 | P2 diagrams: padding and spacing for slide diagrams | QD | Pending |
 | SLD-32 | P3 future: JSX/CSS-defined diagrams lower to the diagram model | - | Planned seam (design §9) |
 
-**Coverage:** 42 total, 40 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
+**Coverage:** 46 total, 41 mapped to tasks (`tasks.md`; SLD-27 deferred, SLD-32 future seam).
 
 ---
 

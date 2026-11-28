@@ -4,7 +4,7 @@ ESI-LAG, and border leaves peering eBGP with two ISPs. Spine-leaf links are anch
 from spinagram import Diagram
 
 
-d = Diagram("NET02", "EVPN-VXLAN data center fabric", node_size=(196, 84),
+d = Diagram("NET02", "EVPN-VXLAN data center fabric", node_size=(196, 84), edge_route="straight",
             subtitle="eBGP underlay · EVPN overlay · all-active ESI multihoming · eBGP to two ISPs",
             layout={"engine": "flex", "direction": "down", "rank_gap": 96,
                     "area": [56, 176, 1808, 830]})

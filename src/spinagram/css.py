@@ -395,6 +395,8 @@ PROPS = {
     "font-family": lambda v, t: v.strip().strip("'\""),
     "marker-start": _keyword(MARKERS),
     "marker-end": _keyword(MARKERS),
+    "route": _keyword({"straight", "ortho", "elbow"}),  # edges: the default route of the edge
+    "corner-radius": _length,                          # edges: rounded bends
     # legend (annotation band): where it sits and how its entries are laid out
     "placement": _keyword({"right", "left", "top", "bottom"}),
     "width": _length,

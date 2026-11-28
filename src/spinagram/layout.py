@@ -63,6 +63,7 @@ class _Builder:
         self.fixed_labels: set[str] = set()  # connector ids whose label has an explicit label_at
         self.label_issues: list[tuple[str, str, str]] = []
         self.flush: set[str] = set()  # zones with a flush corner icon (AWS style)
+        self.diagonal_edges: list[str] = []  # edges drawn as one segment between boxes that are not aligned
         self.not_straight: list[str] = []  # straight=True edges whose boxes share no span
         self.vendor_hints: dict[str, tuple[str, str, str]] = {}  # node id → (title, vendor ref, generic icon)
         self.text_sizes: dict[str, tuple[float | None, float | None]] = {}  # card id → final (title, body) size
@@ -465,10 +466,12 @@ class _Builder:
             pts, route = [p1, *e.via, p2], "poly"
         elif e.curve:
             pts, route = [p1, (float(e.curve[0]), float(e.curve[1])), p2], "curve"
-        elif e.route == "elbow":
+        elif self.edge_route(i, e) == "elbow":
             pts, route = endpoints.elbow(p1, b1, p2, e.mid), "poly"
         else:
             pts, route = [p1, p2], "straight"
+            if self.edge_route(i, e) is None and abs(p1[0] - p2[0]) > 1 and abs(p1[1] - p2[1]) > 1:
+                self.diagonal_edges.append(f"e{i}")
         label = None
         if e.label:
             if e.label_at:
@@ -489,13 +492,18 @@ class _Builder:
                          arrow_end=m_end != "none", src=b1, dst=b2, label=label, dash=dash or None,
                          marker_start=m_start, marker_end=m_end, opacity=est.get("opacity", 1.0))
 
+    def edge_route(self, i: int, e: Edge) -> str | None:
+        """The route of edge ``i``: its own ``route``, else CSS ``route`` on the edge, else the diagram's ``edge_route``, else the
+        theme's ``defaults.edge.route`` (None: a straight segment)."""
+        css = (self._css(f"edge:{i}").get("") or {}).get("route")
+        return e.route or css or self.d.edge_route or self.t.defaults("edge").get("route")
+
     def route_edges(self, edges: list[Connector]) -> None:
-        """``route="ortho"`` edges (or ``defaults.edge.route``) without via/curve, in declaration order."""
+        """Edges routed ``ortho`` (see :meth:`edge_route`) without via/curve, in declaration order."""
         from .engine import route as router
 
-        default = self.t.defaults("edge").get("route")
         todo = [i for i, e in enumerate(self.d.edges)
-                if (e.route or default) == "ortho" and not e.via and not e.curve]
+                if self.edge_route(i, e) == "ortho" and not e.via and not e.curve]
         targets = {**self.shapes, **{s.id: s for s in self.zone_shapes.values()}}
         bundles = [(list(b.edges), b.trunk) for b in self.d.bundles]
         fan: dict[str, list[int]] = {}
@@ -740,6 +748,7 @@ def build_scene(diagram: Diagram, theme: Theme) -> Scene:
     scene.laid_out = bool(diagram.meta.get("laid_out"))
     scene.flush_headers = builder.flush
     scene.not_straight = builder.not_straight
+    scene.diagonal_edges = builder.diagonal_edges
     scene.vendor_hints = builder.vendor_hints
     scene.text_sizes = builder.text_sizes
     scene.glyph_mapped = resolved.__dict__.get("_glyph_mapped") or {}

@@ -380,6 +380,18 @@ Order: diagrams first (the visible defects), then type and contrast QA, tables, 
 | Q9 (done) | Professional review of every example slide (basic, tailwind, diagram examples): render, inspect each PNG, fix decks/components/theme, record before/after | Q1-Q8 | validation.md has per-slide findings, fixes, numbers; D2 within limits | full-py |
 | Q10 (done) | Clean gates: png font test independent of system fonts; `used_underscore_items` in `spinagram-core-py` | - | workspace clippy and `cargo test` are green | full-rust |
 
+# QD: diagram polish (orthogonal by default, smooth bends, editable connectors, breathing room)
+
+Requested by the user: more padding, no diagonal arrows, prefer orthogonal, smooth look. Python is the reference; the Rust core stays byte-identical (parity 100 %).
+
+| ID | What | Req | Done when |
+|---|---|---|---|
+| QD1 | Default edge route: theme `defaults.edge.route`, diagram `edge_route`, CSS `route`, edge `route`; explicit `straight`; `diagonal-edge` check; slide diagrams default ortho | SLD-43 | each level and the precedence tested; default-theme output unchanged; examples that rely on diagonals say `straight` |
+| QD2 | Smooth orthogonal edges: rounded bends (`corner-radius`), round joins and caps, proportional arrowheads; router prefers fewer bends and centred middle segments | SLD-44 | SVG (Python and Rust, parity), PNG, wasm, Figma, Excalidraw; goldens change only with an explicit radius |
+| QD3 | PPTX connectors stay orthogonal when edited: `bentConnector2/3` with glue and `adj`, freeform fallback | SLD-45 | read back (prst, stCxn/endCxn, adj consistent), LibreOffice render matches the SVG |
+| QD4 | Padding and spacing: node inner padding token, title/body gap, spacing around embedded diagrams | SLD-46 | slide diagrams breathe; min-font-size/contrast pass; default-theme goldens stable |
+| QD5 | Example and review: flow with non-aligned nodes, fan-out/fan-in, labelled and return edges; before/after images; D2 in limits | - | images in q-review, numbers in validation.md |
+
 # M5: Chromium fallback engine and hardening
 
 | ID | What | Depends |

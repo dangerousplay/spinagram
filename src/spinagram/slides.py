@@ -171,6 +171,8 @@ def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
                 chosen = next((d for d in diagrams if not pick or d.id == pick), None)
                 if chosen is None:
                     raise SlidesError(f"no diagram `{pick}` in {spec}")
+                if chosen.edge_route is None:
+                    chosen.edge_route = "ortho"  # slide diagrams: right-angle edges unless the spec says otherwise
                 scene = api.scenes([chosen], theme)[0]
                 for issue in qa.check(scene):
                     f = _diagram_finding(issue, slide["id"], node["id"])

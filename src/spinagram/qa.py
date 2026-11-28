@@ -16,7 +16,7 @@ SEVERITY = {"overflow-x": "P0", "overflow-y": "P0", "overflow": "P0", "label-col
             "zone-underused": "P2", "edge-crossings": "P2", "icon-size-mismatch": "P2", "not-straight": "P2",
             "version-mismatch": "P2", "style": "P2", "edge-through-box": "P1",
             "edge-crosses-zone-header": "P0", "icon-overlaps-text": "P0", "icon-generic-for-service": "P2",
-            "glyph-mapped": "P2", "text-scale-mismatch": "P2", "node-text-overlap": "P0"}
+            "glyph-mapped": "P2", "diagonal-edge": "P2", "text-scale-mismatch": "P2", "node-text-overlap": "P0"}
 
 
 @dataclass
@@ -549,6 +549,9 @@ def check(scene: Scene) -> list[Issue]:
         req, have = scene.version_mismatch
         issues.append(Issue(scene.id, "requires", "version-mismatch", f"spec requires spinagram {req}; "
                             f"installed {have}"))
+    issues += [Issue(scene.id, cid, "diagonal-edge", "a straight edge between boxes that are not aligned is drawn diagonally; "
+                     "set route: ortho (edge, diagram edge_route, CSS route or theme defaults.edge.route), or route: straight "
+                     "to keep it") for cid in scene.diagonal_edges]
     issues += [Issue(scene.id, cid, "not-straight", "the boxes share no span on either axis; move one or drop "
                      "straight") for cid in scene.not_straight]
     shapes = scene.shapes()
