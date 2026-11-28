@@ -148,7 +148,7 @@ def snakes(d: Diagram, theme: Theme) -> None:
     nodes, zones = {n.id: n for n in d.nodes}, {z.id: z for z in d.zones}
     for s in d.snakes:
         x0 = m if s.x is None else s.x
-        width = s.w or theme.canvas[0] - 2 * m
+        width = s.w or (d.canvas or theme.canvas)[0] - 2 * m
         top, row_of, gaps = s.y, {}, []
         for r in range(-(-len(s.nodes) // s.cols)):
             ids = s.nodes[r * s.cols:(r + 1) * s.cols]

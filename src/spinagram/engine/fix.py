@@ -68,7 +68,7 @@ def fix_until_clean(d: Diagram, theme, rounds: int = 3) -> tuple[Diagram, list, 
     from ..layout import build_scene
     from ..qa import check
 
-    canvas = tuple(theme.canvas)
+    canvas = tuple(d.canvas or theme.canvas)
     margin = (theme.get("canvas") or {}).get("margin", 80)
     applied_all: list = []
     cur = d

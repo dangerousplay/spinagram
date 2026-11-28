@@ -256,11 +256,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T14
 **Requirement**: HLB-16, HLB-21, HLB-22, HLB-23
 **Done when**:
-- [ ] Dark vs light: geometry identical, colours differ; every light accent luminance ≤ 0.14 with hue kept; dark accents unchanged
-- [ ] Render of a small lab in svg/png/pptx/figma/excalidraw succeeds
-- [ ] Quick gate passes
+- [x] Dark vs light: geometry identical, colours differ; every light accent luminance ≤ 0.14 with hue kept; dark accents unchanged
+- [x] Render of a small lab in svg/png/pptx/figma/excalidraw succeeds
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Adds Diagram.canvas (YAML canvas: [w, h]), cloud outline anchors, bridge-aware edge-crossings, LACP ring as a header-less zone, internal cable stubs into jacks. Reference lab: check clean except two dark-only icons (low-contrast); render 1.2 s for svg+png.
 
 ### T16: Reference example, parity and budget
 

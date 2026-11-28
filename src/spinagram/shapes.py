@@ -262,6 +262,22 @@ def _cloud_circles(x, y, w, h) -> list[tuple[float, float, float]]:
     return [(cx - d, bottom - r1, r1), (cx, bottom - r2, r2), (cx + d, bottom - r1, r1)]
 
 
+def cloud_edge(x: float, y: float, w: float, h: float, side: str, pos: float) -> float | None:
+    """Where the cloud's outline is: its x at height ``pos`` (``left`` / ``right``), or its y at ``pos`` (``top`` /
+    ``bottom``); None when the line at ``pos`` misses the cloud."""
+    hits = []
+    for cx, cy, r in _cloud_circles(x, y, w, h):
+        if side in ("left", "right") and abs(pos - cy) <= r:
+            dx = math.sqrt(r * r - (pos - cy) ** 2)
+            hits.append(cx + dx if side == "right" else cx - dx)
+        elif side in ("top", "bottom") and abs(pos - cx) <= r:
+            dy = math.sqrt(r * r - (pos - cx) ** 2)
+            hits.append(cy - dy if side == "top" else cy + dy)
+    if not hits:
+        return None
+    return max(hits) if side in ("right", "bottom") else min(hits)
+
+
 def _cloud(x, y, w, h) -> list[Part]:
     """Union outline of three circles standing on one baseline, as one closed path."""
     c = _cloud_circles(x, y, w, h)

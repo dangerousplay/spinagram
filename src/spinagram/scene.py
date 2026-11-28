@@ -113,6 +113,13 @@ class Shape:
             pts = {"top": (x + w / 2, y), "bottom": (x + w / 2, y + h), "left": (x, y + h / 2),
                    "right": (x + w, y + h / 2)}
             return pts.get(side, (x + w / 2, y + h / 2))
+        if self.kind == "cloud" and side in ("left", "right", "top", "bottom"):  # on the outline, not the box
+            from .shapes import cloud_edge
+
+            pos = y + h * frac if side in ("left", "right") else x + w * frac
+            e = cloud_edge(x, y, w, h, side, pos)
+            if e is not None:
+                return (e, pos) if side in ("left", "right") else (pos, e)
         if self.tab is not None and side == "top" and w * frac > self.tab[0]:  # folder body, right of the tab
             return (x + w * frac, y + self.tab[1])
         return {"top": (x + w * frac, y), "bottom": (x + w * frac, y + h), "left": (x, y + h * frac),

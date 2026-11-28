@@ -524,6 +524,7 @@ class Diagram:
     output: str | None = None     # stable output file name (``<output>.svg``); None: ``<id>-<slugified title>``
     requires: str | None = None   # spinagram version specifier this spec was written for (``>=0.4,<0.5``)
     origin: str = "canvas"        # canvas: coordinates from the canvas corner; safe: from the safe area (+margin)
+    canvas: tuple[float, float] | None = None  # (width, height) of this diagram's canvas; None: the theme's
     edge_route: str | None = None  # default route of the edges without their own: straight | ortho | elbow (None: the theme's defaults.edge.route, else straight)
 
     _open: list[Group] = field(default_factory=list, repr=False, compare=False)

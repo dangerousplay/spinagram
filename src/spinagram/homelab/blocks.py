@@ -87,6 +87,7 @@ class Ctx:
     trunk_cable: str = "#d5dde6"
     trunk_core: str = "#0b0f15"
     _ids: set[str] = field(default_factory=set)
+    last: str | None = None  # id of the last shape drawn
 
     @classmethod
     def make(cls, d: Diagram | None, theme: Any, lab: inv.Lab, *, unredacted: bool = False) -> "Ctx":
@@ -191,6 +192,7 @@ class Ctx:
         if dash:
             css += f"; stroke-dasharray: {dash}"
         nid = self.uid(id)
+        self.last = nid
         self.d.add("box", None, id=nid, x=round(x, 2), y=round(y, 2), w=round(w, 2), h=round(h, 2), radius=r,
                    css=css, class_=f"hl {cls}".strip())
         return nid
@@ -200,10 +202,18 @@ class Ctx:
         if self.d is None:
             return None
         nid = self.uid(id)
+        self.last = nid
         self.d.add(kind, None, id=nid, x=round(x, 2), y=round(y, 2), w=round(w, 2), h=round(h, 2),
                    css=f"fill: {fill}; stroke: {stroke or 'none'}; stroke-width: {sw if stroke else 0}",
                    class_=f"hl {cls}".strip(), **extra)
         return nid
+
+    def ring(self, id: str, x: float, y: float, w: float, h: float, color: str) -> None:
+        """A dashed rounded outline (an annotation such as a link bundle): a zone, so edges may cross it."""
+        if self.d is None:
+            return
+        self.d.zone(None, x=round(x, 2), y=round(y, 2), w=round(w, 2), h=round(h, 2), id=self.uid(id), fill="none",
+                    stroke=color, stroke_width=1.4, dash=[3, 3], header="none", class_="hl hl-ring")
 
     def text(self, id: str, x: float, y: float, s: str | None, size: float, color: str, weight: int = 400, *,
              mono: bool = False, anchor: str = "start", tracking: float = 0, href: str | None = None,

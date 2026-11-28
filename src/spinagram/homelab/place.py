@@ -252,16 +252,22 @@ def plan(lab: inv.Lab, ctx: B.Ctx, width: float = 2400) -> Plan:
     p.cloud_bottom = p.cloud_top + B.CLOUD_H
     if lab.remote:
         rwid = B.remote_width(m, lab.remote)
-        p.remote = Rect(cx - B.CLOUD_W / 2 - 50 - rwid, p.cloud_top + 50, rwid, B.REMOTE_H)
+        p.remote = Rect(cx - B.CLOUD_W / 2 - 50 - rwid, p.cloud_bottom - 30 - B.REMOTE_H / 2, rwid, B.REMOTE_H)
         p.lines.append({"id": "remote", "pts": [(p.remote.right, p.remote.y + 42), (cx - B.CLOUD_W / 2 + 18, p.remote.y + 42)],
                         "color": ("vlan", "vpn"), "width": 1.8, "dash": "2 5", "src": ("remote", "right"),
                         "dst": ("internet", "left")})
     for i, r in enumerate(p.cloud_services):
         y = r.y + r.h / 2
-        start = (cx + B.CLOUD_W / 2 - 28, y) if y < p.cloud_bottom - 20 else (cx + B.CLOUD_W / 2 - 60, p.cloud_bottom - 22)
-        pts = [start, (r.x, y)] if start[1] == y else [start, (start[0] + 30, start[1]), (start[0] + 30, y), (r.x, y)]
+        right = cx + B.CLOUD_W / 2
+        if p.cloud_top + 0.45 * B.CLOUD_H < y < p.cloud_bottom - 12:  # straight across from the cloud's side
+            pts, src = [(right, y), (r.x, y)], ("internet", "right")
+        else:  # from the cloud's top or bottom, then across
+            bx = right - 60
+            edge = p.cloud_top + 0.45 * B.CLOUD_H if y < p.cloud_top + 0.45 * B.CLOUD_H else p.cloud_bottom
+            side = "top" if edge < p.cloud_bottom else "bottom"
+            pts, src = [(bx, edge), (bx, y), (r.x, y)], ("internet", side)
         p.lines.append({"id": f"cloud-{i}", "pts": pts, "color": ("c", "faint"), "width": 1.6, "dash": "2 5",
-                        "dst": (f"cloud-{i}", "left")})
+                        "src": src, "dst": (f"cloud-{i}", "left")})
 
     y = p.cloud_bottom + 70  # speed labels sit between the cloud and the ISP
     # ISP ---------------------------------------------------------------------------------------------------
@@ -310,9 +316,9 @@ def plan(lab: inv.Lab, ctx: B.Ctx, width: float = 2400) -> Plan:
         sx = p.firewall.x + 246
         p.fw_services = [Rect(sx + (i % 3) * (svc_w + 9), hy + (i // 3) * 58, svc_w, B.SVC_H) for i in range(len(fw.services))]
         if isp and p.wan_x is not None:
-            p.cables.append(Cable("wan", [(p.wan_x, p.isp.bottom), (p.wan_x, p.firewall.y + 14)], "1G",
+            p.cables.append(Cable("wan", [(p.wan_x, p.isp.bottom), (p.wan_x, p.firewall.y)], "1G",
                                   vlan=isp.vlan or ("wan" if lab.vlan("wan") else None),
-                                  src=("isp", "bottom"), dst=None, tag=(p.wan_x + 6, (p.isp.bottom + p.firewall.y) / 2 + 4, "start")))
+                                  src=("isp", "bottom"), dst=("firewall", "top"), tag=(p.wan_x + 6, (p.isp.bottom + p.firewall.y) / 2 + 4, "start")))
         y = p.firewall.bottom + (92 if len(p.fw_uplinks) > 1 else 60)
 
     # switch (vertical) and its device row ---------------------------------------------------------------------

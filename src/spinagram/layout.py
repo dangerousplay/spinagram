@@ -49,7 +49,7 @@ class _Builder:
     def __init__(self, diagram: Diagram, theme: Theme):
         self.d = diagram
         self.t = theme
-        self.W, self.H = theme.canvas
+        self.W, self.H = diagram.canvas or theme.canvas
         self.shapes: dict[str, Shape] = {}
         self.warnings: list[str] = []
         self.styles = diagram.meta.get("css") or {}

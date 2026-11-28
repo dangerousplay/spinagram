@@ -567,7 +567,10 @@ def check(scene: Scene) -> list[Issue]:
         from .engine.route import crossings
 
         issues += text_scale_issues(scene)
-        n = crossings([c for c in scene.items if isinstance(c, Connector)])
+        bg = str(scene.background or "").lower()
+        # a bridge (a casing in the background colour) is drawn to cross the others: its crossings are intended
+        n = crossings([c for c in scene.items if isinstance(c, Connector)
+                       and not (getattr(c, "casing", None) and str(c.casing).lower() == bg)])
         if n:
             issues.append(Issue(scene.id, "edges", "edge-crossings",
                                 f"{n} crossing(s); try route: ortho or swap anchor sides"))

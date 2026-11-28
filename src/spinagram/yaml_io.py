@@ -99,7 +99,8 @@ def from_dict(data: dict[str, Any], base_dir: Path | None = None) -> Diagram:
                 meta=dict(data.get("meta") or {}), css=data.get("css"),
                 stylesheets=[str(x) for x in (data.get("stylesheets") or [])],
                 category=data.get("category"), output=data.get("output"), requires=data.get("requires"),
-                tags=data["tags"] if data.get("tags") is not None else [], origin=data.get("origin", "canvas"), edge_route=data.get("edge_route"))
+                tags=data["tags"] if data.get("tags") is not None else [], origin=data.get("origin", "canvas"), edge_route=data.get("edge_route"),
+                canvas=tuple(float(v) for v in data["canvas"]) if data.get("canvas") is not None else None)
     if data.get("layout") is not None:
         lay = data["layout"]
         d.layout = {"engine": lay} if isinstance(lay, str) else dict(lay)
@@ -425,6 +426,8 @@ def dump(d: Diagram) -> dict[str, Any]:
         out["origin"] = d.origin
     if d.edge_route is not None:
         out["edge_route"] = d.edge_route
+    if d.canvas is not None:
+        out["canvas"] = [d.canvas[0], d.canvas[1]]
     if d.tags:
         out["tags"] = list(d.tags)
     if d.meta:

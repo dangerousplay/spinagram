@@ -262,7 +262,7 @@ def _area(d: Diagram, theme: Theme, reserve: bool = True) -> Box:
     if lay.get("area"):
         x, y, w, h = (float(v) for v in lay["area"])
     else:
-        W, H = theme.canvas
+        W, H = d.canvas or theme.canvas
         m = (theme.get("canvas") or {}).get("margin", 80)
         ch = theme.get("chrome") or {}
         top = m
