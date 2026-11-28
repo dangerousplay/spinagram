@@ -133,6 +133,22 @@ def deck_config(folder: str | Path) -> dict[str, Any]:
         raise SlidesError(str(exc)) from exc
 
 
+def _slide_diagram_theme(theme: Any) -> Any:
+    """The theme for diagrams inside slides: more padding and breathing room, smooth edges (the diagram's own spec still wins)."""
+    import copy
+
+    t = copy.deepcopy(theme)
+    d = t.data.setdefault("defaults", {})
+    node = d.setdefault("node", {})
+    node["padding"] = max(node.get("padding", 22), SLIDE_NODE_PADDING)
+    node["title_body_gap"] = max(node.get("title_body_gap", 10), SLIDE_TITLE_BODY_GAP)
+    d.setdefault("edge", {}).setdefault("corner_radius", SLIDE_CORNER_RADIUS)
+    return t
+
+
+SLIDE_NODE_PADDING = 32      # px inside a node at 1920 width (theme default 22)
+SLIDE_TITLE_BODY_GAP = 14    # px between a node's title and its text (theme default 10)
+SLIDE_CORNER_RADIUS = 14     # px: rounded bends on slide diagrams
 _LABEL_KINDS = {"label", "label-collision", "edge-through-box"}
 
 
@@ -155,7 +171,7 @@ def _attach_diagrams(ir: dict[str, Any], folder: Path, mode: str) -> None:
     from .scene import embed
     from .theme import Theme
 
-    theme = ir.get("_theme") or Theme.load(_dark_dir() if mode == "dark" else None)
+    theme = _slide_diagram_theme(ir.get("_theme") or Theme.load(_dark_dir() if mode == "dark" else None))
     scenes: dict[str, Any] = {}
     for slide in ir["slides"]:
         for node in slide["nodes"]:

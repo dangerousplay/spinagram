@@ -112,3 +112,20 @@ edges:
     ir = slides.build_ir(d)
     found = [f for f in ir["findings"] if f["rule"] == "diagram-label-collision"]
     assert found and found[0]["severity"] == "error" and "label" in found[0]["message"], ir["findings"]
+
+
+def test_slide_diagrams_get_more_padding_smooth_ortho_edges_and_room_under_the_text():
+    """QD1/QD2/QD4: embedded diagrams use ortho routes with rounded bends and nodes with a 32 px inner padding."""
+    from spinagram.scene import Connector, Shape
+
+    ir = slides.build_ir(EXAMPLE)
+    scene = next(iter(ir["_scenes"].values()))
+    nodes = [s for s in scene.items if isinstance(s, Shape) and s.role == "node" and s.label]
+    assert nodes and all(s.label.box[0] - s.x >= 32 - 0.5 for s in nodes), [(s.id, s.label.box[0] - s.x) for s in nodes]
+    edges = [c for c in scene.items if isinstance(c, Connector)]
+    assert edges and all(c.corner_radius == 14 for c in edges)
+    assert any(c.route == "poly" and len(c.points) >= 3 for c in edges), "the fan-out and the return edge have bends"
+    assert not any(c.route == "straight" and abs(c.points[0][0] - c.points[-1][0]) > 1 and abs(c.points[0][1] - c.points[-1][1]) > 1 for c in edges), "no diagonal edge"
+    node = next(n for n in _flow(ir)["nodes"] if n["kind"]["type"] == "diagram")
+    title = next(n for n in _flow(ir)["nodes"] if n["text"] and n["text"][0]["text"].startswith("Two approvers"))
+    assert node["rect"]["y"] - (title["rect"]["y"] + title["rect"]["h"]) >= 32 + 24 - 1, "frame gap plus the diagram margin"

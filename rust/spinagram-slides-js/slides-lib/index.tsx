@@ -120,7 +120,7 @@ export const Chart = ({ spec, width, height, id }: { spec: ChartSpec; width: num
 /** A spinagram diagram (YAML or Python spec in the deck folder), drawn into this box without its page chrome (the slide owns title and source):
  * native shapes and bound connectors in PowerPoint. Without `width`/`height` it fills the space left in the frame; it is scaled to fit, aspect kept. */
 export const Diagram = ({ src, width, height, id }: { src: string; width?: number; height?: number; id?: string }) => (
-  <div id={id} data-sp-kind="diagram" data-src={src} style={width || height ? { width, height } : { flex: 1, minHeight: 0, width: "100%" }} />
+  <div id={id} data-sp-kind="diagram" data-src={src} style={width || height ? { width, height } : { flex: 1, minHeight: 0, width: "100%", marginTop: 24 }} />
 );
 
 type Tone = "accent" | "positive" | "warning" | "muted";
