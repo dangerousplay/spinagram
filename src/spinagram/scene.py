@@ -4,7 +4,7 @@ Backends read only these types. Items are drawn in list order (back to front).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .theme import FontRef
@@ -103,6 +103,8 @@ class Shape:
     shadow: tuple | None = None        # (dx, dy, blur, colour, alpha) drop shadow (CSS box-shadow)
     fill_opacity: float = 1.0          # alpha of the fill only (CSS fill-opacity)
     cap: str | None = None             # stroke line cap: None (butt) | round (dotted outlines)
+    href: str | None = None            # link target (http, https, mailto or relative); None: not a link
+    href: str | None = None            # link target (http, https, mailto or relative); None: not a link
 
     def anchor(self, side: str, frac: float = 0.5) -> Point:
         x, y, w, h = self.x, self.y, self.w, self.h
@@ -140,6 +142,17 @@ class Connector:
     marker_end: str = "arrow"
     opacity: float = 1.0
     corner_radius: float = 0.0         # route="poly": rounded bends (px, clamped to half of the shorter adjacent segment); 0 = sharp
+    casing: str | None = None          # colour of a wider under-stroke on the same path (trunk cable look)
+    casing_width: float = 0.0          # px of that under-stroke
+
+
+
+def casing_under(c: "Connector") -> "Connector | None":
+    """The under-stroke of a cased connector (same path, casing colour and width, no heads, label or bindings), else None."""
+    if not c.casing:
+        return None
+    return replace(c, id=f"{c.id}-casing", color=c.casing, width=c.casing_width, dashed=False, dash=None,
+                   arrow_start=False, arrow_end=False, src=None, dst=None, label=None, casing=None, casing_width=0.0)
 
 
 @dataclass
@@ -151,6 +164,8 @@ class Text:
     anchor: str = "start"      # start | middle | end
     letter_spacing: float = 0
     width: float | None = None
+    href: str | None = None    # link target (http, https, mailto or relative); None: not a link
+    href: str | None = None    # link target (http, https, mailto or relative); None: not a link
 
     @property
     def top(self) -> float:

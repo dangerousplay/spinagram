@@ -211,6 +211,18 @@
           "description": "Whether a head is drawn at the source.",
           "type": "boolean"
         },
+        "casing": {
+          "description": "Colour of a wider under-stroke on the same path (the trunk cable look); `None` draws no casing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "casing_width": {
+          "description": "Width in px of the casing under-stroke.",
+          "type": "number",
+          "format": "double"
+        },
         "color": {
           "description": "Colour as CSS text.",
           "type": "string"
@@ -916,6 +928,13 @@
           "type": "number",
           "format": "double"
         },
+        "href": {
+          "description": "Link target (http, https, mailto or relative); `None` is not a link.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "icon": {
           "description": "The icon drawn in it, if any.",
           "anyOf": [
@@ -1167,6 +1186,13 @@
         "block": {
           "description": "The text to draw.",
           "$ref": "#/$defs/TextBlock"
+        },
+        "href": {
+          "description": "Link target (http, https, mailto or relative); `None` is not a link.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "id": {
           "description": "Id of the item.",

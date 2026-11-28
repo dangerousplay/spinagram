@@ -314,6 +314,9 @@ pub struct Shape {
     pub fill_opacity: f64,
     /// Stroke line cap; `None` is a butt cap.
     pub cap: Option<LineCap>,
+    /// Link target (http, https, mailto or relative); `None` is not a link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
 }
 
 /// Where a connector end attaches.
@@ -402,6 +405,9 @@ pub struct Text {
     pub letter_spacing: Number,
     /// Width in px.
     pub width: Option<f64>,
+    /// Link target (http, https, mailto or relative); `None` is not a link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
 }
 
 /// A straight line.

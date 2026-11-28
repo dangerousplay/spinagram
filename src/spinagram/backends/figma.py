@@ -26,7 +26,8 @@ from pathlib import Path
 from typing import Sequence
 
 from .. import shapes
-from ..scene import Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, rounded_segments
+from ..scene import (Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, casing_under,
+                     rounded_segments)
 
 CHUNK_LIMIT = 45_000
 
@@ -38,6 +39,7 @@ const solid = (h, o) => (o === undefined || o >= 1) ? [{ type: 'SOLID', color: r
 function deco(n, o) {  // CSS dash patterns, drop shadows and line opacity
   if (o.dashes) n.dashPattern = o.dashes;
   if (o.lineOpacity !== undefined) n.opacity = o.lineOpacity;
+  if (o.hyperlink) { try { n.hyperlink = { type: 'URL', value: o.hyperlink }; } catch (e) {} }
   if (o.shadow) { const s = o.shadow;
     n.effects = [{ type: 'DROP_SHADOW', color: Object.assign(rgb(s.color), { a: s.a }), offset: { x: s.x, y: s.y },
                    radius: s.blur, spread: 0, visible: true, blendMode: 'NORMAL' }]; }
@@ -93,6 +95,7 @@ async function text(name, s, x, y, o) {
   t.lineHeight = { unit: 'PIXELS', value: o.leading };
   if (o.ls) t.letterSpacing = { unit: 'PIXELS', value: o.ls };
   t.textAlignHorizontal = o.align || 'LEFT';
+  if (o.hyperlink) t.hyperlink = { type: 'URL', value: o.hyperlink };
   if (o.w) { t.textAutoResize = 'HEIGHT'; t.resize(o.w, t.height); } else { t.textAutoResize = 'WIDTH_AND_HEIGHT'; }
   t.x = o.anchor === 'middle' ? x - t.width / 2 : o.anchor === 'end' ? x - t.width : x; t.y = y;
   return put(t, name);
@@ -237,6 +240,8 @@ def _cap(kind: str, prop: str) -> str:
 def _style(s) -> dict:
     """CSS extras for rect()/vec(): dash pattern and drop shadow."""
     out: dict = {}
+    if getattr(s, "href", None) and not isinstance(s, Text):
+        out["hyperlink"] = s.href
     if getattr(s, "dash", None):
         out["dashes"] = [_r(v) for v in s.dash]
     if isinstance(s, Connector) and s.opacity < 1:
@@ -259,6 +264,7 @@ def _pos(b) -> dict:
 class _Emitter:
     def __init__(self, scene: Scene, library: bool = False):
         self.s = scene
+        self._link: str | None = None
         self.library = library  # icons come from `dk-icon:<file>` nodes on the page (see icon_library_js)
         self.parts: list[str] = []
         self.assets: dict[str, str] = {}
@@ -289,6 +295,8 @@ class _Emitter:
             o["w"] = _r(w + 2)
         if ls:
             o["ls"] = ls
+        if self._link:
+            o["hyperlink"] = self._link
         return f"const {var} = await text({_j(name)}, {_j(s)}, {_r(x)}, {_r(y)}, {_j(o)});"
 
     def label(self, base: str, label: Label, prewrapped: bool) -> tuple[list[str], list[str]]:
@@ -355,6 +363,10 @@ class _Emitter:
         return "\n".join(code)
 
     def connector(self, c: Connector) -> str:
+        under = casing_under(c)
+        return self._connector(c) if under is None else self._connector(under) + "\n" + self._connector(c)
+
+    def _connector(self, c: Connector) -> str:
         pts = c.points
         if c.route == "curve":
             (x0, y0), (qx, qy), (x2, y2) = pts
@@ -454,6 +466,7 @@ class _Emitter:
 
     def build(self) -> list[str]:
         for it in self.s.items:
+            self._link = getattr(it, "href", None)  # the text nodes of a link item carry the hyperlink
             if isinstance(it, Shape):
                 self.parts.append(self.shape(it))
             elif isinstance(it, Connector):

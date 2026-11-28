@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Sequence
 
 from .. import shapes
-from ..scene import Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, rounded_segments
+from ..scene import (Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, casing_under,
+                     rounded_segments)
 from .pptx_connectors import elbow
 
 EMU = 6350
@@ -386,6 +387,30 @@ class _Slide:
         if paint != "stroke":
             self._shadow(sh, s.shadow)
 
+    @staticmethod
+    def _freeform(target, d: str):
+        """One freeform from absolute M/L/C/Z path data (cubics flattened); every subpath is drawn."""
+        fb = None
+        for sub in shapes.parse(d):
+            pts = [sub.start]
+            for cmd, ps in sub.segments:
+                if cmd == "L":
+                    pts += ps
+                else:  # flatten cubic segments
+                    (x0, y0), ((x1, y1), (x2, y2), (x3, y3)) = pts[-1], ps
+                    for k in range(1, 9):
+                        t = k / 8
+                        pts.append(((1 - t) ** 3 * x0 + 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2
+                                    + t ** 3 * x3, (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * y1
+                                    + 3 * (1 - t) * t * t * y2 + t ** 3 * y3))
+            if fb is None:
+                fb = target.build_freeform(_e(pts[0][0]), _e(pts[0][1]), scale=1.0)
+                fb.add_line_segments([(_e(x), _e(y)) for x, y in pts[1:]], close=sub.closed)
+            else:
+                fb.move_to(_e(pts[0][0]), _e(pts[0][1]))
+                fb.add_line_segments([(_e(x), _e(y)) for x, y in pts[1:]], close=sub.closed)
+        return fb.convert_to_shape()
+
     def symbol(self, s: Shape, target) -> object:
         """Behavior symbol: preset geometry, a group of natives for multi-part symbols, else a freeform."""
         from pptx.enum.shapes import MSO_SHAPE
@@ -402,23 +427,21 @@ class _Slide:
                 self._paint(sh, s, part.paint)
             self.shapes[s.id] = group
             return group
+        if plan == "freeforms":  # every part its own freeform, grouped; the label sits on the first
+            group = target.add_group_shape()
+            group.name = f"{s.id} (group)"
+            first = None
+            for i, part in enumerate(s.parts):
+                sh = self._freeform(group.shapes, part.d)
+                sh.name = s.id if i == 0 else f"{s.id} part {i}"
+                self._paint(sh, s, part.paint)
+                first = first or sh
+            if s.label:
+                self._text_frame(first, s, s.label, prewrapped=False)
+            self.shapes[s.id] = group
+            return group
         if plan == "freeform":
-            pts = []
-            for sub in shapes.parse(s.parts[0].d):
-                pts.append(sub.start)
-                for cmd, ps in sub.segments:
-                    if cmd == "L":
-                        pts += ps
-                    else:  # flatten cubic segments
-                        (x0, y0), ((x1, y1), (x2, y2), (x3, y3)) = pts[-1], ps
-                        for k in range(1, 9):
-                            t = k / 8
-                            pts.append(((1 - t) ** 3 * x0 + 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2
-                                        + t ** 3 * x3, (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * y1
-                                        + 3 * (1 - t) * t * t * y2 + t ** 3 * y3))
-            fb = target.build_freeform(_e(pts[0][0]), _e(pts[0][1]), scale=1.0)
-            fb.add_line_segments([(_e(x), _e(y)) for x, y in pts[1:]], close=True)
-            sh = fb.convert_to_shape()
+            sh = self._freeform(target, s.parts[0].d)
         else:
             sh = target.add_shape(getattr(MSO_SHAPE, plan), _e(s.x), _e(s.y), _e(s.w), _e(s.h))
             if plan == "ROUNDED_RECTANGLE":
@@ -431,6 +454,12 @@ class _Slide:
         return sh
 
     def connector(self, c: Connector) -> None:
+        under = casing_under(c)
+        if under is not None:  # the casing first, then the cable on top
+            self._connector(under)
+        self._connector(c)
+
+    def _connector(self, c: Connector) -> None:
         from pptx.enum.shapes import MSO_CONNECTOR
 
         def bindable(b) -> bool:  # zone borders bind at any fraction; nodes at side midpoints (connection sites)
@@ -542,6 +571,11 @@ class _Slide:
         tf.vertical_anchor = MSO_ANCHOR.TOP
         tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
         self._runs(tf, [t.block], {"middle": "center"}.get(t.anchor, "left"), 0, prewrapped=True)
+        if t.href:
+            self._link(tb, t.href)
+            for p in tf.paragraphs:
+                for r in p.runs:
+                    r.hyperlink.address = t.href
         if t.anchor == "end":
             from pptx.enum.text import PP_ALIGN
 
@@ -603,10 +637,21 @@ class _Slide:
                 x += cw
             y += rh
 
+    @staticmethod
+    def _link(sh, href: str | None) -> None:
+        """Hyperlink click action on a shape (every member of a group)."""
+        if not href or sh is None:
+            return
+        if hasattr(sh, "shapes") and sh.shape_type == 6:
+            for m in sh.shapes:
+                _Slide._link(m, href)
+            return
+        sh.click_action.hyperlink.address = href
+
     def build(self) -> None:
         for it in self.scene.items:
             if isinstance(it, Shape):
-                self.shape(it)
+                self._link(self.shape(it), it.href)
             elif isinstance(it, Connector):
                 self.connector(it)
             elif isinstance(it, Text):

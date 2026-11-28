@@ -20,6 +20,24 @@ SIDES = ("top", "bottom", "left", "right", "center")
 ZONE_SIDES = SIDES[:4]
 
 
+HREF_SCHEMES = ("http", "https", "mailto")
+
+
+def check_href(href: Any, who: str = "href") -> str:
+    """A link target: http, https, mailto or a relative reference (no scheme). Anything else (``javascript:``,
+    ``data:``) raises ``ValueError``."""
+    if not isinstance(href, str) or not href.strip():
+        raise ValueError(f"{who}: href must be a non-empty string")
+    h = href.strip()
+    m = re.match(r"^([A-Za-z][A-Za-z0-9+.-]*):", h)
+    if m and m.group(1).lower() not in HREF_SCHEMES:
+        raise ValueError(f"{who}: href {href!r} uses the scheme {m.group(1)!r}; use one of {', '.join(HREF_SCHEMES)} "
+                         "or a relative link")
+    if any(ord(c) < 32 for c in h):
+        raise ValueError(f"{who}: href {href!r} has control characters")
+    return h
+
+
 @dataclass
 class Node:
     id: str
@@ -166,6 +184,8 @@ class Edge:
     meaning: str | None = None  # legend label for this edge style (``d.legend(items="auto")``)
     straight: bool = False      # anchor both ends on the boxes' shared span so the edge is axis-aligned
     mid: float | None = None    # route="elbow": the middle segment's y (vertical exit) or x; None: the midpoint
+    casing: str | None = None   # colour of a wider under-stroke on the same path (trunk cable look); None: no casing
+    casing_width: float | None = None  # px; None with a casing: the edge width + 4
 
     def step(self, text: str, n: int | None = None) -> "Step":
         """Number this edge as a step of the flow: a badge on the edge and a line in the steps panel."""
@@ -615,6 +635,8 @@ class Diagram:
             x, y, w, h = c.x, c.y, w or (c.w or 0), h or (c.h or 0)
         known = {f for f in Node.__dataclass_fields__}  # noqa: SIM118
         extra = {k: kw.pop(k) for k in list(kw) if k not in known}
+        if extra.get("href") is not None:
+            extra["href"] = check_href(extra["href"], f"{self.id}: node {id or title!r}")
         if len(extra.get("badges") or []) > 3:
             raise ValueError(f"{self.id}: node {id or title!r} has {len(extra['badges'])} badges; at most 3")
         n = Node(id=id or self._auto_id(title), kind=kind, x=x, y=y, w=w, h=h, title=title, extra=extra, **kw)

@@ -185,7 +185,7 @@ class _Svg:
     def _mark(self) -> tuple[int, int, int]:
         return len(self.back), len(self.mid), len(self.front)
 
-    def _wrap(self, item_id: str, mark: tuple[int, int, int]) -> None:
+    def _wrap(self, item_id: str, mark: tuple[int, int, int], href: str | None = None) -> None:
         """Group what an item drew since ``mark`` per layer as ``<g data-id>`` (CTR-01). The first layer written
         carries the item id; later layers add ``@mid`` or ``@front`` so every ``data-id`` is unique."""
         first = True
@@ -194,12 +194,15 @@ class _Svg:
             if len(layer) > start:
                 key = item_id if first else f"{item_id}@{name}"
                 first = False
-                layer[start:] = [f'<g data-id="{_attr(key)}">' + "".join(layer[start:]) + "</g>"]
+                inner = "".join(layer[start:])
+                if href:
+                    inner = f'<a href="{_attr(href)}">{inner}</a>'
+                layer[start:] = [f'<g data-id="{_attr(key)}">' + inner + "</g>"]
 
     def shape(self, s: Shape) -> None:
         mark = self._mark()
         self._shape(s)
-        self._wrap(s.id, mark)
+        self._wrap(s.id, mark, s.href)
 
     def _shape(self, s: Shape) -> None:
         layer = self.back if s.role in ("zone", "chrome") else (self.front if s.role in ("pill", "swatch") else self.mid)
@@ -250,6 +253,9 @@ class _Svg:
             f' marker-start="url(#{self.marker(c.color, c.marker_start)})"' if c.arrow_start else "")
         op = f' opacity="{c.opacity:g}"' if c.opacity < 1 else ""
         mark = self._mark()
+        if c.casing:  # the wider under-stroke of a trunk cable, on the same path
+            self.mid.append(f'<path d="{d}" fill="none" stroke="{_attr(c.casing)}" stroke-width="{c.casing_width:g}"'
+                            f'{smooth}{op}/>')
         self.mid.append(f'<path d="{d}" fill="none" stroke="{_attr(c.color)}" stroke-width="{c.width:g}"'
                         f'{smooth}{_dash(c.dashed, c.dash)}{op}{ends}/>')
         self._wrap(c.id, mark)
@@ -306,7 +312,7 @@ class _Svg:
                 tip = self.tip(it.id)
                 if tip:
                     layer[-1] = layer[-1].replace("</text>", f"{tip}</text>", 1)
-                self._wrap(it.id, mark)
+                self._wrap(it.id, mark, it.href)
             elif isinstance(it, Line):
                 mark = self._mark()
                 self.front.append(f'<line x1="{it.x1:.1f}" y1="{it.y1:.1f}" x2="{it.x2:.1f}" y2="{it.y2:.1f}" '

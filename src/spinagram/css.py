@@ -379,6 +379,17 @@ def _paint(v: str, theme) -> str | None:
     return None if v.strip().lower() == "none" else _colour(v, theme)[0]
 
 
+def _casing(v: str, theme) -> tuple[str, float | None] | None:
+    """``casing: <colour> [<width>]`` (a wider under-stroke of an edge); ``none`` → None."""
+    v = v.strip()
+    if v == "none":
+        return None
+    head, _, tail = v.rpartition(" ")
+    if head and re.fullmatch(r"[\d.]+(px)?", tail):
+        return _colour(head, theme)[0], _length(tail)
+    return _colour(v, theme)[0], None
+
+
 PROPS = {
     "fill": _paint,
     "stroke": _paint,
@@ -397,6 +408,7 @@ PROPS = {
     "marker-end": _keyword(MARKERS),
     "route": _keyword({"straight", "ortho", "elbow"}),  # edges: the default route of the edge
     "corner-radius": _length,                          # edges: rounded bends
+    "casing": _casing,                                 # edges: colour [width] of a wider under-stroke
     # legend (annotation band): where it sits and how its entries are laid out
     "placement": _keyword({"right", "left", "top", "bottom"}),
     "width": _length,
@@ -407,7 +419,7 @@ PROPS = {
     "swatch-height": _length,
     "display": _keyword({"block", "none"}),
 }
-COLOUR_PROPS = {"fill", "stroke", "color", "box-shadow"}
+COLOUR_PROPS = {"fill", "stroke", "color", "box-shadow", "casing"}
 
 
 def _substitute(value: str, custom: dict[str, str]) -> str:

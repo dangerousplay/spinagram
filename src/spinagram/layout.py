@@ -186,6 +186,12 @@ class _Builder:
 
     # elements -----------------------------------------------------------------
     def node(self, n: Node) -> Shape | Text:
+        item = self._node(n)
+        if n.extra.get("href"):
+            item.href = n.extra["href"]
+        return item
+
+    def _node(self, n: Node) -> Shape | Text:
         if n.kind == "pill":
             size = n.title_size or self.t.defaults("edge").get("label_size", 17)
             s = self.pill(n.id, n.x, n.y, " ".join(_as_list(n.title)), self.t.edge_color(n.color), size)
@@ -486,12 +492,19 @@ class _Builder:
         m_start = est.get("marker-start", "arrow" if e.arrow in ("start", "both") else "none")
         m_end = est.get("marker-end", "arrow" if e.arrow in ("end", "both") else "none")
         dash = est.get("stroke-dasharray")
+        width = est.get("stroke-width") or e.width or ed.get("width", 3.5)
+        casing, casing_width = e.casing, e.casing_width
+        if "casing" in est:  # CSS ``casing: <colour> <width>`` (none: no casing)
+            casing, casing_width = est["casing"] if est["casing"] else (None, None)
+        if casing:
+            casing = self.t.edge_color(casing)
         return Connector(id=f"e{i}", points=pts, route=route, color=color,
                          width=est.get("stroke-width") or e.width or ed.get("width", 3.5),
                          dashed=bool(dash) if dash is not None else e.dashed, arrow_start=m_start != "none",
                          arrow_end=m_end != "none", src=b1, dst=b2, label=label, dash=dash or None,
                          marker_start=m_start, marker_end=m_end, opacity=est.get("opacity", 1.0),
-                         corner_radius=float(est.get("corner-radius", ed.get("corner_radius", 0)) or 0))
+                         corner_radius=float(est.get("corner-radius", ed.get("corner_radius", 0)) or 0),
+                         casing=casing or None, casing_width=float(casing_width or width + 4) if casing else 0.0)
 
     def edge_route(self, i: int, e: Edge) -> str | None:
         """The route of edge ``i``: its own ``route``, else CSS ``route`` on the edge, else the diagram's ``edge_route``, else the

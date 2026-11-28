@@ -15,7 +15,8 @@ _NODE_KEYS = {"id", "kind", "x", "y", "w", "h", "title", "text", "lines", "style
 _NODE_EXTRA = {"weight", "font", "variant",  # kind: text options; kind: note variant
                "fit", "min_scale", "break_on",  # text fitting
                "badges",  # corner badge icons
-               "size", "role", "max_width"}  # free labels
+               "size", "role", "max_width",  # free labels
+               "href"}  # a link target (http, https, mailto, relative)
 _SNAKE_KEYS = {"steps", "cols", "y", "h", "x", "w", "gap", "row_gap", "zones", "mode", "chain"}
 _CONTAINER_KEYS = {"x", "y", "gap", "same_size", "max_width", "same_icon_size", "zone", "align", "cols",
                    "same_text_scale"}

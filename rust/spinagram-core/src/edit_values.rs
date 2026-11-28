@@ -139,6 +139,7 @@ pub(crate) enum NodeProp {
     Size,
     Role,
     MaxWidth,
+    Href,
     /// `x-*`: any value, kept for tools
     #[strum(disabled)]
     Extension,
@@ -151,7 +152,7 @@ impl NodeProp {
 
     fn kind(&self) -> PropKind {
         match self {
-            Self::Kind | Self::Title | Self::Text | Self::Style | Self::Align | Self::Color | Self::In | Self::Class | Self::Css | Self::Font | Self::Variant | Self::Fit | Self::Role => PropKind::Str,
+            Self::Kind | Self::Title | Self::Text | Self::Style | Self::Align | Self::Color | Self::In | Self::Class | Self::Css | Self::Font | Self::Variant | Self::Fit | Self::Role | Self::Href => PropKind::Str,
             Self::IconSize | Self::TitleSize | Self::BodySize | Self::Radius | Self::MinScale | Self::Size | Self::MaxWidth => PropKind::Num,
             Self::Dashed => PropKind::Bool,
             Self::Lines | Self::Icon | Self::Cell | Self::Weight | Self::BreakOn | Self::Badges | Self::Extension => PropKind::Any,
@@ -211,13 +212,15 @@ pub(crate) enum EdgeProp {
     Meaning,
     Straight,
     Mid,
+    Casing,
+    CasingWidth,
 }
 
 impl EdgeProp {
     fn kind(self) -> PropKind {
         match self {
-            Self::Label | Self::Color | Self::Class | Self::Css | Self::Fan | Self::Meaning => PropKind::Str,
-            Self::Width | Self::LabelSize | Self::Mid => PropKind::Num,
+            Self::Label | Self::Color | Self::Class | Self::Css | Self::Fan | Self::Meaning | Self::Casing => PropKind::Str,
+            Self::Width | Self::LabelSize | Self::Mid | Self::CasingWidth => PropKind::Num,
             Self::Dashed | Self::FanIn | Self::Straight => PropKind::Bool,
             Self::LabelAt | Self::Via | Self::Curve => PropKind::Any,
             Self::Arrow => PropKind::Arrow,
