@@ -239,13 +239,15 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T13
 **Requirement**: HLB-03, HLB-05, HLB-16, HLB-36, HLB-37, HLB-38
 **Done when**:
-- [ ] No two planned rectangles overlap (except containment) on the reference lab and on 50 random labs (seeded property test)
-- [ ] No cable segment crosses another cable or a non-endpoint card (same corpus)
-- [ ] Omitted-section cases and 28-port switch asserted
-- [ ] Deterministic plan across `PYTHONHASHSEED` 0-9 (subprocess, L-001)
-- [ ] Quick gate passes
+- [x] No two planned rectangles overlap (except containment) on the reference lab and on 50 random labs (seeded property test)
+- [x] No cable segment crosses another cable or a non-endpoint card (same corpus)
+- [x] Omitted-section cases and 28-port switch asserted
+- [x] Deterministic plan across `PYTHONHASHSEED` 0-9 (subprocess, L-001)
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Centre chain on the page centre unless the columns push it; device rows that do not fit between the side columns drop below them (lanes too). 50 seeded random labs in the property test.
 
 ### T15: Expansion + light mode accents
 
