@@ -171,6 +171,11 @@ def _q(p0: tuple[float, float], c: tuple[float, float], p2: tuple[float, float])
     return f" C {_f(c1[0])} {_f(c1[1])} {_f(c2[0])} {_f(c2[1])} {_f(p2[0])} {_f(p2[1])}"
 
 
+def folder_tab(w: float, h: float, extra: dict | None) -> tuple[float, float]:
+    """(tab width, tab height) of a folder card of size (w, h)."""
+    return _folder_tab(w, h, extra or {})
+
+
 def _folder(x, y, w, h, ex) -> list[Part]:
     """One outline: a tab of ``tab_w`` x ``tab_h`` on the top-left edge with a curved shoulder down to the body
     (top at ``y + tab_h``); rounded corners, as the folder cards of the reference homelab diagram."""

@@ -1,0 +1,488 @@
+"""Homelab building blocks: each block draws one piece of the r/homelab design (after Goblinmine/homelab-diagram,
+MIT) as ordinary spinagram model elements (boxes, symbols, free labels, edges) at absolute coordinates.
+
+A block is ``fn(ctx, x, y, ..., data) -> height`` (or a size); with ``ctx.d`` set to ``None`` it only measures, so the
+packer (:mod:`.place`) sizes everything with the same code that draws it. Element ids are
+``hl-<block>-<key>-<part>``; every element carries the classes ``hl hl-<block>`` so stylesheets can restyle a block.
+Free labels inside a card name it in ``inside`` (the ``label-overflow`` check).
+"""
+from __future__ import annotations
+
+import colorsys
+import re
+from dataclasses import dataclass, field
+from typing import Any, Sequence
+
+from ..model import Diagram
+from ..text import measure
+from . import inventory as inv
+
+TAB = 34          # folder tab height (px)
+SANS, MONO = "body", "mono"
+
+# Icon names of the reference inventory (its fetch_icons.py) → names in the `selfhosted` pack (dashboard-icons).
+ICON_ALIASES = {
+    "actual": "actual-budget", "adguard": "adguard-home", "homeassistant": "home-assistant",
+    "matrix-l": "matrix", "matter-l": "matter", "mikrotik-l": "mikrotik", "openwebui-l": "open-webui",
+    "ollama-l": "ollama", "thread-l": "thread", "paperless": "paperless-ngx", "pelican": "pelican-panel",
+    "penpot-l": "penpot", "stirling": "stirling-pdf", "tandoor": "tandoor-recipes", "truenas": "truenas-scale",
+    "windows": "microsoft-windows",
+}
+
+
+# --------------------------------------------------------------------------------------------------- colours
+def _rgb(h: str) -> tuple[float, float, float]:
+    h = h.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def _hex(rgb: Sequence[float]) -> str:
+    return "#" + "".join(f"{max(0, min(255, round(c * 255))):02x}" for c in rgb)
+
+
+def luminance(h: str) -> float:
+    """WCAG relative luminance of a hex colour."""
+    def lin(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(c) for c in _rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def darken_to(h: str, max_lum: float) -> str:
+    """``h`` darkened (hue and saturation kept, lightness lowered) until its luminance is at most ``max_lum``."""
+    if luminance(h) <= max_lum:
+        return h.lower()
+    hh, ll, ss = colorsys.rgb_to_hls(*_rgb(h))
+    lo, hi = 0.0, ll
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if luminance(_hex(colorsys.hls_to_rgb(hh, mid, ss))) <= max_lum:
+            lo = mid
+        else:
+            hi = mid
+    return _hex(colorsys.hls_to_rgb(hh, lo, ss))
+
+
+def mix(fg: str, bg: str, alpha: float) -> str:
+    """``fg`` at ``alpha`` over ``bg``, as an opaque colour (every backend draws it the same)."""
+    f, b = _rgb(fg), _rgb(bg)
+    return _hex([b[i] + (f[i] - b[i]) * alpha for i in range(3)])
+
+
+# --------------------------------------------------------------------------------------------------- context
+@dataclass
+class Ctx:
+    """Everything a block needs: the target diagram (None = measure only), theme, inventory, palette, sizes."""
+    d: Diagram | None
+    theme: Any
+    lab: inv.Lab
+    domain: str | None = None            # shown domain (after redaction)
+    unredacted: bool = False
+    pal: dict[str, str] = field(default_factory=dict)
+    light: bool = False
+    max_lum: float | None = None
+    speeds: dict[str, float] = field(default_factory=dict)
+    trunk_cable: str = "#d5dde6"
+    trunk_core: str = "#0b0f15"
+    _ids: set[str] = field(default_factory=set)
+
+    @classmethod
+    def make(cls, d: Diagram | None, theme: Any, lab: inv.Lab, *, unredacted: bool = False) -> "Ctx":
+        hl = theme.get("homelab") or {}
+        pal = {k: theme.color(k) for k in (theme.get("colors") or {})}
+        pal = {k: (v.lower() if isinstance(v, str) else v) for k, v in pal.items()}
+        max_lum = (hl.get("accent") or {}).get("max_luminance")
+        tr = hl.get("trunk") or {}
+        bg = pal.get("bg") or theme.color(theme.get("canvas", "background", default="#0b0f15"))
+        pal.setdefault("bg", bg)
+        dom = lab.meta.domain
+        if dom and lab.redact.domain and not unredacted:
+            dom = lab.redact.domain_placeholder
+        return cls(d=d, theme=theme, lab=lab, domain=dom, unredacted=unredacted, pal=pal,
+                   light=max_lum is not None, max_lum=max_lum,
+                   speeds={str(k): float(v) for k, v in (hl.get("speeds") or {}).items()} or
+                   {"10G": 9.5, "2.5G": 3.8, "1G": 2.4, "100M": 1.4},
+                   trunk_cable=pal.get(tr.get("cable", "trunk"), "#d5dde6"),
+                   trunk_core=pal.get(tr.get("core", "bg"), bg))
+
+    def measuring(self) -> "Ctx":
+        """A copy that measures only (no diagram)."""
+        c = Ctx(**{**self.__dict__, "d": None, "_ids": set()})
+        return c
+
+    # colours ---------------------------------------------------------------------------------------------------
+    def c(self, name: str) -> str:
+        return self.pal.get(name, "#ff00ff")
+
+    def accent(self, color: str) -> str:
+        return darken_to(color, self.max_lum) if self.max_lum is not None else color.lower()
+
+    def vc(self, key: str | None) -> str:
+        """Colour of a VLAN (accented for the mode); unknown → the "unknown" colour."""
+        v = self.lab.vlan(key)
+        return self.accent(v.color) if v else self.c("unknown")
+
+    def tint(self, color: str, alpha: float, over: str | None = None) -> str:
+        return mix(color, over or self.c("bg"), alpha)
+
+    def vlan_tag(self, key: str) -> str:
+        v = self.lab.vlan(key)
+        if v is None:
+            return key
+        return f"{v.tag} · {v.name}" if (v.tag or "").startswith("VLAN") else v.name
+
+    # text ------------------------------------------------------------------------------------------------------
+    def font(self, size: float, weight: int = 400, mono: bool = False) -> Any:
+        return self.theme.font(MONO if mono and self.theme.get("fonts", "mono") else SANS, weight, size)
+
+    def w(self, s: str | None, size: float, weight: int = 400, mono: bool = False) -> float:
+        return measure(str(s or ""), self.font(size, weight, mono))
+
+    def sub(self, s: str | None) -> str | None:
+        """Fill ``{domain}`` and apply domain redaction."""
+        if s is None:
+            return None
+        s = str(s).replace("{domain}", self.domain or "example.com")
+        real = self.lab.meta.domain
+        if real and self.domain and real != self.domain:
+            s = s.replace(real, self.domain)
+        return s
+
+    def fqdn(self, host: str) -> str:
+        return f"{host}.{self.domain}" if self.domain else host
+
+    def hostname(self, g: Any, color: str | None = None) -> tuple[str | None, str | None, str | None]:
+        """(text, colour, href) of an address's host part: public host (link colour, linked), ``name.internal``."""
+        url = getattr(g, "url", None)
+        if getattr(g, "host", None):
+            name = self.fqdn(g.host)
+            return name, self.c("link"), url or f"https://{name}"
+        if getattr(g, "internal", None):
+            return f"{g.internal}.internal", color, None
+        return None, None, None
+
+    def peer_name(self, to: str | None) -> str | None:
+        """Display name of a port's peer: the name of the device, server, switch or firewall it names by id."""
+        if not to:
+            return to
+        lab = self.lab
+        for e in ([lab.firewall] if lab.firewall else []) + lab.switches + lab.devices + lab.servers:
+            if e.id == to:
+                return e.name
+        return to
+
+    # ids -------------------------------------------------------------------------------------------------------
+    def uid(self, *parts: Any) -> str:
+        base = "hl-" + "-".join(re.sub(r"[^a-z0-9]+", "-", str(p).lower()).strip("-") for p in parts if p != "")
+        out, n = base, 2
+        while out in self._ids:
+            out, n = f"{base}-{n}", n + 1
+        self._ids.add(out)
+        return out
+
+    # primitives ------------------------------------------------------------------------------------------------
+    def rect(self, id: str, x: float, y: float, w: float, h: float, fill: str | None, stroke: str | None = None,
+             sw: float = 0, r: float = 0, dash: str | None = None, cls: str = "") -> str | None:
+        if self.d is None:
+            return None
+        css = f"fill: {fill or 'none'}; stroke: {stroke or 'none'}; stroke-width: {sw if stroke else 0}"
+        if dash:
+            css += f"; stroke-dasharray: {dash}"
+        nid = self.uid(id)
+        self.d.add("box", None, id=nid, x=round(x, 2), y=round(y, 2), w=round(w, 2), h=round(h, 2), radius=r,
+                   css=css, class_=f"hl {cls}".strip())
+        return nid
+
+    def shape(self, kind: str, id: str, x: float, y: float, w: float, h: float, fill: str, stroke: str | None,
+              sw: float = 1.4, cls: str = "", **extra: Any) -> str | None:
+        if self.d is None:
+            return None
+        nid = self.uid(id)
+        self.d.add(kind, None, id=nid, x=round(x, 2), y=round(y, 2), w=round(w, 2), h=round(h, 2),
+                   css=f"fill: {fill}; stroke: {stroke or 'none'}; stroke-width: {sw if stroke else 0}",
+                   class_=f"hl {cls}".strip(), **extra)
+        return nid
+
+    def text(self, id: str, x: float, y: float, s: str | None, size: float, color: str, weight: int = 400, *,
+             mono: bool = False, anchor: str = "start", tracking: float = 0, href: str | None = None,
+             inside: str | None = None, cls: str = "") -> float:
+        """A free label; (x, y) is the baseline at the anchor. Returns its width."""
+        s = self.sub(s) or ""
+        width = self.w(s, size, weight, mono) + tracking * size * len(s)
+        if self.d is None or not s:
+            return width
+        kw: dict[str, Any] = {"size": size, "color": color, "weight": weight,
+                              "align": {"middle": "center", "end": "right"}.get(anchor, "left")}
+        if mono:
+            kw["font"] = "mono"
+        if tracking:
+            kw["tracking"] = tracking
+        if href:
+            kw["href"] = href
+        if inside:
+            kw["inside"] = inside
+        self.d.label(s, x=round(x, 2), y=round(y, 2), id=self.uid(id), class_=f"hl {cls}".strip(), **kw)
+        return width
+
+    def icon(self, id: str, name: str | None, x: float, y: float, size: float, cls: str = "") -> None:
+        if self.d is None or not name:
+            return
+        ref = ICON_ALIASES.get(name, name)
+        self.d.add("box", None, id=self.uid(id), x=round(x, 2), y=round(y, 2), w=size, h=size, icon=ref,
+                   icon_size=size, align="center", css="fill: none; stroke: none", class_=f"hl hl-icon {cls}".strip())
+
+    def pill(self, id: str, x: float, y: float, s: str, color: str, size: float = 10.5, *, mono: bool = True,
+             h: float = 19, pad: float = 6, anchor: str = "start", weight: int = 500, inside: str | None = None) -> float:
+        """A rounded tag with its top at ``y``; ``anchor`` end puts its right edge at ``x``. Returns its width."""
+        w = self.w(s, size, weight, mono) + 2 * pad
+        x0 = x - w if anchor == "end" else x
+        self.rect(f"{id}-pill", x0, y, w, h, self.tint(color, 0.14, self.c("panel")), color, 1, r=h / 2)
+        self.text(f"{id}-pill-t", x0 + w / 2, y + h / 2 + size * 0.36, s, size, color, weight, mono=mono,
+                  anchor="middle", inside=inside)
+        return w
+
+    def anchor(self, node_id: str | None, side: str, pos: float) -> str | None:
+        """Edge endpoint on a side of a node at the absolute x (top/bottom) or y (left/right) ``pos``: the edge stays
+        bound to the node (PowerPoint connectors glue, ``check`` knows where it ends)."""
+        if self.d is None or node_id is None:
+            return None
+        n = self.d.node(node_id)
+        frac = (pos - n.x) / n.w if side in ("top", "bottom") else (pos - n.y) / n.h
+        return f"{node_id}.{side}@{round(min(max(frac, 0.0), 1.0), 5):g}"
+
+    def line(self, id: str, pts: Sequence[tuple[float, float]], color: str, width: float, *, dash: str | None = None,
+             casing: str | None = None, casing_w: float | None = None, radius: float = 10, cls: str = "",
+             src: str | None = None, dst: str | None = None) -> None:
+        """A polyline (an edge without arrowheads): cables, dotted logical links, dashed console lines. ``src`` /
+        ``dst`` (see :meth:`anchor`) bind the ends to nodes; ``pts`` still give the geometry."""
+        if self.d is None or len(pts) < 2:
+            return
+        pts = [(round(px, 2), round(py, 2)) for px, py in pts]
+        css = f"corner-radius: {radius}" if radius else ""
+        if dash:
+            css += ("; " if css else "") + f"stroke-dasharray: {dash}"
+        kw: dict[str, Any] = {"width": round(width, 2), "color": color, "arrow": "none", "css": css or None}
+        if casing:
+            kw["casing"], kw["casing_width"] = casing, round(casing_w or width + 4, 2)
+        if len(pts) > 2:
+            kw["via"] = pts[1:-1]
+        self.d.edge(src or pts[0], dst or pts[-1], cls=f"hl {cls}".strip(), **kw)
+
+    def tag(self, id: str, x: float, y: float, s: str, color: str, size: float = 11, anchor: str = "start",
+            bg: str | None = None) -> float:
+        """Text on a line with a background knock-out (speed tags, line labels)."""
+        w = self.w(s, size, 500, True) + 12
+        x0 = x - w / 2 if anchor == "middle" else (x if anchor == "start" else x - w)
+        self.rect(f"{id}-bg", x0, y - size - 2, w, size + 9, bg or self.c("bg"), None, r=5)
+        self.text(id, x0 + w / 2, y + 1, s, size, color, 500, mono=True, anchor="middle")
+        return w
+
+    # cables ----------------------------------------------------------------------------------------------------
+    def speed_w(self, speed: str | None) -> float:
+        return self.speeds.get(speed or "1G", self.speeds.get("1G", 2.4))
+
+    def cable(self, id: str, pts: Sequence[tuple[float, float]], speed: str | None, *, vlan: str | None = None,
+              trunk: bool = False, bridge: bool = False, color: str | None = None, src: str | None = None,
+              dst: str | None = None) -> None:
+        """A cable: width = link speed; access ports in the VLAN colour, trunks a light cable with a dark core
+        (inverted in light mode); ``bridge`` knocks out what it crosses (background casing)."""
+        w = self.speed_w(speed)
+        if trunk:
+            tw = w + 3.4
+            self.line(id, pts, self.trunk_core, max(tw - 4.4, 1.0), casing=self.trunk_cable, casing_w=tw, radius=12,
+                      cls="hl-cable hl-trunk", src=src, dst=dst)
+        else:
+            self.line(id, pts, color or self.vc(vlan), w, radius=10, cls="hl-cable",
+                      casing=self.c("bg") if bridge else None, casing_w=w + 8 if bridge else None, src=src, dst=dst)
+
+
+# ------------------------------------------------------------------------------------------------ folder cards
+def tab_width(ctx: Ctx, name: str, type_: str | None) -> float:
+    """Folder tab fitting ``name · type`` (name 20 px bold, type 14 px)."""
+    w = 16 + ctx.w(name, 20, 700)
+    if type_:
+        w += 7 + ctx.w("·", 20, 700) + 7 + ctx.w(type_, 14, 500)
+    return w + 18
+
+
+def _addr_width(ctx: Ctx, ip: str | None, g: Any) -> float:
+    name, _, _ = ctx.hostname(g)
+    w = ctx.w(ip, 12, 500, True)
+    if name:
+        w += (2.2 * ctx.w("0", 12, 400, True) if ip else 0) + ctx.w(name, 12, 400, True)
+    return w
+
+
+def addr(ctx: Ctx, id: str, x: float, y: float, ip: str | None, g: Any, color: str, size: float = 12,
+         inside: str | None = None) -> float:
+    """``IP · hostname``: IP in ``color``, a public hostname in the link colour (linked), ``name.internal`` dimmed."""
+    w = ctx.text(f"{id}-ip", x, y, ip, size, color, 500, mono=True, inside=inside) if ip else 0
+    name, ncol, href = ctx.hostname(g, ctx.tint(color, 0.85, ctx.c("panel")))
+    if name:
+        if ip:  # the dot sits 0.6 characters after the IP, the name 1.6 characters after the dot
+            cw = ctx.w("0", size, 400, True)
+            ctx.text(f"{id}-dot", x + w + 0.6 * cw, y, "·", size, ctx.c("muted"), mono=True, inside=inside)
+            w += 2.2 * cw
+        w += ctx.text(f"{id}-host", x + w, y, name, size, ncol or color, mono=True, href=href, inside=inside)
+    return w
+
+
+def card_size(ctx: Ctx, e: Any, *, extra_lines: int = 0) -> tuple[float, float]:
+    """Natural (w, body h) of a physical-device card (tab excluded from h)."""
+    tw = tab_width(ctx, e.name, getattr(e, "type", None))
+    icons = list(getattr(e, "icons", None) or [])
+    tx = 14 + len(icons) * 58 + 8 if icons else 18
+    lines = [ctx.w(getattr(e, "model", None) or "custom build", 14, 500), _addr_width(ctx, getattr(e, "ip", None), e),
+             ctx.w(getattr(e, "os", None), 12), ctx.w(getattr(e, "config", None), 12)]
+    w = max(tw + 40, tx + max(lines) + 24)
+    h = 86 + (18 if getattr(e, "config", None) else 0) + extra_lines
+    return w, h
+
+
+def folder_card(ctx: Ctx, key: str, x: float, y: float, w: float, h: float, e: Any, color: str, *,
+                fill: str | None = None, stroke: str | None = None, sw: float = 1.6) -> str | None:
+    """A physical device: folder tab ``name · type`` above (x, y); body = icon(s), model, IP · hostname, OS,
+    config. Returns the card's node id (labels name it as ``inside``)."""
+    tw = tab_width(ctx, e.name, getattr(e, "type", None))
+    cid = ctx.shape("folder", f"card-{key}", x, y - TAB, w, h + TAB, fill or ctx.c("panel"),
+                    stroke or ctx.tint(color, 0.67, ctx.c("bg")), sw, cls="hl-card", tab_w=round(tw, 2), tab_h=TAB)
+    tx = x + 16
+    tx += ctx.text(f"card-{key}-name", tx, y - 10, e.name, 20, ctx.c("text"), 700, inside=cid)
+    if getattr(e, "type", None):
+        tx += 7 + ctx.text(f"card-{key}-dot", tx + 7, y - 10, "·", 20, ctx.tint(ctx.c("text"), 0.6, ctx.c("panel")),
+                           700, inside=cid)
+        ctx.text(f"card-{key}-type", tx + 7, y - 10, e.type, 14, ctx.c("text"), 500, inside=cid)
+    icons = list(getattr(e, "icons", None) or [])
+    ix = x + 14
+    for i, ic in enumerate(icons):
+        ctx.icon(f"card-{key}-icon{i}", ic, ix, y + 15, 54)
+        ix += 58
+    lx = ix + 8 if icons else x + 18
+    dy = 0 if getattr(e, "os", None) else 8
+    model = getattr(e, "model", None)
+    ctx.text(f"card-{key}-model", lx, y + 28 + dy, model or "custom build", 14,
+             ctx.c("text") if model else ctx.c("muted"), 500, inside=cid)
+    addr(ctx, f"card-{key}-addr", lx, y + 48 + dy, getattr(e, "ip", None), e, color, inside=cid)
+    if getattr(e, "os", None):
+        ctx.text(f"card-{key}-os", lx, y + 66, e.os, 12, ctx.c("muted"), inside=cid)
+    if getattr(e, "config", None):
+        ctx.text(f"card-{key}-config", lx, y + 84, e.config, 12, ctx.c("faint"), inside=cid)
+    return cid
+
+
+# ------------------------------------------------------------------------------------------------ ports
+JACK_H = 36
+
+
+def jack(ctx: Ctx, id: str, x: float, y: float, w: float, fill: str, stroke: str, sfp: bool = False) -> None:
+    ctx.shape("sfp" if sfp else "jack", id, x, y, w, JACK_H, fill, stroke, 1.4, cls="hl-jack")
+
+
+def ticks(ctx: Ctx, id: str, cx: float, y: float, untagged: str | None = None, tagged: Sequence[str] = (),
+          up: bool = False) -> None:
+    """VLAN bars for a port: tall = untagged, short = tagged; ``up`` grows them upwards from ``y``."""
+    keys = ([untagged] if untagged else []) + list(tagged)
+    x0 = cx - len(keys) * 7 / 2
+    for j, k in enumerate(keys):
+        hh = 8 if k == untagged else 5
+        ctx.rect(f"{id}-tick{j}", x0 + j * 7, y - hh if up else y, 5, hh, ctx.vc(k), None, r=1, cls="hl-tick")
+
+
+def port_xs(sw: inv.Switch, x0: float) -> list[float]:
+    """Centre x of each switch port: RJ45 ports first (pitch 58), then SFP ports (pitch 70) after a gap."""
+    n_rj = sum(1 for p in sw.ports if not p.is_sfp)
+    out, j = [], 0
+    rj = 0
+    for p in sw.ports:
+        if p.is_sfp:
+            out.append(x0 + n_rj * 58 + 22 + j * 70 + 30)
+            j += 1
+        else:
+            out.append(x0 + rj * 58 + 24)
+            rj += 1
+    return out
+
+
+def ports_width(sw: inv.Switch) -> float:
+    n_rj = sum(1 for p in sw.ports if not p.is_sfp)
+    n_sfp = len(sw.ports) - n_rj
+    return n_rj * 58 + (22 + n_sfp * 70 if n_sfp else 0)
+
+
+def port_label(p: inv.Port) -> str:
+    n = p.name
+    if p.is_sfp:
+        m = re.search(r"(\d+)$", n)
+        return f"SFP+{m.group(1)}" if m else n
+    m = re.fullmatch(r"(?:ether|eth|port|ge-?|lan)?(\d+)", n, re.I)
+    return m.group(1) if m else n
+
+
+def port_row(ctx: Ctx, sw: inv.Switch, xs: Sequence[float], y: float, bottom: float, card: str | None) -> None:
+    """Jacks of a switch at ``y`` (number above, VLAN ticks below, the peer's name at ``bottom``)."""
+    for p, cx in zip(sw.ports, xs):
+        w = 60 if p.is_sfp else 48
+        unt, tagged = p.untagged, p.tagged
+        if p.unused:
+            fill = ctx.c("jack-free")
+            stroke = ctx.vc(unt) if unt and not tagged else ctx.trunk_cable
+        elif not unt and not tagged:
+            fill, stroke = ctx.tint(ctx.c("unknown"), 0.27), ctx.c("unknown")
+        elif unt and not tagged:
+            fill, stroke = ctx.tint(ctx.vc(unt), 0.33), ctx.vc(unt)
+        else:
+            fill, stroke = ctx.c("jack"), ctx.trunk_cable
+        key = f"{sw.id}-{p.name}"
+        jack(ctx, f"port-{key}", cx - w / 2, y, w, fill, stroke, p.is_sfp)
+        ctx.text(f"port-{key}-num", cx, y - 7, port_label(p), 11, ctx.c("muted"), 500, mono=True, anchor="middle",
+                 inside=card)
+        ticks(ctx, f"port-{key}", cx, y + 41, unt, tagged)
+        label = p.short or ctx.peer_name(p.to) or ""
+        ctx.text(f"port-{key}-to", cx, bottom - 9, label, 10.5, ctx.c("faint") if p.unused else ctx.c("muted"), 500,
+                 anchor="middle", inside=card)
+
+
+# ------------------------------------------------------------------------------------------------ tiles
+HW_W, HW_H = 250, 58
+
+
+def _fit(ctx: Ctx, s: str | None, size: float, avail: float, weight: int = 400) -> float:
+    w = ctx.w(s, size, weight)
+    return round(min(size, size * avail / w), 2) if w > 0 else size
+
+
+def hw_tile(ctx: Ctx, key: str, x: float, y: float, w: float, hw: inv.Hw) -> float:
+    """Hardware part: tan bar on the left, glyph, LABEL, value (bold), sub line; long text shrinks to fit."""
+    tid = ctx.rect(f"hw-{key}", x, y, w, HW_H, ctx.c("hw-bg"), ctx.c("hw-border"), 1.2, r=11, cls="hl-hw")
+    ctx.rect(f"hw-{key}-bar", x + 1, y + 12, 4, HW_H - 24, ctx.c("hw"), None, r=2, cls="hl-hw-bar")
+    ctx.icon(f"hw-{key}-icon", hw.icon, x + 12, y + 15, 28)
+    ctx.text(f"hw-{key}-label", x + 50, y + 17, hw.label.upper(), 10, ctx.c("hw"), 700, tracking=0.13, inside=tid)
+    ctx.text(f"hw-{key}-value", x + 50, y + 35, hw.value, _fit(ctx, hw.value, 15.5, w - 62, 700), ctx.c("text"), 700,
+             inside=tid)
+    if hw.sub:
+        ctx.text(f"hw-{key}-sub", x + 50, y + 50, hw.sub, _fit(ctx, hw.sub, 10.5, w - 60), ctx.c("muted"), inside=tid)
+    return HW_H
+
+
+SVC_W, SVC_H = 190, 50
+
+
+def service_width(ctx: Ctx, s: inv.Item) -> float:
+    return max(SVC_W, 44 + max(ctx.w(s.name, 14, 700), ctx.w(s.note, 11.5)) + 12)
+
+
+def service_tile(ctx: Ctx, key: str, x: float, y: float, w: float, s: inv.Item) -> float:
+    """A service on a device: icon, name, note."""
+    tid = ctx.rect(f"svc-{key}", x, y, w, SVC_H, ctx.c("chip"), ctx.c("border"), 1, r=9, cls="hl-service")
+    ctx.icon(f"svc-{key}-icon", s.icon, x + 9, y + 12, 26)
+    ctx.text(f"svc-{key}-name", x + 44, y + 22, s.name, 14, ctx.c("text"), 700, inside=tid)
+    if s.note:
+        ctx.text(f"svc-{key}-note", x + 44, y + 39, s.note, 11.5, ctx.c("muted"), inside=tid)
+    return SVC_H
+
+
+def section_label(ctx: Ctx, id: str, x: float, y: float, s: str, inside: str | None = None) -> None:
+    """Small spaced capitals in the hardware colour (HARDWARE, SERVICES, group names)."""
+    ctx.text(id, x, y, s.upper(), 11.5, ctx.c("hw"), 700, tracking=0.12, inside=inside)

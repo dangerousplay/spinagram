@@ -33,6 +33,7 @@ def test_light_differs_only_in_colours_and_accent(dark, light):
         d = {k: v for k, v in t.data.items() if k not in ("name", "extends", "_root", "_css", "colors")}
         d["canvas"] = {k: v for k, v in d["canvas"].items() if k not in ("background", "grid")}
         d["homelab"] = {k: v for k, v in d["homelab"].items() if k not in ("accent", "trunk")}
+        d["styles"] = {**d["styles"], "node": {k: {**v, "tone": None} for k, v in d["styles"]["node"].items()}}
         return d
 
     assert strip(dark) == strip(light)
@@ -41,6 +42,10 @@ def test_light_differs_only_in_colours_and_accent(dark, light):
     assert dark.get("homelab", "accent", "max_luminance") is None
     assert light.get("homelab", "accent", "max_luminance") == 0.14
     assert dark.get("homelab", "trunk", "core") != light.get("homelab", "trunk", "core")
+    # cards are dark in dark mode and light in light mode: icons pick the matching ink
+    hl = ("default", "panel", "chip", "trunk")
+    assert {dark.get("styles", "node", k, "tone") for k in hl} == {"dark"}
+    assert {light.get("styles", "node", k, "tone") for k in hl} == {"light"}
 
 
 def test_palette_values(dark, light):
@@ -72,16 +77,19 @@ def test_font_licences_are_kept():
 
 
 @pytest.mark.parametrize("theme", ["homelab", "homelab-light"])
-def test_glyph_icons_resolve_by_bare_name(theme):
+def test_glyph_icons_resolve_by_bare_name_per_tone(theme):
     t = Theme.load(theme)
     for name in ICONS:
-        p = t.icon(f"glyph-{name}")
-        assert p is not None and p.suffix == ".svg" and p.parent.name == "icons", name
+        on_dark, on_light = t.icon(f"glyph-{name}", "dark"), t.icon(f"glyph-{name}", "light")
+        assert on_dark is not None and on_dark.name == f"glyph-{name}-light.svg", name  # light ink on dark cards
+        assert on_light is not None and on_light.name == f"glyph-{name}-dark.svg", name
 
 
-def test_glyphs_use_current_colour_ink_and_keep_the_notice():
+def test_glyph_inks_and_the_notice():
     icons = Path(Theme.load("homelab").root) / "icons"
     assert "MIT License" in (icons / "LICENSE").read_text() and "Goblinmine" in (icons / "LICENSE").read_text()
-    for name in ("cpu", "ram", "ssd", "hdd", "nic", "gpu"):
-        text = (icons / f"glyph-{name}.svg").read_text()
-        assert "currentColor" in text and "#c9d1d9" not in text
+    for name in ICONS:
+        light_ink, dark_ink = (icons / f"glyph-{name}-light.svg").read_text(), (icons / f"glyph-{name}-dark.svg").read_text()
+        assert "currentColor" not in light_ink + dark_ink  # an <image> would draw currentColor black
+        if light_ink != dark_ink:  # glyphs drawn in the ink colour (the shield brings its own colours)
+            assert "#c9d1d9" in light_ink and "#445569" in dark_ink and "#c9d1d9" not in dark_ink

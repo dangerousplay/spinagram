@@ -528,7 +528,9 @@ def contained_label_issues(scene: Scene) -> list[Issue]:
             continue
         w = it.width or max((measure(ln, it.block.font) for ln in it.block.lines), default=0.0)
         x = {"middle": it.x - w / 2, "end": it.x - w}.get(it.anchor, it.x)
-        box = (x, it.top, w, it.block.height)
+        size = it.block.font.size  # the ink box, not the line box: stacked lines sit closer than their leading
+        n = max(len(it.block.lines), 1)
+        box = (x, it.y - 0.75 * size, w, (n - 1) * it.block.height / n + 0.95 * size)
         boxes.setdefault(card.id, []).append((it.id, box))
         over = [name for name, d in (("left", card.x - box[0]), ("right", box[0] + box[2] - card.x - card.w),
                                       ("top", card.y - box[1]), ("bottom", box[1] + box[3] - card.y - card.h)) if d > 1.0]

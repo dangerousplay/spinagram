@@ -446,6 +446,8 @@ class _Builder:
         s = Shape(id=n.id, kind=n.kind, x=x, y=y, w=w, h=h, fill=st["fill"], stroke=st["stroke"],
                   stroke_width=nd.get("stroke_width", 3), dashed=n.dashed, label=label,
                   parts=shapes.parts(n.kind, x, y, w, h, n.extra))
+        if n.kind == "folder":  # edges into the top past the tab end on the body's top edge
+            s.tab = shapes.folder_tab(w, h, n.extra)
         self._decorate(s, cs.get(""))
         self.shapes[n.id] = s
         return s

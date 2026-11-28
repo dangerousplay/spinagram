@@ -58,7 +58,8 @@ fonts:
 # Bare names resolve in the `selfhosted` pack first, then in the theme glyph directory (`glyph-cpu`, ...).
 icons:
   dir: icons
-  pattern: "{name}.svg"
+  pattern: "{name}-{variant}.svg"
+  variants: {light: dark, dark: light}   # glyph-cpu-light.svg (light ink) on dark cards
   packs: [selfhosted]
 
 styles:

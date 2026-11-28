@@ -42,3 +42,11 @@ colors:
 homelab:
   accent: {max_luminance: 0.14}
   trunk: {cable: trunk, core: panel}
+
+# Light cards: icons and glyphs take their dark-ink variants (tone light).
+styles:
+  node:
+    default: {fill: panel, stroke: border, title: text, body: muted, tone: light}
+    panel: {fill: panel, stroke: border, title: text, body: muted, tone: light}
+    chip: {fill: chip, stroke: border, title: text, body: muted, tone: light}
+    trunk: {fill: panel, stroke: trunk-border, title: text, body: muted, tone: light}

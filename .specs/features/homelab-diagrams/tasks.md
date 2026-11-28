@@ -198,11 +198,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T10
 **Requirement**: HLB-04, HLB-05, HLB-06, HLB-07
 **Done when**:
-- [ ] Each block asserted on emitted elements (count, ids, colours, widths, text) for normal + edge input
-- [ ] Rendered block demo is `check`-clean
-- [ ] Quick gate passes
+- [x] Each block asserted on emitted elements (count, ids, colours, widths, text) for normal + edge input
+- [x] Rendered block demo is `check`-clean
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Also: glyphs ship per-tone ink variants (an <image> draws currentColor black), homelab-light cards are tone light, folder top anchors land on the body past the tab, label-overlap/overflow measure the ink box.
 
 ### T12: Blocks II — guests, chips, pools
 

@@ -103,6 +103,7 @@ class Shape:
     shadow: tuple | None = None        # (dx, dy, blur, colour, alpha) drop shadow (CSS box-shadow)
     fill_opacity: float = 1.0          # alpha of the fill only (CSS fill-opacity)
     cap: str | None = None             # stroke line cap: None (butt) | round (dotted outlines)
+    tab: tuple[float, float] | None = None  # folder cards: (tab width, tab height); top anchors past the tab sit lower
     href: str | None = None            # link target (http, https, mailto or relative); None: not a link
     href: str | None = None            # link target (http, https, mailto or relative); None: not a link
 
@@ -112,6 +113,8 @@ class Shape:
             pts = {"top": (x + w / 2, y), "bottom": (x + w / 2, y + h), "left": (x, y + h / 2),
                    "right": (x + w, y + h / 2)}
             return pts.get(side, (x + w / 2, y + h / 2))
+        if self.tab is not None and side == "top" and w * frac > self.tab[0]:  # folder body, right of the tab
+            return (x + w * frac, y + self.tab[1])
         return {"top": (x + w * frac, y), "bottom": (x + w * frac, y + h), "left": (x, y + h * frac),
                 "right": (x + w, y + h * frac)}.get(side, (x + w / 2, y + h / 2))
 
