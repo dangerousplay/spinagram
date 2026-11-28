@@ -271,10 +271,12 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T15
 **Requirement**: HLB-01..17, HLB-40
 **Done when**:
-- [ ] All listed tests pass; build gate passes
-- [ ] Visual review notes recorded in tasks.md (sections present, no overlaps)
+- [x] All listed tests pass; build gate passes
+- [x] Visual review notes recorded in tasks.md (sections present, no overlaps)
 **Tests**: unit
 **Gate**: build
+**Status**: ✅ Complete
+**Notes**: Visual review 2026-11-28 vs docs/example.png (dark and light): every section present (networks, legend, remote, cloud + services, open to the internet, ISP ports, firewall hw/services/WAN + LACP uplinks, switch ports with ticks, 4 devices in port order with lane cables, 10G bridge, SSIDs, console line, server hw/guests/pools/DMZ zone in 4 balanced columns); no overlaps; check clean bar two dark-only icons (Seerr, Cinny). The media pipeline panel arrives with T20. Golden test now guards only the pre-feature examples.
 
 ### T17: Second fixture lab
 

@@ -38,7 +38,9 @@ def test_examples_render_as_before(mode, tmp_path):
                        cwd=HERE.parent, check=True)
     got = json.loads(r.stdout)
     want = json.loads(MANIFEST.read_text())[mode]
-    assert got == want
+    assert set(want) <= set(got), sorted(set(want) - set(got))  # no example went missing
+    # examples that existed before the homelab feature render byte-identical; newer examples have their own tests
+    assert {k: got[k] for k in want} == want
 
 
 if __name__ == "__main__":
