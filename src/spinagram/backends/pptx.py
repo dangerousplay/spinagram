@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Sequence
 
 from .. import shapes
-from ..scene import Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock
+from ..scene import Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, rounded_segments
+from .pptx_connectors import elbow
 
 EMU = 6350
 CXN_IDX = {"top": 0, "left": 1, "bottom": 2, "right": 3}
@@ -436,8 +437,8 @@ class _Slide:
             return (b is not None and (b.frac == 0.5 or b.target == "zone") and b.side in CXN_IDX
                     and b.shape_id in self.shapes)
 
-        pts_s = simplify_path(c.points) if c.route == "poly" else c.points
-        straight = c.route == "straight" or (c.route == "poly" and len(pts_s) == 2)  # an ortho edge between aligned boxes is one segment
+        pts_s = simplify_path(c.points) if c.route == "poly" else c.points  # an ortho edge between aligned boxes becomes a flat elbow
+        straight = c.route == "straight"
         bound = straight and any(bindable(b) for b in (c.src, c.dst))
         if bound or straight:
             (x1, y1), (x2, y2) = pts_s[0], pts_s[-1]
@@ -453,8 +454,20 @@ class _Slide:
                         else:
                             cx.end_x, cx.end_y = _e(px), _e(py)
             shape = cx
+        elif c.route == "poly" and (el := elbow(pts_s)) is not None:
+            shape = self._elbow(c, el, bindable)
         else:
             pts = c.points
+            if c.route == "poly" and c.corner_radius > 0:  # no elbow preset fits: a freeform with the bends rounded (sampled quadratics)
+                pts = []
+                for k, *rest in rounded_segments(pts_s, c.corner_radius):
+                    if k == "Q":
+                        (qx, qy), (x2, y2) = rest
+                        x0, y0 = pts[-1]
+                        pts += [((1 - t) ** 2 * x0 + 2 * (1 - t) * t * qx + t * t * x2, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * qy + t * t * y2)
+                                for t in (i / 6 for i in range(1, 7))]
+                    else:
+                        pts.append(rest[0])
             if c.route == "curve":
                 (x0, y0), (qx, qy), (x2, y2) = pts
                 n = 24
@@ -477,6 +490,43 @@ class _Slide:
         self._arrows(shape, c.arrow_start, c.arrow_end, (c.marker_start, c.marker_end))
         if c.label:
             self.shape(c.label)
+
+    def _elbow(self, c: Connector, el, bindable):
+        """An elbow connector (``bentConnector2/3``) with the glue of its bound ends: moving a shape in PowerPoint keeps it orthogonal."""
+        from lxml import etree
+        from pptx.enum.shapes import MSO_CONNECTOR
+        from pptx.oxml.ns import qn
+
+        x0, y0 = el.off
+        cx = self.slide.shapes.add_connector(MSO_CONNECTOR.ELBOW, _e(x0), _e(y0), _e(x0 + el.ext[0]), _e(y0 + el.ext[1]))
+        sp = cx._element.spPr  # noqa: SLF001
+        xfrm = sp.find(qn("a:xfrm"))
+        for attr in ("rot", "flipH", "flipV"):
+            xfrm.attrib.pop(attr, None)
+        if el.rot:
+            xfrm.set("rot", str(el.rot * 60000))
+        if el.flip_h:
+            xfrm.set("flipH", "1")
+        if el.flip_v:
+            xfrm.set("flipV", "1")
+        xfrm.find(qn("a:off")).set("x", str(_e(x0)))
+        xfrm.find(qn("a:off")).set("y", str(_e(y0)))
+        xfrm.find(qn("a:ext")).set("cx", str(_e(el.ext[0])))
+        xfrm.find(qn("a:ext")).set("cy", str(_e(el.ext[1])))
+        geom = sp.find(qn("a:prstGeom"))
+        geom.set("prst", el.prst)
+        av = geom.find(qn("a:avLst"))
+        if av is None:
+            av = etree.SubElement(geom, qn("a:avLst"))
+        for g in list(av):
+            av.remove(g)
+        if el.adj is not None:
+            etree.SubElement(av, qn("a:gd"), name="adj1", fmla=f"val {round(el.adj * 100000)}")
+        cnv = cx._element.nvCxnSpPr.cNvCxnSpPr  # noqa: SLF001
+        for tag, b in (("a:stCxn", c.src), ("a:endCxn", c.dst)):
+            if bindable(b):
+                etree.SubElement(cnv, qn(tag), id=str(self.shapes[b.shape_id].shape_id), idx=str(CXN_IDX[b.side]))
+        return cx
 
     def text(self, t: Text) -> None:
         from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE
