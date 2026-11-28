@@ -1,15 +1,15 @@
 id: release-flow
 title: Release flow
 nodes:
-  - {id: commit, at: [80, 100, 340, 190], style: dark, title: Commit, text: Merge request}
-  - {id: build, at: [620, 100, 340, 190], title: Build, text: Automated}
-  - {id: test, at: [1160, 100, 340, 190], title: Test, text: Unit and contract}
-  - {id: review, at: [1160, 420, 340, 190], style: warning, title: Review, text: Two approvers}
-  - {id: stage, at: [620, 420, 340, 190], title: Stage, text: Smoke checks}
-  - {id: ship, at: [80, 420, 340, 190], title: Ship, text: Staged rollout}
+  - {id: commit, at: [60, 200, 300, 150], style: dark, title: Commit, text: Merge request}
+  - {id: build, at: [500, 40, 300, 150], title: Build, text: Automated}
+  - {id: lint, at: [500, 360, 300, 150], title: Checks, text: Lint and policy}
+  - {id: review, at: [940, 200, 300, 150], style: warning, title: Review, text: Two approvers}
+  - {id: ship, at: [1440, 200, 300, 150], title: Ship, text: Staged rollout}
 edges:
-  - commit -> build
-  - build -> test
-  - test.bottom -> review.top
-  - "review -> stage: approved"
-  - stage -> ship
+  - commit.right -> build.left
+  - commit.right -> lint.left
+  - build.right -> review.left
+  - lint.right -> review.left
+  - "review -> ship: approved"
+  - "ship.bottom -> commit.bottom: rollback"
