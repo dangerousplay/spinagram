@@ -21,8 +21,8 @@ def test_rounded_segments_clamp_the_radius_to_half_the_shorter_segment():
 
 def _d(radius):
     d = Diagram("S", "Smooth", edge_route="ortho")
-    a = d.box("A", x=100, y=100, w=200, h=100, id="a")
-    b = d.box("B", x=600, y=420, w=200, h=100, id="b")
+    d.box("A", x=100, y=100, w=200, h=100, id="a")
+    d.box("B", x=600, y=420, w=200, h=100, id="b")
     d.edge("a.right -> b.top: go")
     if radius:
         d.css = f"edge {{ corner-radius: {radius}; }}"

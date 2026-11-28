@@ -10,7 +10,6 @@ from spinagram import rust, slides
 
 pytestmark = pytest.mark.skipif(rust.core() is None, reason="slides need the Rust core")
 pptx = pytest.importorskip("pptx")
-from pptx.oxml.ns import qn  # noqa: E402
 
 from spinagram.backends.slides_pptx import export_pptx  # noqa: E402
 

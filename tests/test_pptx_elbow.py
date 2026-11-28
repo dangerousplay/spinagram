@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from spinagram import Diagram, Theme, build_scene
+from spinagram import Diagram
 
 pptx = pytest.importorskip("pptx")
 from pptx.oxml.ns import qn  # noqa: E402
