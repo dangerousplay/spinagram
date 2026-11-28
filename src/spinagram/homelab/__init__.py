@@ -5,6 +5,7 @@ The design follows Goblinmine/homelab-diagram (MIT). :mod:`.inventory` holds the
 """
 from __future__ import annotations
 
+from .builder import Homelab
 from .inventory import Lab, dump, from_reference, load
 
-__all__ = ["Lab", "dump", "from_reference", "load"]
+__all__ = ["Homelab", "Lab", "dump", "from_reference", "load"]

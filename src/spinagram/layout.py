@@ -752,6 +752,7 @@ def apply_facts(diagram: Diagram) -> tuple[Diagram, dict[str, list[str]], FactRe
 def build_scene(diagram: Diagram, theme: Theme) -> Scene:
     from .autolayout import apply_layout
 
+    theme = theme.for_diagram(diagram)  # a homelab diagram renders with its own theme unless one was chosen
     diagram.expand(theme)  # derived elements (homelab inventories) exist before layout and the CSS cascade
     diagram = apply_layout(diagram, theme)  # resolves the CSS cascade first (css.prepare)
     diagram = model_passes.apply(diagram, theme)  # hand-placed diagrams: content sizes, containers, grids

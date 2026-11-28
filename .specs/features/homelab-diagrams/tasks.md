@@ -183,11 +183,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Reuses**: `behavior.py` subclass pattern
 **Requirement**: HLB-17, HLB-18, HLB-20
 **Done when**:
-- [ ] Verbs build the same `Lab` as the YAML (equality test)
-- [ ] `type: homelab` YAML loads through `yaml_io.load` to a `Homelab`
-- [ ] Quick gate passes
+- [x] Verbs build the same `Lab` as the YAML (equality test)
+- [x] `type: homelab` YAML loads through `yaml_io.load` to a `Homelab`
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Adds Theme.implicit + Theme.for_diagram and Diagram.preferred_theme so homelab diagrams default to the homelab theme only when no theme was chosen (-t / SPINAGRAM_THEME win).
 
 ### T11: Blocks I — cards, ports, cables, tiles
 

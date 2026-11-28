@@ -625,6 +625,10 @@ class Diagram:
         self.__dict__["_expanded_for"] = weakref.ref(theme)
         self._expand(theme)
 
+    def preferred_theme(self) -> str | None:
+        """The theme this diagram renders with when none was chosen (``Theme.for_diagram``); None: the default."""
+        return None
+
     def _expand(self, theme: Any) -> None:
         """Hook for subclasses that derive their elements (a homelab inventory); called by :meth:`expand`, before
         layout, once per theme. The base diagram has nothing to expand."""
