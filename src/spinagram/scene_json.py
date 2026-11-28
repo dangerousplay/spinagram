@@ -69,12 +69,15 @@ def _shape(s: Shape) -> dict[str, Any]:
 
 
 def _connector(c: Connector) -> dict[str, Any]:
-    return {"type": "connector", "id": c.id, "points": [list(p) for p in c.points], "route": c.route,
+    out = {"type": "connector", "id": c.id, "points": [list(p) for p in c.points], "route": c.route,
             "color": c.color, "width": c.width, "dashed": c.dashed, "arrow_start": c.arrow_start,
             "arrow_end": c.arrow_end, "src": _binding(c.src), "dst": _binding(c.dst),
             "label": None if c.label is None else _shape(c.label),
             "dash": None if c.dash is None else list(c.dash), "marker_start": c.marker_start,
-            "marker_end": c.marker_end, "opacity": c.opacity, "corner_radius": c.corner_radius}
+            "marker_end": c.marker_end, "opacity": c.opacity}
+    if c.corner_radius:  # absent for sharp bends: scenes of existing diagrams serialise as before
+        out["corner_radius"] = c.corner_radius
+    return out
 
 
 def _cell(c: Cell) -> dict[str, Any]:

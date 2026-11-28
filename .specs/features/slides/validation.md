@@ -232,3 +232,26 @@ overlaps in the PNG (`spinagram check` 0 issues, correctly). The overlap seen ea
 an HTML `<img>`, where the browser cannot load the theme's web font, falls back to a wider face and the pre-wrapped lines
 (measured with Nunito) overflow. Follow-up idea (low): when an SVG is meant to be embedded as an image, default to the
 `embed`/`subset` font mode or warn in `check` when the font mode is `link`.
+
+
+## Diagram polish QD (author session, 2026-11-27)
+
+| Finding | Resolution |
+|---|---|
+| 1. Edges without `route:` go diagonal | QD1: `route` on the edge, CSS `route`, diagram `edge_route`, theme `defaults.edge.route`, in that precedence; `straight` is explicit; `diagonal-edge` (P2) in `check` and `deck check`; slide diagrams default to ortho; examples that rely on diagonals now say `edge_route: straight` (no output change) |
+| 2. PPTX connectors are `line` | QD3: `bentConnector2/3` with `adj1`, flips/rotation solved by search so the read-back polyline equals the route (16 orientations tested), glue idx on both ends; aligned ortho edges are flat elbows; more than two bends or a U with vertically aligned ends fall back to a freeform (rounded bends sampled from the quadratics). Impress via UNO: moving Validate keeps all five connectors orthogonal (before QD3 the flat edge turned into a diagonal) |
+| 3. Sharp bends | QD2: `corner-radius` (CSS, theme `defaults.edge.corner_radius`; slides 14 px) clamped to half the shorter segment; round joins, round caps on solid lines; SVG (Python reference and Rust, parity), PNG, Excalidraw `roundness`, Figma curved segments. PPTX elbows stay sharp by design (PowerPoint has no rounded elbow) |
+| 4. Cramped nodes | QD4: slide diagrams use 32 px node padding (theme 22), 14 px title/body gap, 24 px margin under the text; default-theme goldens unchanged |
+
+Router quality (smooth edges only, so goldens stay): a Z route's middle segment moves to the midpoint between the ends when clear of every box, a U route runs 36 px from the boxes, the label is centred on the longest straight run.
+Not done: parallel-edge spacing beyond the existing shared-trunk behaviour (fan-out and fan-in draw one trunk), arrowhead scaling (SVG markers already scale with the stroke width; PPTX uses `med`).
+Example: `slide-decks/basic/specs/flow.yaml` (staggered nodes, fan-out, fan-in, `approved`, `rollback` return edge) and `examples/orthogonal/orthogonal.yaml` (counted by the parity harness: 50 of 50 identical; the 49 existing goldens did not change).
+Before/after (640 px): `.specs/features/slides/q-review/qd-flow-before.jpg`, `qd-flow-after-svg.jpg`, `qd-flow-after-pptx.jpg`, `qd-orthogonal-after.jpg`.
+D2 after QD (PPTX vs SVG): basic flow 0.88 %, others unchanged (title 1.18, kpis 1.30, chart 1.02, trends 0.63, parts 2.31, compare 0.51, components 0.79); tailwind 1.67 / 1.66 / 0.66 / 0.67 / 0.69 %.
+SPEC_DEVIATIONs: the QD3 commit precedes QD2 and imports `rounded_segments` that lands with QD2 (the pair is green together); QD1 and QD5 touched example files (`edge_route: straight`) so `check` stays clean; the rounded freeform fallback replaces arcTo with sampled quadratics.
+
+### QD gates (author session, final)
+
+pytest 3332 passed (Rust core), 3263 passed / 69 skipped (`SPINAGRAM_RUST=0`); `cargo test` 377 passed, 0 failed; workspace clippy `-D warnings` clean; `cargo deny` ok; bun 33 (wasm) + 254 (web), `tsc` clean;
+diagram SVG parity 50/50 in subset, embed and link font modes (the 49 existing goldens did not change; the 50th is `examples/orthogonal/`); slides wasm 1,682,853 B gz (unchanged, budget 1,700,000; the main wasm is 661,574 B);
+D2 above. The scene JSON carries `corner_radius` only when it is non-zero, so scenes of existing diagrams serialise as before (schema regenerated).

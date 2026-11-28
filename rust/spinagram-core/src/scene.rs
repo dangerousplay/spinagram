@@ -375,7 +375,7 @@ pub struct Connector {
     /// Opacity of the whole item.
     pub opacity: f64,
     /// Bend radius of a `poly` route in px (clamped to half of the shorter adjacent segment); 0 draws sharp corners.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub corner_radius: f64,
 }
 
@@ -470,9 +470,15 @@ pub struct Table {
     pub header_radius: f64,
 }
 
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde skip_serializing_if passes a reference")]
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
+}
+
 /// Anything a scene draws.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "lowercase")]
+#[expect(clippy::large_enum_variant, reason = "a connector carries its label shape; boxing would change every construction site for no gain")]
 pub enum Item {
 /// A shape.
     Shape(Shape),

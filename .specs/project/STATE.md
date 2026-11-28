@@ -2,6 +2,11 @@
 
 ## Decisions
 
+- 2026-11-27 Diagram polish (QD1-QD5): the default edge route can be set at four levels (edge `route`, CSS `route`, diagram `edge_route`, theme `defaults.edge.route`), `straight` opts out, and `check` warns `diagonal-edge` (P2); the
+  spinagram default theme keeps straight edges (goldens unchanged), diagrams in slides default to **ortho** with **rounded bends** (`corner_radius` 14, `scene.rounded_segments` is the reference, the Rust SVG writer mirrors it),
+  32 px node padding and a 24 px margin under the slide text. Smooth edges (`corner_radius` > 0) also centre Z middles, deepen U routes and put labels on the longest run. In PowerPoint, orthogonal edges are elbow connectors
+  (`bentConnector2/3`, flat elbows when aligned) with glue, so they stay orthogonal when a shape moves (checked in Impress through UNO); rounded corners exist only in the SVG family and in the freeform fallback.
+
 - 2026-11-27 Slides quality (Q1-Q10): embedded diagrams are chrome-less and cropped to their content (`Scene.view`), one aspect-fit for SVG and PPTX, and diagram QA issues (label collisions, node text overlap) are deck findings;
   the Tailwind preset root is 24 px (slide scale, `rem` token overrides); new QA rules `min-font-size` (warn < 18 px, error < 12 px), `text-contrast` (WCAG 4.5:1, 3:1 large or bold >= 18.66 px) and `unresolved-import`;
   tables: header alignment, cell border beats row border, shared collapsed borders once; dashed/dotted borders, shadow spread (inset is a finding), gradient angle; `font-missing` reads `font-family` lists.

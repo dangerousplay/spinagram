@@ -215,6 +215,11 @@
           "description": "Colour as CSS text.",
           "type": "string"
         },
+        "corner_radius": {
+          "description": "Bend radius of a `poly` route in px (clamped to half of the shorter adjacent segment); 0 draws sharp corners.",
+          "type": "number",
+          "format": "double"
+        },
         "dash": {
           "description": "Explicit dash pattern; `None` uses the default dash when `dashed`.",
           "type": [
