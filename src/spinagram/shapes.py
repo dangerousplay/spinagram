@@ -10,6 +10,7 @@ colour (start dots, fork bars), ``stroke`` is an outline only (rings, inner line
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -33,10 +34,11 @@ class Subpath:
 
 @dataclass
 class _Spec:
-    parts: Callable[[float, float, float, float], list[Part]]
-    text: Callable[[float, float, float, float], Box]
+    parts: Callable[..., list[Part]]  # (x, y, w, h) or, with ``extra``, (x, y, w, h, extra)
+    text: Callable[..., Box]
     size: tuple[float, float] | None = None
-    pptx: str = "freeform"
+    pptx: str = "freeform"  # a preset name, "group", "freeform" (first part only) or "freeforms" (every part)
+    extra: bool = False  # parts and text take the node's ``extra`` mapping (tab_w, variant, ...) as a fifth argument
 
 
 def _f(v: float) -> str:
@@ -154,6 +156,126 @@ def _round_text(x, y, w, h) -> Box:
     return (x + w / 2 - s / 2, y + h / 2 - s / 2, s, s)
 
 
+# homelab symbols ----------------------------------------------------------------------------------------------
+def _folder_tab(w: float, h: float, ex: dict) -> tuple[float, float]:
+    """(tab width, tab height) of a folder card: ``tab_w``/``tab_h`` from the node, clamped to the box."""
+    th = min(float(ex.get("tab_h", 34)), h / 2)
+    tw = min(float(ex.get("tab_w", min(0.4 * w, 160))), w * 0.9)
+    return max(tw, 1.0), max(th, 1.0)
+
+
+def _folder(x, y, w, h, ex) -> list[Part]:
+    tw, th = _folder_tab(w, h, ex)
+    body = _poly([(x, y), (x + tw, y), (x + tw, y + th), (x + w, y + th), (x + w, y + h), (x, y + h)])
+    seam = f"M {_f(x)} {_f(y + th)} L {_f(x + tw)} {_f(y + th)}"
+    return [Part(body), Part(seam, "stroke")]
+
+
+def _folder_text(x, y, w, h, ex) -> Box:
+    _, th = _folder_tab(w, h, ex)
+    return (x, y + th, w, h - th)
+
+
+def _jack(x, y, w, h) -> list[Part]:
+    """RJ45 jack: an outline, the plug opening and a row of contacts."""
+    i = min(w, h) * 0.18
+    opening = _rrect(x + i, y + i, w - 2 * i, h - 2 * i - h * 0.12, 1.5)
+    n, top, bot = 5, y + h * 0.5, y + h - i * 1.2
+    contacts = " ".join(f"M {_f(x + w * (k + 1) / (n + 1))} {_f(top)} L {_f(x + w * (k + 1) / (n + 1))} {_f(bot)}"
+                        for k in range(n))
+    return [Part(_rrect(x, y, w, h, 2)), Part(opening, "stroke"), Part(contacts, "stroke")]
+
+
+def _sfp(x, y, w, h) -> list[Part]:
+    """SFP+ cage: an outline, the transceiver slot and the latch notch."""
+    i = min(w, h) * 0.2
+    slot = _rrect(x + i, y + i, w - 2 * i, h - 2 * i, 1.5)
+    latch = f"M {_f(x + w * 0.4)} {_f(y)} L {_f(x + w * 0.4)} {_f(y + i)} M {_f(x + w * 0.6)} {_f(y)} L {_f(x + w * 0.6)} {_f(y + i)}"
+    return [Part(_rrect(x, y, w, h, 2)), Part(slot, "stroke"), Part(latch, "stroke")]
+
+
+def _disk(x, y, w, h, ex) -> list[Part]:
+    variant = ex.get("variant", "hdd")
+    if variant == "ssd":  # a board with a controller chip and contact pins
+        cw, ch = w * 0.4, h * 0.3
+        chip = _rrect(x + w * 0.3, y + h * 0.25, cw, ch, 1.5)
+        pins = " ".join(f"M {_f(x + w * (0.22 + 0.14 * k))} {_f(y + h * 0.78)} L {_f(x + w * (0.22 + 0.14 * k))} {_f(y + h * 0.92)}"
+                        for k in range(5))
+        return [Part(_rrect(x, y, w, h, 3)), Part(chip, "stroke"), Part(pins, "stroke")]
+    if variant == "nvme":  # a stick: connector end on the left, one chip, a mounting notch on the right
+        nd = min(w, h) * 0.16
+        notch = _circle_in(x + w - nd * 2.5, y + (h - nd) / 2, nd, nd)
+        chip = _rrect(x + w * 0.3, y + h * 0.25, w * 0.4, h * 0.5, 1.5)
+        pins = f"M {_f(x + w * 0.08)} {_f(y + h * 0.3)} L {_f(x + w * 0.08)} {_f(y + h * 0.7)}"
+        return [Part(_rrect(x, y, w, h, 3)), Part(chip, "stroke"), Part(notch, "stroke"), Part(pins, "stroke")]
+    r = min(w, h) * 0.3  # hdd: casing, platter and spindle
+    cx, cy = x + w * 0.4, y + h * 0.5
+    arm = f"M {_f(cx)} {_f(cy)} L {_f(x + w * 0.88)} {_f(y + h * 0.22)}"
+    return [Part(_rrect(x, y, w, h, 3)), Part(_ellipse(cx, cy, r, r), "stroke"),
+            Part(_ellipse(cx, cy, r * 0.25, r * 0.25), "solid"), Part(arm, "stroke")]
+
+
+def _arc(cx, cy, r, a0, a1) -> str:
+    """Cubic segments (without the leading M) for the circle arc a0 -> a1 (radians, y down, a1 > a0)."""
+    out = []
+    n = max(1, math.ceil((a1 - a0) / (math.pi / 2) - 1e-9))
+    step = (a1 - a0) / n
+    k = 4 / 3 * math.tan(step / 4)
+    for i in range(n):
+        s, e = a0 + i * step, a0 + (i + 1) * step
+        p0 = (cx + r * math.cos(s), cy + r * math.sin(s))
+        p3 = (cx + r * math.cos(e), cy + r * math.sin(e))
+        p1 = (p0[0] - k * r * math.sin(s), p0[1] + k * r * math.cos(s))
+        p2 = (p3[0] + k * r * math.sin(e), p3[1] - k * r * math.cos(e))
+        out.append(f"C {_f(p1[0])} {_f(p1[1])} {_f(p2[0])} {_f(p2[1])} {_f(p3[0])} {_f(p3[1])}")
+    return " ".join(out)
+
+
+def _cloud_circles(x, y, w, h) -> list[tuple[float, float, float]]:
+    m = 0.04 * min(w, h)  # Bézier control points of the arcs overshoot the circles a little
+    x, w, h = x + m, w - 2 * m, h - m
+    r2 = min(h / 2, w * 0.3)
+    r1 = 0.6 * r2
+    d = min(w / 2 - r1, 0.75 * (r1 + r2))
+    cx = x + w / 2
+    bottom = y + h
+    return [(cx - d, bottom - r1, r1), (cx, bottom - r2, r2), (cx + d, bottom - r1, r1)]
+
+
+def _cloud(x, y, w, h) -> list[Part]:
+    """Union outline of three circles standing on one baseline, as one closed path."""
+    c = _cloud_circles(x, y, w, h)
+    joins = []  # upper intersection of each neighbouring pair
+    for (x0, y0, r0), (x1, y1, r1) in zip(c, c[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        dist = math.hypot(dx, dy)
+        a = (r0 * r0 - r1 * r1 + dist * dist) / (2 * dist)
+        hh = math.sqrt(max(r0 * r0 - a * a, 0.0))
+        mx, my = x0 + a * dx / dist, y0 + a * dy / dist
+        joins.append(min(((mx + hh * dy / dist, my - hh * dx / dist), (mx - hh * dy / dist, my + hh * dx / dist)),
+                         key=lambda p: p[1]))
+    start = (c[0][0], c[0][1] + c[0][2])
+    d = f"M {_f(start[0])} {_f(start[1])}"
+    angles = [math.pi / 2]
+    for (cx, cy, r), j in zip(c, joins):
+        angles.append(math.atan2(j[1] - cy, j[0] - cx))
+    angles.append(math.pi / 2 + 2 * math.pi)
+    for i, (cx, cy, r) in enumerate(c):
+        a0 = angles[i] if i == 0 else math.atan2(joins[i - 1][1] - cy, joins[i - 1][0] - cx)
+        a1 = angles[i + 1] if i < len(joins) else angles[-1]
+        while a1 - 2 * math.pi > a0:
+            a1 -= 2 * math.pi
+        while a1 <= a0:
+            a1 += 2 * math.pi
+        d += " " + _arc(cx, cy, r, a0, a1)
+    d += f" L {_f(start[0])} {_f(start[1])} Z"
+    return [Part(d)]
+
+
+def _cloud_text(x, y, w, h) -> Box:
+    return (x + w * 0.2, y + h * 0.3, w * 0.6, h * 0.55)
+
+
 _RECT = lambda x, y, w, h: [Part(_poly([(x, y), (x + w, y), (x + w, y + h), (x, y + h)]))]  # noqa: E731
 _TEXT = _inset(0.06, 0.08)
 
@@ -190,6 +312,11 @@ GEOMETRY: dict[str, _Spec] = {
     "signal_send": _Spec(_send, lambda x, y, w, h: (x + w * 0.05, y, w * 0.95 - min(h / 2, w * 0.25), h),
                          pptx="PENTAGON"),
     "signal_receive": _Spec(_receive, lambda x, y, w, h: (x + min(h / 2, w * 0.25), y, w * 0.95 - min(h / 2, w * 0.25), h)),
+    "folder": _Spec(_folder, _folder_text, pptx="freeforms", extra=True),
+    "jack": _Spec(_jack, lambda x, y, w, h: (x, y, w, h), pptx="freeforms"),
+    "sfp": _Spec(_sfp, lambda x, y, w, h: (x, y, w, h), pptx="freeforms"),
+    "disk": _Spec(_disk, lambda x, y, w, h, ex: (x, y, w, h), pptx="freeforms", extra=True),
+    "cloud": _Spec(_cloud, _cloud_text, pptx="freeforms"),
 }
 KINDS = frozenset(GEOMETRY)
 ROUND_KINDS = frozenset({"connector", "initial", "final", "flow_final", "history", "deep_history"})
@@ -200,12 +327,14 @@ EXTRA_W = {"io": 0.5, "signal_send": 0.35, "signal_receive": 0.35, "terminator":
 EXTRA_H = {"document": 0.3, "data": 0.45}
 
 
-def parts(kind: str, x: float, y: float, w: float, h: float) -> list[Part]:
-    return GEOMETRY[kind].parts(x, y, w, h)
+def parts(kind: str, x: float, y: float, w: float, h: float, extra: dict | None = None) -> list[Part]:
+    spec = GEOMETRY[kind]
+    return spec.parts(x, y, w, h, extra or {}) if spec.extra else spec.parts(x, y, w, h)
 
 
-def text_box(kind: str, x: float, y: float, w: float, h: float) -> Box:
-    return GEOMETRY[kind].text(x, y, w, h)
+def text_box(kind: str, x: float, y: float, w: float, h: float, extra: dict | None = None) -> Box:
+    spec = GEOMETRY[kind]
+    return spec.text(x, y, w, h, extra or {}) if spec.extra else spec.text(x, y, w, h)
 
 
 def fixed_size(kind: str, vertical: bool = False) -> tuple[float, float] | None:

@@ -398,7 +398,7 @@ class _Builder:
         default = self.t.defaults("diamond").get("style", "soft") if n.kind in shapes.DIAMOND_KINDS else None
         st = self.t.node_style(n.style or default)
         x, y, w, h = n.x, n.y, n.w, n.h
-        tx, ty, tw, th = shapes.text_box(n.kind, x, y, w, h)
+        tx, ty, tw, th = shapes.text_box(n.kind, x, y, w, h, n.extra)
         pad = TEXT_PAD if n.kind not in shapes.ROUND_KINDS else 0
         avail = max(1.0, tw - 2 * pad)
         cs = self._css(f"node:{n.id}")
@@ -422,7 +422,7 @@ class _Builder:
                       gap=nd.get("title_body_gap", 10)) if blocks else None
         s = Shape(id=n.id, kind=n.kind, x=x, y=y, w=w, h=h, fill=st["fill"], stroke=st["stroke"],
                   stroke_width=nd.get("stroke_width", 3), dashed=n.dashed, label=label,
-                  parts=shapes.parts(n.kind, x, y, w, h))
+                  parts=shapes.parts(n.kind, x, y, w, h, n.extra))
         self._decorate(s, cs.get(""))
         self.shapes[n.id] = s
         return s
