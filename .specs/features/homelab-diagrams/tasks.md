@@ -65,10 +65,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T1
 **Requirement**: Risk table (design)
 **Done when**:
-- [ ] Timing and the list of qa findings recorded
-- [ ] Decision recorded: needed qa change for contained labels (feeds T6) — yes/no, which rule
+- [x] Timing and the list of qa findings recorded
+- [x] Decision recorded: needed qa change for contained labels (feeds T6) — yes/no, which rule
 **Tests**: none
 **Gate**: none (docs only)
+**Status**: ✅ Complete
 
 ### T3: Symbol kinds `folder`, `jack`, `sfp`, `disk`, `cloud`
 
@@ -78,12 +79,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Reuses**: `_Spec`, `_poly`, `_rrect`, `_ellipse`
 **Requirement**: HLB-04, HLB-06, HLB-11, HLB-35 (engine part)
 **Done when**:
-- [ ] Each kind yields parts inside its box and a text box; folder tab geometry follows `tab_w`/`tab_h`
-- [ ] SVG (Python + Rust), PPTX, Figma, Excalidraw outputs asserted per kind
-- [ ] T1 golden test still passes
-- [ ] Rust gate passes
+- [x] Each kind yields parts inside its box and a text box; folder tab geometry follows `tab_w`/`tab_h`
+- [x] SVG (Python + Rust), PPTX, Figma, Excalidraw outputs asserted per kind
+- [x] T1 golden test still passes
+- [x] Rust gate passes
 **Tests**: unit
 **Gate**: rust
+**Status**: ✅ Complete
 
 ### T4: Edge casing (trunk cable look)
 
@@ -93,12 +95,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Reuses**: connector writers, `corner_radius` serialization pattern (absent when default)
 **Requirement**: HLB-05, HLB-23
 **Done when**:
-- [ ] YAML `casing:` and Python `casing=` both reach the connector; CSS value parsed
-- [ ] SVG output: casing path precedes cable path with the same `d`, wider stroke; Python/Rust parity test
-- [ ] PPTX/Figma/Excalidraw: two connectors asserted
-- [ ] T1 golden passes; Rust gate passes
+- [x] YAML `casing:` and Python `casing=` both reach the connector; CSS value parsed
+- [x] SVG output: casing path precedes cable path with the same `d`, wider stroke; Python/Rust parity test
+- [x] PPTX/Figma/Excalidraw: two connectors asserted
+- [x] T1 golden passes; Rust gate passes
 **Tests**: unit
 **Gate**: rust
+**Status**: ✅ Complete
 
 ### T5: Links (`href`) on nodes and labels
 
@@ -107,10 +110,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T4
 **Requirement**: HLB-31
 **Done when**:
-- [ ] Each backend asserted; `javascript:` hrefs rejected with `ValueError`
-- [ ] Absent href → output unchanged (T1 golden); Rust gate passes
+- [x] Each backend asserted; `javascript:` hrefs rejected with `ValueError`
+- [x] Absent href → output unchanged (T1 golden); Rust gate passes
 **Tests**: unit
 **Gate**: rust
+**Status**: ✅ Complete
 
 ### T6: Mono font role + contained-label qa rule
 
@@ -119,11 +123,12 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T5
 **Requirement**: HLB-06, HLB-08, HLB-16
 **Done when**:
-- [ ] Mono text measured with the mono font file in both engines (parity test)
-- [ ] qa: contained labels skip the overlap rule, other labels still flagged (both asserted)
-- [ ] T1 golden; Rust gate passes
+- [x] Mono text measured with the mono font file in both engines (parity test)
+- [x] qa: contained labels skip the overlap rule, other labels still flagged (both asserted)
+- [x] T1 golden; Rust gate passes
 **Tests**: unit
 **Gate**: rust
+**Status**: ✅ Complete
 
 ### T7: YAML `type:` dispatch hook
 
