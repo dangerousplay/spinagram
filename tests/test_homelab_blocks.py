@@ -409,3 +409,152 @@ def test_guest_blocks_render_check_clean(ctx, theme):
     issues = [(i.item, i.kind, i.detail) for i in check(scenes([c.d], theme)[0])
               if i.kind not in ("outside-safe-area", "icon-missing")]
     assert issues == []
+
+
+# panels (T13) -----------------------------------------------------------------------------------------------------
+def test_header(ctx):
+    B.header(ctx, 40, 2360, "My Homelab", "u/me", "November 2026")
+    ns = nodes(ctx, "hl-")
+    assert ns["hl-title"].title == "My Homelab" and ns["hl-title"].extra["size"] == 46
+    assert ns["hl-watermark"].align == "right" and ns["hl-watermark"].color == ctx.c("watermark")
+    ctx.d.nodes.clear()
+    ctx._ids.clear()
+    B.header(ctx, 40, 2360, "Lab", None, None)
+    assert [n.id for n in ctx.d.nodes] == ["hl-title"]
+
+
+def test_vlan_table_rows(ctx):
+    h = B.vlan_table(ctx, 40, 150, 500)
+    assert h == 70 + 3 * B.VLAN_ROW
+    ns = nodes(ctx, "hl-vlan-")
+    assert ns["hl-vlan-10-tag"].title == "VLAN 10" and ns["hl-vlan-10-tag"].color == "#58a6ff"
+    assert ns["hl-vlan-20-name"].title == "DMZ" and ns["hl-vlan-10-bar"].w == 6
+    assert ns["hl-vlan-10-tag"].y < ns["hl-vlan-20-tag"].y  # inventory order
+    assert "hl-vlan-10-subnet" not in ns  # no subnet: no text
+
+
+def _legend_lab(**extra):
+    data = dict(LAB)
+    data.update(extra)
+    return load(data)
+
+
+@pytest.mark.parametrize("entry, extra, present", [
+    ("trunk", {}, True),
+    ("access", {}, True),
+    ("wan", {}, True),
+    ("wan", {"firewall": None}, False),
+    ("kvm", {"servers": [{"id": "s", "name": "s"}],
+             "devices": [{"id": "pc", "name": "PC", "vlan": "10", "console": "s"}]}, True),
+    ("kvm", {}, False),
+    ("net", {"remote": {"name": "VPN"}}, True),
+    ("net", {}, False),
+    ("speed", {}, True),
+    ("public", {"servers": [{"id": "s", "name": "s", "guests": [{"id": "1", "name": "a", "host": "a"}]}]}, True),
+    ("public", {}, False),
+    ("internal", {}, True),
+    ("lan", {"servers": [{"id": "s", "name": "s", "guests": [{"id": "1", "name": "a", "host": "a", "exposure": "local"}]}]}, True),
+    ("lan", {"servers": [{"id": "s", "name": "s", "guests": [{"id": "1", "name": "a", "host": "a"}]}]}, False),
+    ("ticks", {}, True),
+    ("share", {"flows": [{"title": "f", "shares": [{"id": "m", "name": "Media"}]}]}, True),
+    ("share", {}, False),
+])
+def test_legend_shows_only_used_entries(entry, extra, present):
+    assert (entry in B.legend_rows(_legend_lab(**extra))) == present
+
+
+def test_legend_draws_its_rows(ctx):
+    h = B.legend(ctx, 40, 600, 500)
+    rows = B.legend_rows(ctx.lab)
+    assert h == 52 + len(rows) * B.LEGEND_ROW + 8
+    texts = [n.title for n in ctx.d.nodes if n.id.endswith("-text")]
+    assert "802.1Q trunk (tagged VLANs)" in texts and "port VLANs (tall = untagged)" in texts
+    assert ctx.d.edges == []  # samples are shapes inside the panel, not edges
+    trunk = nodes(ctx, "hl-legend-trunk")
+    assert ctx.trunk_cable in trunk["hl-legend-trunk"].css and ctx.trunk_core in trunk["hl-legend-trunk-core"].css
+    assert len([n for n in nodes(ctx, "hl-legend-access").values() if n.kind == "box"]) == 3
+    speeds = [n for n in ctx.d.nodes if n.id.startswith("hl-legend-speed-") and n.kind == "box"]
+    assert [round(n.h, 1) for n in speeds] == [9.5, 3.8, 2.4, 1.4]
+
+
+def test_forwards_rows_and_protocol_pills(ctx):
+    from spinagram.homelab.inventory import Forward
+
+    ctx.lab.port_forwards = [Forward(port="80, 443", to="Traefik", proto="TCP/UDP", what="sites"),
+                             Forward(port="22", to="Forgejo", proto="TCP")]
+    h = B.forwards(ctx, 1790, 262, 570)
+    assert h == 84 + 2 * B.FWD_ROW
+    ns = nodes(ctx, "hl-")
+    assert ns["hl-panel-forwards-sub"].title == "port forwards on OPNsense"
+    pills = sorted(k for k in ns if k.endswith("-pill-t"))
+    assert pills == ["hl-fwd-0-tcp-pill-t", "hl-fwd-0-udp-pill-t", "hl-fwd-1-tcp-pill-t"]
+    assert ns["hl-fwd-0-tcp-pill"].x < ns["hl-fwd-0-udp-pill"].x  # TCP left of UDP, right-aligned
+    assert ns["hl-fwd-0-udp-pill"].x + ns["hl-fwd-0-udp-pill"].w == pytest.approx(1790 + 570 - 24)
+
+
+def test_cloud_remote_and_cloud_cards(ctx):
+    from spinagram.homelab.inventory import Item
+
+    bottom, ty = B.cloud(ctx, 1200, 100, "public IPv4")
+    assert bottom == 100 + B.CLOUD_H
+    ns = nodes(ctx, "hl-internet")
+    assert ns["hl-internet"].kind == "cloud" and ns["hl-internet-title"].title == "Internet"
+    B.remote_card(ctx, 700, 150, 300, Item(name="Remote access", icon="wireguard", note="VPN"), "#39c5cf")
+    B.cloud_card(ctx, "cf", 1790, 146, 570, Item(name="Cloudflare", icon="cloudflare", note="DNS"))
+    assert nodes(ctx, "hl-remote-name")["hl-remote-name"].title == "Remote access"
+    assert nodes(ctx, "hl-cloud-cf-icon")["hl-cloud-cf-icon"].icon == "cloudflare"
+
+
+def test_ssids_assignment_redaction_and_ppsk(theme):
+    from spinagram.homelab.inventory import load as ld
+
+    data = dict(LAB)
+    data["devices"] = [{"id": "ap", "name": "U7", "type": "access point"}, {"id": "ap2", "name": "U6", "type": "access point"}]
+    data["ssids"] = [{"name": "Home", "vlan": "10", "redacted": "Net A"}, {"name": "Guest", "vlan": "20"},
+                     {"name": "Office", "vlans": ["10", "20"], "ap": "ap2"}]
+    data["redact"] = {"ssid_names": True}
+    lab = ld(data)
+    assert [s.name for s in B.ssids_for(lab, "ap")] == ["Home", "Guest"]
+    assert [s.name for s in B.ssids_for(lab, "ap2")] == ["Office"]
+    c = B.Ctx.make(Diagram("S", "S"), theme, lab)
+    B.ssid_list(c, "ap", 0, 0, B.ssids_for(lab, "ap"), None)
+    B.ssid_list(c, "ap2", 0, 100, B.ssids_for(lab, "ap2"), None)
+    ns = {n.id: n for n in c.d.nodes}
+    assert ns["hl-ssids-ap-0-name"].title == "Net A" and ns["hl-ssids-ap-1-name"].title == "SSID 2"  # redacted
+    assert ns["hl-ssids-ap-0-vlan"].title == "VLAN 10 · LAN"
+    assert ns["hl-ssids-ap2-0-ppsk"].title == "PPSK" and "hl-ssids-ap2-0-v1" in ns
+    c2 = B.Ctx.make(Diagram("S", "S"), theme, lab, unredacted=True)
+    B.ssid_list(c2, "ap", 0, 0, B.ssids_for(lab, "ap"), None)
+    assert {n.id: n for n in c2.d.nodes}["hl-ssids-ap-0-name"].title == "Home"
+    assert B.ssid_height([]) == 0 and B.ssid_height(lab.ssids[:2]) == 22 + 34 + 8
+
+
+def test_zone_panel(ctx):
+    from spinagram.homelab.inventory import Zone
+
+    B.zone_panel(ctx, "dmz", 700, 700, 900, 300, Zone(vlan="20", note="one LXC per service"))
+    ns = nodes(ctx, "hl-zone-dmz")
+    assert ns["hl-zone-dmz-vlan-pill-t"].title == "VLAN 20 · DMZ" and ns["hl-zone-dmz-note"].title == "one LXC per service"
+    assert ctx.tint("#f0883e", 0.53, ctx.c("server-bg")) in ns["hl-zone-dmz"].css
+
+
+@pytest.mark.parametrize("theme_name", ["homelab", "homelab-light"])
+def test_panels_render_check_clean(theme_name):
+    import yaml as _yaml
+    from pathlib import Path
+
+    from spinagram.homelab.inventory import from_reference
+
+    th = Theme.load(theme_name)
+    ref = load(from_reference(_yaml.safe_load((Path(__file__).parent / "fixtures/homelab/reference_inventory.yaml").read_text())))
+    c = B.Ctx.make(Diagram("P", "P"), th, ref)
+    B.header(c, 40, 2360, ref.meta.title, ref.meta.watermark, ref.meta.date)
+    y = 150 + B.vlan_table(c, 40, 150, 500) + 20
+    B.legend(c, 40, y, 500)
+    B.cloud(c, 1200, 100, "semi-static public IPv4")
+    B.remote_card(c, 700, 150, 300, ref.remote, c.vc("vpn"))
+    for i, s in enumerate(ref.internet.cloud_services):
+        B.cloud_card(c, f"c{i}", 1790, 146 + i * 54, 570, s)
+    B.forwards(c, 1790, 262, 570)
+    issues = [(i.item, i.kind, i.detail) for i in check(scenes([c.d], th)[0]) if i.kind not in ("icon-missing",)]
+    assert issues == []

@@ -711,3 +711,277 @@ def guest_card(ctx: Ctx, key: str, x: float, y: float, w: float, g: inv.Guest) -
     if g.footer:
         ctx.text(f"guest-{key}-footer", x + 18, yy + 8, g.footer, 12, ctx.c("muted"), inside=cid)
     return h
+
+
+# ------------------------------------------------------------------------------------------------ panels
+def panel(ctx: Ctx, key: str, x: float, y: float, w: float, h: float, title: str | None = None,
+          sub: str | None = None) -> str | None:
+    """A side panel (Networks, Legend, Open to the internet, flows): title 19 px, optional sub line."""
+    pid = ctx.rect(f"panel-{key}", x, y, w, h, ctx.c("panel"), ctx.c("border"), 1.4, r=14, cls="hl-panel")
+    if title:
+        ctx.text(f"panel-{key}-title", x + 20, y + 36, title, 19, ctx.c("text"), 700, inside=pid)
+    if sub:
+        ctx.text(f"panel-{key}-sub", x + 20, y + 56, sub, 12.5, ctx.c("muted"), inside=pid)
+    return pid
+
+
+def header(ctx: Ctx, x: float, right: float, title: str, watermark: str | None, date: str | None) -> None:
+    ctx.text("title", x, 86, title, 46, ctx.c("text"), 700, cls="hl-title")
+    if watermark:
+        ctx.text("watermark", right, 74, watermark, 21, ctx.c("watermark"), 700, anchor="end")
+    if date:
+        ctx.text("date", right, 100, date, 16, ctx.c("muted"), anchor="end")
+
+
+VLAN_ROW = 60
+
+
+def vlan_table_height(lab: inv.Lab) -> float:
+    return 70 + len(lab.vlans) * VLAN_ROW
+
+
+def vlan_table(ctx: Ctx, x: float, y: float, w: float) -> float:
+    """The Networks panel: one row per VLAN (colour bar, tag, name, subnet, note)."""
+    h = vlan_table_height(ctx.lab)
+    panel(ctx, "networks", x, y, w, h, "Networks")
+    for i, v in enumerate(ctx.lab.vlans):
+        col = ctx.accent(v.color)
+        ry = y + 56 + i * VLAN_ROW
+        rid = ctx.rect(f"vlan-{v.key}", x + 14, ry, w - 28, 52, ctx.c("chip"), ctx.tint(col, 0.33, ctx.c("chip")), 1,
+                       r=9, cls="hl-vlan")
+        ctx.rect(f"vlan-{v.key}-bar", x + 14, ry, 6, 52, col, None, r=3)
+        ctx.text(f"vlan-{v.key}-tag", x + 32, ry + 22, v.tag, 13, col, 500, mono=True, inside=rid)
+        ctx.text(f"vlan-{v.key}-name", x + 128, ry + 22, v.name, 15.5, ctx.c("text"), 700, inside=rid)
+        if v.subnet:
+            ctx.text(f"vlan-{v.key}-subnet", x + w - 28, ry + 22, v.subnet, 13.5, ctx.c("text"), 500, mono=True,
+                     anchor="end", inside=rid)
+        if v.note:
+            ctx.text(f"vlan-{v.key}-note", x + 32, ry + 42, v.note, 12, ctx.c("muted"), inside=rid)
+    return h
+
+
+def vlan_table_min_width(ctx: Ctx) -> float:
+    rows = [max(128 - 32 + ctx.w(v.name, 15.5, 700) + 24 + ctx.w(v.subnet, 13.5, 500, True), ctx.w(v.note, 12))
+            for v in ctx.lab.vlans]
+    return max(rows, default=0) + 32 + 28 + 14
+
+
+# legend ----------------------------------------------------------------------------------------------------------
+LEGEND_ROW = 27
+
+
+def legend_rows(lab: inv.Lab) -> list[str]:
+    """Legend entries this inventory needs, in a fixed order."""
+    ports = [p for s in lab.switches for p in s.ports]
+    guests = [g for s in lab.servers for g in list(s.guests) + [g for z in s.zones for gr in z.groups for g in gr.guests]]
+    apps = [a for g in guests for a in g.apps]
+    used = {
+        "trunk": any(p.tagged for p in ports),
+        "access": any(p.untagged and not p.tagged and not p.unused for p in ports),
+        "wan": lab.isp is not None or lab.firewall is not None,
+        "kvm": any(d.console for d in lab.devices),
+        "net": bool(lab.remote or (lab.internet and lab.internet.cloud_services)),
+        "speed": any(p.speed for p in ports),
+        "public": any(g.host for g in guests) or any(a.host for a in apps),
+        "internal": any(g.internal for g in guests) or any(getattr(e, "internal", None) for e in lab.devices + lab.servers + lab.switches),
+        "lan": any(g.exposure == "local" and g.host for g in guests),
+        "ticks": bool(ports),
+        "share": any(f.shares for f in lab.flows),
+    }
+    return [k for k in ("trunk", "access", "wan", "kvm", "net", "speed", "public", "internal", "lan", "ticks", "share")
+            if used[k]]
+
+
+def legend_height(lab: inv.Lab) -> float:
+    return 52 + len(legend_rows(lab)) * LEGEND_ROW + 8
+
+
+def sample(ctx: Ctx, id: str, x: float, y: float, length: float, color: str, width: float,
+           dash: tuple[float, float] | None = None) -> None:
+    """A horizontal line sample centred on ``y`` drawn with rects (legend rows sit inside a panel, not edges)."""
+    if dash is None:
+        ctx.rect(id, x, y - width / 2, length, width, color, None)
+        return
+    on, off = dash
+    k, px = 0, x
+    while px < x + length - 0.5:
+        ctx.rect(f"{id}-{k}", px, y - width / 2, min(on, x + length - px), width, color, None, r=width / 2 if on <= width else 0)
+        px, k = px + on + off, k + 1
+
+
+def legend(ctx: Ctx, x: float, y: float, w: float) -> float:
+    """The legend: only the symbols this diagram uses."""
+    rows = legend_rows(ctx.lab)
+    h = legend_height(ctx.lab)
+    pid = panel(ctx, "legend", x, y, w, h, "Legend")
+    sx, tx = x + 22, x + 162
+    keys = [v.key for v in ctx.lab.vlans if v.key.isdigit()] or [v.key for v in ctx.lab.vlans]
+    first = keys[0] if keys else None
+    wan = next((v.key for v in ctx.lab.vlans if v.key == "wan"), None)
+    for i, k in enumerate(rows):
+        ry = y + 66 + i * LEGEND_ROW
+        t = None
+        lid = f"legend-{k}"
+        if k == "trunk":
+            tw = ctx.speed_w("2.5G") + 3.4
+            sample(ctx, lid, sx, ry, 50, ctx.trunk_cable, tw)
+            sample(ctx, f"{lid}-core", sx, ry, 50, ctx.trunk_core, tw - 4.4)
+            t = "802.1Q trunk (tagged VLANs)"
+        elif k == "access":
+            for j, c in enumerate(keys[:4]):
+                ctx.rect(f"{lid}{j}", sx + j * 13, ry - 1.8, 9, 3.6, ctx.vc(c), None)
+            t = "access port, colored by VLAN"
+        elif k == "wan":
+            sample(ctx, lid, sx, ry, 50, ctx.vc(wan) if wan else ctx.c("unknown"), 3)
+            t = "WAN (ISP network)"
+        elif k == "kvm":
+            sample(ctx, lid, sx, ry, 50, ctx.c("muted"), 2, (5, 5))
+            t = "KVM console (HDMI + USB)"
+        elif k == "net":
+            sample(ctx, lid, sx, ry, 50, ctx.c("muted"), 1.8, (1.8, 5.2))
+            t = "over the internet (not a cable)"
+        elif k == "speed":
+            ctx.text(f"{lid}-t", sx, ry + 4.5, "line width = speed", 12.5, ctx.c("muted"), inside=pid)
+            x0 = tx
+            for lbl in ("10G", "2.5G", "1G", "100M"):
+                ctx.rect(f"{lid}-{lbl}", x0, ry - ctx.speed_w(lbl) / 2, 26, ctx.speed_w(lbl), ctx.vc(first), None)
+                x0 += 32 + ctx.text(f"{lid}-{lbl}-t", x0 + 32, ry + 4.5, lbl, 12, ctx.c("text"), 500, mono=True,
+                                    inside=pid) + 20
+        elif k == "public":
+            ctx.text(f"{lid}-t", sx, ry + 4.5, ctx.fqdn("app"), 12, ctx.c("link"), 500, mono=True, inside=pid)
+            t = "public via the reverse proxy"
+        elif k == "internal":
+            ctx.text(f"{lid}-t", sx, ry + 4.5, "name.internal", 12, ctx.tint(ctx.vc(first), 0.78, ctx.c("panel")),
+                     mono=True, inside=pid)
+            t = "local DNS, not proxied"
+        elif k == "lan":
+            ctx.pill(lid, sx, ry - 9, "LAN", ctx.c("muted"), 10, pad=5, h=17, inside=pid)
+            t = "only from LAN / VPN"
+        elif k == "ticks":
+            for j, c in enumerate(keys[:3]):
+                hh = 8 if j == 0 else 5
+                ctx.rect(f"{lid}{j}", sx + j * 7, ry - 5 if j == 0 else ry - 2, 5, hh, ctx.vc(c), None, r=1)
+            t = "port VLANs (tall = untagged)"
+        elif k == "share":
+            col = ctx.vc(first)
+            ctx.rect(lid, sx, ry - 8, 22, 15, ctx.tint(col, 0.09, ctx.c("panel")), ctx.tint(col, 0.8, ctx.c("panel")), 1.2,
+                     r=3, dash="4 3")
+            t = "network share, bind-mounted"
+        if t:
+            ctx.text(f"{lid}-text", tx, ry + 4.5, t, 13, ctx.c("muted"), inside=pid)
+    return h
+
+
+# open to the internet -----------------------------------------------------------------------------------------------
+FWD_ROW = 44
+
+
+def forwards_height(lab: inv.Lab) -> float:
+    return 84 + len(lab.port_forwards) * FWD_ROW
+
+
+def forwards(ctx: Ctx, x: float, y: float, w: float, sub: str | None = None) -> float:
+    """"Open to the internet": port, target, purpose and one pill per protocol."""
+    h = forwards_height(ctx.lab)
+    fw = ctx.lab.firewall.name if ctx.lab.firewall else "the router"
+    panel(ctx, "forwards", x, y, w, h, "Open to the internet", sub or f"port forwards on {fw}")
+    for i, r in enumerate(ctx.lab.port_forwards):
+        ry = y + 72 + i * FWD_ROW
+        rid = ctx.rect(f"fwd-{i}", x + 14, ry, w - 28, 38, ctx.c("chip"), ctx.c("border"), 1, r=8, cls="hl-forward")
+        ctx.text(f"fwd-{i}-port", x + 26, ry + 24, r.port, 13, ctx.c("text"), 500, mono=True, inside=rid)
+        tx = x + max(236.0, w * 0.41)
+        ctx.text(f"fwd-{i}-to", tx, ry + 17, r.to, 13.5, ctx.c("text"), 700, inside=rid)
+        if r.what:
+            ctx.text(f"fwd-{i}-what", tx, ry + 32, r.what, 11.5, ctx.c("muted"), inside=rid)
+        px = x + w - 24
+        for pr in reversed([p.strip().upper() for p in r.proto.split("/") if p.strip()]):
+            px -= ctx.pill(f"fwd-{i}-{pr.lower()}", px, ry + 9, pr, ctx.accent(ctx.c(pr.lower())), 11, anchor="end",
+                           pad=7, h=20, inside=rid) + 6
+    return h
+
+
+# internet --------------------------------------------------------------------------------------------------------
+CLOUD_W, CLOUD_H = 330, 150
+
+
+def cloud(ctx: Ctx, cx: float, top: float, note: str | None) -> tuple[float, float]:
+    """The internet cloud centred on ``cx`` with its top at ``top``; returns (bottom, y of the text centre)."""
+    cid = ctx.shape("cloud", "internet", cx - CLOUD_W / 2, top, CLOUD_W, CLOUD_H, ctx.c("cloud"), ctx.c("cloud-border"),
+                    2.5, cls="hl-cloud")
+    ty = top + CLOUD_H * 0.6
+    ctx.text("internet-title", cx, ty, "Internet", 26, ctx.c("text"), 700, anchor="middle", inside=cid)
+    if note:
+        ctx.text("internet-note", cx, ty + 26, note, 13, ctx.c("muted"), anchor="middle", inside=cid)
+    return top + CLOUD_H, ty
+
+
+CS_H = 44
+
+
+def cloud_card(ctx: Ctx, key: str, x: float, y: float, w: float, s: inv.Item) -> str | None:
+    rid = ctx.rect(f"cloud-{key}", x, y, w, CS_H, ctx.c("panel2"), ctx.c("border"), 1, r=10, cls="hl-cloud-service")
+    ctx.icon(f"cloud-{key}-icon", s.icon, x + 10, y + 9, 26)
+    ctx.text(f"cloud-{key}-name", x + 46, y + 20, s.name, 14, ctx.c("text"), 700, inside=rid)
+    if s.note:
+        ctx.text(f"cloud-{key}-note", x + 46, y + 36, s.note, 12, ctx.c("muted"), inside=rid)
+    return rid
+
+
+REMOTE_W, REMOTE_H = 300, 84
+
+
+def remote_width(ctx: Ctx, r: inv.Item) -> float:
+    return max(REMOTE_W, 66 + max(ctx.w(r.name, 18, 700), ctx.w(r.note, 13)) + 20)
+
+
+def remote_card(ctx: Ctx, x: float, y: float, w: float, r: inv.Item, color: str) -> str | None:
+    rid = ctx.rect("remote", x, y, w, REMOTE_H, ctx.c("panel"), ctx.tint(color, 0.67, ctx.c("panel")), 1.6, r=12,
+                   cls="hl-remote")
+    ctx.icon("remote-icon", r.icon, x + 16, y + 22, 38)
+    ctx.text("remote-name", x + 66, y + 38, r.name, 18, ctx.c("text"), 700, inside=rid)
+    if r.note:
+        ctx.text("remote-note", x + 66, y + 60, r.note, 13, ctx.c("muted"), inside=rid)
+    return rid
+
+
+# SSIDs on an access point -----------------------------------------------------------------------------------------
+def ssids_for(lab: inv.Lab, device_id: str) -> list[inv.Ssid]:
+    """SSIDs shown on a device: those naming it as ``ap``, else (unassigned ones) on the first access point."""
+    first_ap = next((d.id for d in lab.devices if "access point" in (d.type or "").lower()), None)
+    return [s for s in lab.ssids if (s.ap or first_ap) == device_id]
+
+
+def ssid_height(ssids: Sequence[inv.Ssid]) -> float:
+    return 22 + len(ssids) * 17 + 8 if ssids else 0
+
+
+def ssid_list(ctx: Ctx, key: str, x: float, y: float, ssids: Sequence[inv.Ssid], card: str | None) -> None:
+    """``SSIDs`` and one line per network: dot, name (redacted when asked), VLAN tag or PPSK dots."""
+    ctx.text(f"ssids-{key}", x + 18, y, "SSIDs", 11, ctx.c("faint"), 700, tracking=0.11, inside=card)
+    for i, s in enumerate(ssids):
+        name = s.redacted if (ctx.lab.redact.ssid_names and not ctx.unredacted and s.redacted) else s.name
+        if ctx.lab.redact.ssid_names and not ctx.unredacted and not s.redacted:
+            name = f"SSID {i + 1}"
+        col = ctx.vc(s.vlan) if s.vlan else ctx.trunk_cable
+        sy = y + 10 + i * 17
+        ctx.rect(f"ssids-{key}-{i}-dot", x + 20, sy + 1, 8, 8, col, None, r=4)
+        ctx.text(f"ssids-{key}-{i}-name", x + 36, sy + 9, name, 13, ctx.c("text"), 500, inside=card)
+        if s.vlans:
+            ctx.text(f"ssids-{key}-{i}-ppsk", x + 150, sy + 9, "PPSK", 11, ctx.trunk_cable, 700, mono=True, inside=card)
+            for j, k in enumerate(s.vlans):
+                ctx.rect(f"ssids-{key}-{i}-v{j}", x + 190 + j * 13, sy + 0.5, 9, 9, ctx.vc(k), None, r=4.5)
+        elif s.vlan:
+            ctx.text(f"ssids-{key}-{i}-vlan", x + 150, sy + 9, ctx.vlan_tag(s.vlan), 12, col, 500, mono=True,
+                     inside=card)
+
+
+# zones -----------------------------------------------------------------------------------------------------------
+def zone_panel(ctx: Ctx, key: str, x: float, y: float, w: float, h: float, z: inv.Zone) -> str | None:
+    """A VLAN zone inside a server: tinted panel, VLAN pill top-right, note line."""
+    col = ctx.vc(z.vlan)
+    zid = ctx.rect(f"zone-{key}", x, y, w, h, ctx.tint(col, 0.05, ctx.c("server-bg")),
+                   ctx.tint(col, 0.53, ctx.c("server-bg")), 1.5, r=14, cls="hl-zone")
+    ctx.pill(f"zone-{key}-vlan", x + w - 14, y + 16, ctx.vlan_tag(z.vlan), col, 10.5, anchor="end", inside=zid)
+    if z.note:
+        ctx.text(f"zone-{key}-note", x + 18, y + 31, z.note, 12.5, ctx.c("muted"), inside=zid)
+    return zid

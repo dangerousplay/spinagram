@@ -226,10 +226,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T12
 **Requirement**: HLB-02, HLB-12, HLB-13, HLB-14, HLB-15
 **Done when**:
-- [ ] Each block asserted; legend shows exactly the used entries (each entry type toggled on/off)
-- [ ] Quick gate passes
+- [x] Each block asserted; legend shows exactly the used entries (each entry type toggled on/off)
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
 
 ### T14: Packer
 
