@@ -167,12 +167,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T8
 **Requirement**: HLB-01, HLB-18, HLB-19
 **Done when**:
-- [ ] Round trip `dump(load(x)) == normalized(x)` on the full example
-- [ ] Each validation error asserted with its message
-- [ ] Reference converter maps every reference section (one assertion per section)
-- [ ] Quick gate passes
+- [x] Round trip `dump(load(x)) == normalized(x)` on the full example
+- [x] Each validation error asserted with its message
+- [x] Reference converter maps every reference section (one assertion per section)
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
 
 ### T10: `Homelab` builder + YAML entry
 
