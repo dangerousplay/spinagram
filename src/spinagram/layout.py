@@ -67,6 +67,7 @@ class _Builder:
         self.not_straight: list[str] = []  # straight=True edges whose boxes share no span
         self.vendor_hints: dict[str, tuple[str, str, str]] = {}  # node id → (title, vendor ref, generic icon)
         self.text_sizes: dict[str, tuple[float | None, float | None]] = {}  # card id → final (title, body) size
+        self.contained: dict[str, str] = {}  # label id → the card node it is declared inside (``inside:``)
 
     # css ----------------------------------------------------------------------
     def _css(self, key: str) -> dict:
@@ -76,7 +77,8 @@ class _Builder:
         """Colour, weight and italic of a text part after the cascade (``pe``: title, body, label)."""
         st = cs.get(pe) or {}
         fam = st.get("font-family")
-        if fam and fam not in {f.get("family") for f in (self.t.get("fonts") or {}).values() if isinstance(f, dict)}:
+        fonts = self.t.get("fonts") or {}
+        if fam and fam not in fonts and fam not in {f.get("family") for f in fonts.values() if isinstance(f, dict)}:
             msg = f"font-family {fam!r} is not embedded in the theme; using the theme font"
             if msg not in self.warnings:
                 self.warnings.append(msg)
@@ -88,6 +90,19 @@ class _Builder:
                 self.warnings.append(msg)
             st = {k: v for k, v in st.items() if k != "color"}
         return st.get("color", color), int(st.get("font-weight", weight)), st.get("font-style") == "italic"
+
+    def _role(self, n: Node, cs: dict, pe: str, default: str) -> str:
+        """Theme font role of a text part: CSS ``font-family`` naming a role (``mono``), else the node's ``font``, else
+        ``default``. An unknown role warns once and falls back to ``default``."""
+        fonts = self.t.get("fonts") or {}
+        fam = (cs.get(pe) or {}).get("font-family")
+        role = fam if fam in fonts else n.extra.get("font") or default
+        if role not in fonts:
+            msg = f"font role {role!r} is not in the theme fonts ({', '.join(sorted(fonts))}); using {default}"
+            if msg not in self.warnings:
+                self.warnings.append(msg)
+            return default
+        return role
 
     @staticmethod
     def _decorate(s: Shape, st: dict) -> Shape:
@@ -189,6 +204,8 @@ class _Builder:
         item = self._node(n)
         if n.extra.get("href"):
             item.href = n.extra["href"]
+        if n.extra.get("inside"):
+            self.contained[n.id] = str(n.extra["inside"])
         return item
 
     def _node(self, n: Node) -> Shape | Text:
@@ -205,7 +222,7 @@ class _Builder:
             st = self._css(f"node:{n.id}").get("") or {}  # CSS on the label element (label, text, #id)
             weight = int(st.get("font-weight") or n.extra.get("weight", role.get("weight", 400)))
             size = st.get("font-size") or n.title_size or n.extra.get("size") or n.body_size or role.get("size", 18)
-            font = self.t.font(n.extra.get("font", "body"), weight, size)
+            font = self.t.font(self._role(n, {"": st}, "", "body"), weight, size)
             color = st.get("color") or self.t.color(n.color or role.get("color"), self.t.color("text-muted"))
             text = " ".join(_as_list(n.title))
             if role.get("upper"):
@@ -244,12 +261,12 @@ class _Builder:
         titles = _as_list(n.title)
         if titles:
             col, wt, it = self._text(cs, "title", st["title"], 700)
-            f = self.t.font("heading", wt, ts, it)
+            f = self.t.font(self._role(n, cs, "title", "heading"), wt, ts, it)
             specs.append(textfit.BlockSpec(titles, f, nd.get("title_leading", 1.15), col))
         body = n.lines if n.lines is not None else ([n.text] if n.text else [])
         if body:
             col, wt, it = self._text(cs, "body", st["body"], 400)
-            f = self.t.font("body", wt, bs, it or variant == "quote")
+            f = self.t.font(self._role(n, cs, "body", "body"), wt, bs, it or variant == "quote")
             specs.append(textfit.BlockSpec([str(b) for b in body], f, nd.get("body_leading", 1.32), col))
         icon_name = n.icon if n.kind == "note" else icon_fit.variant_name(self.t, n.icon, n.extra.get("variant"))
         icon_path = self.t.icon(icon_name, st["tone"], self.d.base_dir)
@@ -415,13 +432,13 @@ class _Builder:
             if n.kind in shapes.ROUND_KINDS:  # "H", "H*", connector letters scale with the circle
                 ts = n.title_size or max(10, h * 0.42)
             col, wt, it = self._text(cs, "title", st["title"], 700)
-            f = self.t.font("heading", wt, ts, it)
+            f = self.t.font(self._role(n, cs, "title", "heading"), wt, ts, it)
             specs.append(textfit.BlockSpec(titles, f, nd.get("title_leading", 1.15), col))
         body = n.lines if n.lines is not None else ([n.text] if n.text else [])
         if body:
             bs = n.body_size or nd.get("body_size", 18)
             col, wt, it = self._text(cs, "body", st["body"], 400)
-            f = self.t.font("body", wt, bs, it)
+            f = self.t.font(self._role(n, cs, "body", "body"), wt, bs, it)
             specs.append(textfit.BlockSpec([str(b) for b in body], f, nd.get("body_leading", 1.32), col))
         blocks = self.fit(n, specs, avail, th, nd.get("title_body_gap", 10)).blocks
         label = Label(blocks, (tx + pad, ty, avail, th), align="center",
@@ -765,6 +782,7 @@ def build_scene(diagram: Diagram, theme: Theme) -> Scene:
     scene.diagonal_edges = builder.diagonal_edges
     scene.vendor_hints = builder.vendor_hints
     scene.text_sizes = builder.text_sizes
+    scene.contained = builder.contained
     scene.glyph_mapped = resolved.__dict__.get("_glyph_mapped") or {}
     scene.check_options = {**theme.defaults("check"), "margin": (theme.get("canvas") or {}).get("margin", 80),
                            "icon_text_gap": theme.defaults("node").get("icon_text_gap", 8)}

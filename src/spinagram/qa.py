@@ -515,6 +515,34 @@ def node_text_overlap(scene: Scene) -> list[Issue]:
     return out
 
 
+def contained_label_issues(scene: Scene) -> list[Issue]:
+    """Free labels declared ``inside`` a card: the text must stay within the card (``label-overflow``) and two labels of
+    one card must not overlap (``label-overlap``). Labels not declared inside a card are not examined."""
+    shapes = scene.shapes()
+    boxes: dict[str, list[tuple[str, tuple[float, float, float, float]]]] = {}
+    out: list[Issue] = []
+    for it in scene.items:
+        card_id = scene.contained.get(it.id) if isinstance(it, Text) else None
+        card = shapes.get(card_id) if card_id else None
+        if card is None:
+            continue
+        w = it.width or max((measure(ln, it.block.font) for ln in it.block.lines), default=0.0)
+        x = {"middle": it.x - w / 2, "end": it.x - w}.get(it.anchor, it.x)
+        box = (x, it.top, w, it.block.height)
+        boxes.setdefault(card.id, []).append((it.id, box))
+        over = [name for name, d in (("left", card.x - box[0]), ("right", box[0] + box[2] - card.x - card.w),
+                                      ("top", card.y - box[1]), ("bottom", box[1] + box[3] - card.y - card.h)) if d > 1.0]
+        if over:
+            out.append(Issue(scene.id, it.id, "label-overflow",
+                             f"text crosses the {', '.join(over)} edge of its card {card.id}; widen the card or shorten the text"))
+    for card_id, items in boxes.items():
+        for i, (a, ra) in enumerate(items):
+            for b, rb in items[i + 1:]:
+                if _overlap(ra, rb) > 1.0:
+                    out.append(Issue(scene.id, a, "label-overlap", f"overlaps {b} inside card {card_id}"))
+    return out
+
+
 def check(scene: Scene) -> list[Issue]:
     issues: list[Issue] = [Issue(scene.id, item, "behavior", msg) for item, msg in scene.model_issues]
     issues += [Issue(scene.id, "css", "style", msg) for msg in scene.style_warnings]
@@ -542,6 +570,7 @@ def check(scene: Scene) -> list[Issue]:
             issues.append(Issue(scene.id, "edges", "edge-crossings",
                                 f"{n} crossing(s); try route: ortho or swap anchor sides"))
     issues += icon_text_issues(scene)
+    issues += contained_label_issues(scene)
     issues += [Issue(scene.id, nid, "icon-generic-for-service", f"'{title}' matches {ref}; icon '{icon}' is generic")
                for nid, (title, ref, icon) in scene.vendor_hints.items()]
     issues += contrast_issues(scene)
