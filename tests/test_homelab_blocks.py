@@ -192,6 +192,13 @@ def test_bridge_knocks_out_what_it_crosses(ctx):
     assert e.casing == ctx.c("bg") and e.casing_width == pytest.approx(9.5 + 8) and e.color == "#58a6ff"
 
 
+def test_a_bridging_trunk_gets_a_knockout_underneath(ctx):
+    ctx.cable("tb", [(0, 100), (0, 400)], "10G", trunk=True, bridge=True)
+    knock, trunk = ctx.d.edges
+    assert knock.color == ctx.c("bg") and knock.width == pytest.approx(9.5 + 3.4 + 8) and knock.via == trunk.via
+    assert trunk.casing == ctx.trunk_cable
+
+
 def test_unknown_speed_defaults_to_1g(ctx):
     assert ctx.speed_w(None) == 2.4 and ctx.speed_w("1G") == 2.4 and ctx.speed_w("100M") == 1.4
 

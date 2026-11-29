@@ -311,10 +311,12 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T18
 **Requirement**: HLB-29
 **Done when**:
-- [ ] Two switches + two servers fixture: no overlaps/crossings (T14 properties), `check` clean
-- [ ] Quick gate passes
+- [x] Two switches + two servers fixture: no overlaps/crossings (T14 properties), `check` clean
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Child switches sit in their parent's device row with their own row under them; with several servers or a second row, server cables run down a right gutter (top server innermost) into each server's right side. Bridges are decided on the final routes; a bridging trunk gets a background knock-out, which edge-crossings recognises.
 
 ### T20: Flow panels
 

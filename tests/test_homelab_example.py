@@ -38,7 +38,7 @@ def test_both_front_ends_build_the_same_diagram(yaml_lab, py_lab):
     assert scene_json.dumps(a) == scene_json.dumps(b)
 
 
-@pytest.mark.parametrize("name", ["reference.yaml", "small.yaml"])
+@pytest.mark.parametrize("name", ["reference.yaml", "small.yaml", "multi.yaml"])
 @pytest.mark.parametrize("theme", ["homelab", "homelab-light"])
 def test_check_clean(name, theme):
     [d] = load(EX / name)

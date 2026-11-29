@@ -568,9 +568,12 @@ def check(scene: Scene) -> list[Issue]:
 
         issues += text_scale_issues(scene)
         bg = str(scene.background or "").lower()
-        # a bridge (a casing in the background colour) is drawn to cross the others: its crossings are intended
-        n = crossings([c for c in scene.items if isinstance(c, Connector)
-                       and not (getattr(c, "casing", None) and str(c.casing).lower() == bg)])
+        conns = [c for c in scene.items if isinstance(c, Connector)]
+        # a bridge is drawn to cross the others: a casing in the background colour, or a background-coloured
+        # knock-out on the same path; its crossings are intended
+        knock = {tuple(map(tuple, c.points)) for c in conns
+                 if str(getattr(c, "casing", None) or "").lower() == bg or str(c.color).lower() == bg}
+        n = crossings([c for c in conns if tuple(map(tuple, c.points)) not in knock])
         if n:
             issues.append(Issue(scene.id, "edges", "edge-crossings",
                                 f"{n} crossing(s); try route: ortho or swap anchor sides"))

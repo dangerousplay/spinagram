@@ -181,9 +181,45 @@ def random_lab(seed: int) -> dict:
         if r.random() < 0.6:
             lab["isp"] = {"name": "ISP", "stub": r.random() < 0.4, "ports": [{"name": "cable", "kind": "coax"}, {"name": "lan1"}],
                           "firewall_port": "lan1"}
+    if free and r.random() < 0.5:  # an access switch on the core, with its own devices and maybe a second server
+        i = free.pop()
+        ports[i] = {"name": ports[i]["name"], "to": "acc", "speed": "10G", "tagged": keys}
+        acc_ports = [{"name": "up", "to": "sw", "speed": "10G", "tagged": keys}]
+        for k in range(r.randint(1, 4)):
+            did = f"leaf{k}"
+            devices.append({"id": did, "name": f"Leaf {k}", "type": "pc", "vlan": keys[0]})
+            acc_ports.append({"name": f"p{k + 1}", "to": did, "speed": r.choice(["1G", "100M"]), "untagged": keys[0]})
+        if r.random() < 0.5:
+            acc_ports.append({"name": "p9", "to": "srv2", "speed": "1G", "tagged": keys})
+            servers.append({"id": "srv2", "name": "srv2", "hw": [{"label": "CPU", "value": "y"}]})
+        lab["switches"].append({"id": "acc", "name": "Access", "ports": acc_ports})
     if not any(d["type"] == "access point" for d in devices):
         lab["ssids"] = []
     return lab
+
+
+def test_switch_chain_and_two_servers(theme):
+    from spinagram.yaml_io import load as load_path
+
+    [d] = load_path(Path(__file__).parent.parent / "examples/homelab/multi.yaml")
+    p = _plan(d.lab, theme)
+    assert_sound(p)
+    core, acc = p.switches["core"], p.switches["access"]
+    assert acc.y > core.bottom  # the access switch sits in the core's device row
+    for dev in ("desk", "printer", "ap"):
+        assert p.devices[dev].y > acc.bottom  # its devices: a second row under it
+    assert p.devices["nas"].y == acc.y  # the NAS shares the first row with the access switch
+    assert p.gutter > 0 and [s.server.id for s in p.servers] == ["pve1", "pve2"]
+    for s in p.servers:
+        assert s.rect.right <= p.W - 40 - p.gutter + 0.5
+    ends = {c.dst[0]: c for c in p.cables if c.gutter}
+    assert set(ends) == {"server-pve1", "server-pve2"}
+    for sid, c in ends.items():
+        r = next(s.rect for s in p.servers if f"server-{s.server.id}" == sid)
+        assert c.dst[1] == "right" and c.pts[-1] == (r.right, c.pts[-1][1]) and r.y < c.pts[-1][1] < r.bottom
+    gx = {sid: c.pts[-2][0] for sid, c in ends.items()}
+    assert gx["server-pve1"] < gx["server-pve2"]  # the top server takes the inner gutter lane
+    assert any(c.bridge for c in p.cables)  # the one crossing this lab cannot avoid is a bridge
 
 
 @pytest.mark.parametrize("seed", range(50))

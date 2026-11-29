@@ -301,6 +301,9 @@ class Ctx:
         w = self.speed_w(speed)
         if trunk:
             tw = w + 3.4
+            if bridge:  # a knock-out under the trunk (its casing is the light cable): it crosses the others cleanly
+                self.line(f"{id}-knockout", pts, self.c("bg"), tw + 8, radius=12, cls="hl-cable hl-knockout",
+                          src=src, dst=dst)
             self.line(id, pts, self.trunk_core, max(tw - 4.4, 1.0), casing=self.trunk_cable, casing_w=tw, radius=12,
                       cls="hl-cable hl-trunk", src=src, dst=dst)
         else:

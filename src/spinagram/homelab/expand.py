@@ -205,7 +205,8 @@ def draw(ctx: B.Ctx, p: Plan) -> None:
         ids["firewall-wan"] = ctx.last
     for c in p.cables:  # drawn once every card exists: their ends are bound to the cards
         src = ctx.anchor(_card_id(ids, c.src[0]), c.src[1], c.pts[0][0]) if c.src else None
-        dst = ctx.anchor(_card_id(ids, c.dst[0]), c.dst[1], c.pts[-1][0]) if c.dst else None
+        end = c.pts[-1][0] if c.dst and c.dst[1] in ("top", "bottom") else c.pts[-1][1]
+        dst = ctx.anchor(_card_id(ids, c.dst[0]), c.dst[1], end) if c.dst else None
         ctx.cable(f"cable-{c.id}", c.pts, c.speed, vlan=c.vlan, trunk=c.trunk, bridge=c.bridge,
                   color=wan_col if c.id == "wan" else None, src=src, dst=dst)
         if c.id == "wan" and ids.get("firewall-wan"):  # the last bit, inside the card, into the WAN jack

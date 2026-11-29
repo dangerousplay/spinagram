@@ -51,6 +51,7 @@ class Cable:
     src: tuple[str, str] | None = None   # (entity key, side): the card it starts on
     dst: tuple[str, str] | None = None
     tag: tuple[float, float, str] | None = None  # speed tag (x, baseline y, anchor)
+    gutter: bool = False  # runs down the right gutter into a server's right side
 
 
 @dataclass
@@ -96,6 +97,7 @@ class Plan:
     cables: list[Cable] = field(default_factory=list)
     lines: list[dict[str, Any]] = field(default_factory=list)  # logical (dotted) and console (dashed) lines
     lacp: tuple[float, float, str] | None = None               # (x, y, label) of the firewall uplink bundle
+    gutter: float = 0                                           # width of the server-cable gutter on the right
 
     def rects(self) -> list[tuple[str, Rect]]:
         """Every top-level rectangle (for overlap checks), cards including their folder tab."""
@@ -321,7 +323,7 @@ def plan(lab: inv.Lab, ctx: B.Ctx, width: float = 2400) -> Plan:
                                   src=("isp", "bottom"), dst=("firewall", "top"), tag=(p.wan_x + 6, (p.isp.bottom + p.firewall.y) / 2 + 4, "start")))
         y = p.firewall.bottom + (92 if len(p.fw_uplinks) > 1 else 60)
 
-    # switch (vertical) and its device row ---------------------------------------------------------------------
+    # switch (vertical) and its device rows --------------------------------------------------------------------
     servers_top = max(left_bottom, right_bottom, y) + 60
     if sw0 and sw_rect is not None:
         sw_rect.y = y + B.TAB
@@ -334,81 +336,155 @@ def plan(lab: inv.Lab, ctx: B.Ctx, width: float = 2400) -> Plan:
             sp = p.fw_uplinks[0][1].speed or ""
             p.lacp = ((min(xs) + max(xs)) / 2, (p.firewall.bottom + sw_rect.y) / 2,
                       f"LACP · {'dual' if len(xs) == 2 else len(xs)} {sp}".strip())
-        servers_top = _device_row(p, lab, m, sw0, sw_rect, links, left_bottom, right_bottom)
+        servers_top = _device_rows(p, lab, m, sw0, sw_rect, links, left_bottom, right_bottom)
     # servers ----------------------------------------------------------------------------------------------
     ys = servers_top
+    sw_w = W - 2 * M - p.gutter
     for srv in lab.servers:
-        sp = _server(m, lab, srv, Rect(M, ys + B.TAB, W - 2 * M, 0))
+        sp = _server(m, lab, srv, Rect(M, ys + B.TAB, sw_w, 0))
         p.servers.append(sp)
         ys = sp.rect.bottom + 60
-    _server_cables(p, lab, links)
+    _server_cables(p)
+    _bridges(p)
     bottoms = [r.bottom for _, r in p.rects()]
     p.H = max(bottoms + [left_bottom, right_bottom]) + M
     return p
 
 
-def _device_row(p: Plan, lab: inv.Lab, m: B.Ctx, sw: inv.Switch, sw_rect: Rect, links: dict[str, tuple[str, str]],
-                left_bottom: float, right_bottom: float) -> float:
-    """Place the devices cabled to ``sw`` in one row, route their cables; returns the top of the server band."""
-    order = {q.name: i for i, q in enumerate(sw.ports)}
-    ports_of: dict[str, list[inv.Port]] = {}
+def _ports_of(lab: inv.Lab, sw: inv.Switch, links: dict[str, tuple[str, str]], skip: set[str]) -> dict[str, list[inv.Port]]:
+    """Entity id → the ports of ``sw`` cabled to it (devices, servers, other switches), ``skip`` ids excluded."""
+    ents = inv.entity_ids(lab)
+    out: dict[str, list[inv.Port]] = {}
     for q in sw.ports:
-        eid = inv.entity_ids(lab).get(inv._ref(q.to or ""))
-        if eid and eid not in (lab.firewall.id if lab.firewall else None, sw.id):
-            ports_of.setdefault(eid, []).append(q)
+        eid = ents.get(inv._ref(q.to or ""))
+        if eid and eid not in skip and eid != sw.id:
+            out.setdefault(eid, []).append(q)
     for eid, (sid, pn) in links.items():  # explicit ``port:`` links
-        if sid == sw.id and all(q.name != pn for q in ports_of.get(eid, [])):
-            ports_of.setdefault(eid, []).append(next(q for q in sw.ports if q.name == pn))
-    devices = {d.id: d for d in lab.devices}
+        if sid == sw.id and eid not in skip and all(q.name != pn for q in out.get(eid, [])):
+            out.setdefault(eid, []).append(next(q for q in sw.ports if q.name == pn))
+    return out
+
+
+def _switch_size(m: B.Ctx, sw: inv.Switch) -> tuple[float, float]:
+    info = max(B.card_size(m, sw)[0], 300.0)
+    return info + 20 + B.ports_width(sw) + 40, 112.0
+
+
+def _device_rows(p: Plan, lab: inv.Lab, m: B.Ctx, sw0: inv.Switch, sw_rect: Rect, links: dict[str, tuple[str, str]],
+                 left_bottom: float, right_bottom: float) -> float:
+    """The device rows under the core switch (row 1) and under the switches cabled to it (row 2); returns the top of
+    the server band. With several servers or a second row, server cables run down a gutter on the right."""
+    fw_id = lab.firewall.id if lab.firewall else None
+    switches = {s.id: s for s in lab.switches}
     servers = {s.id for s in lab.servers}
-    targets = sorted((eid for eid in ports_of if eid in devices or eid in servers),
+    skip = {fw_id} if fw_id else set()
+    row1 = _ports_of(lab, sw0, links, skip | {sw0.id})
+    children = [e for e in row1 if e in switches]
+    second = {c: _ports_of(lab, switches[c], links, skip | {sw0.id} | set(children)) for c in children}
+    n_server_cables = sum(len(v) for t in [row1] + list(second.values()) for e, v in t.items() if e in servers)
+    gutter_mode = len(lab.servers) > 1 or any(second.values())
+    p.gutter = (24 + 16 * n_server_cables) if gutter_mode and n_server_cables else 0
+    # gutter lanes in server order, the first (top) server innermost: its cable turns in before the others pass
+    lanes: dict[str, list[float]] = {}
+    k = 0
+    for srv in lab.servers:
+        n = sum(len(t.get(srv.id, [])) for t in [row1] + list(second.values()))
+        lanes[srv.id] = [k + i for i in range(n)]
+        k += n
+    state = {"gutter": lanes, "used": {}}
+    bottom1, routes = _row(p, lab, m, sw0, sw_rect, row1, left_bottom, right_bottom, gutter_mode, state)
+    row_bottom = bottom1
+    if any(second.values()):
+        lane_base = bottom1 + 10
+        x_from = M
+        for c in sorted(children, key=lambda e: p.switches[e].x):
+            if not second[c]:
+                continue
+            b, r = _row(p, lab, m, switches[c], p.switches[c], second[c], left_bottom, right_bottom, True, state,
+                        lane_base=lane_base, x_from=x_from)
+            row_bottom = max(row_bottom, b)
+            routes += r
+            x_from = max([p.devices[e].right for e in second[c] if e in p.devices] + [x_from]) + DEV_GAP
+    servers_top = max(row_bottom, left_bottom, right_bottom) + 70
+    for c in routes:  # cables to the server band end at its top for now (``_server_cables`` finishes them)
+        if c.dst and c.dst[0].startswith("server-") and not c.gutter:
+            c.pts[-1] = (c.pts[-1][0], servers_top + B.TAB)
+    p.cables += routes
+    for d in lab.devices:  # KVM console lines
+        if d.console and d.id in p.devices:
+            r = p.devices[d.id]
+            p.lines.append({"id": f"console-{d.id}", "pts": [(r.x + r.w / 2, r.bottom), (r.x + r.w / 2, servers_top + B.TAB)],
+                            "color": ("c", "muted"), "width": 2, "dash": "5 5", "label": "HDMI + USB console",
+                            "src": (f"device-{d.id}", "bottom"), "dst": (f"server-{d.console}", "top")})
+    return servers_top
+
+
+def _row(p: Plan, lab: inv.Lab, m: B.Ctx, sw: inv.Switch, sw_rect: Rect, ports_of: dict[str, list[inv.Port]],
+         left_bottom: float, right_bottom: float, gutter: bool, state: dict, *, lane_base: float | None = None,
+         x_from: float | None = None) -> tuple[float, list[Cable]]:
+    """One device row under ``sw``: devices and switches in port order, cables through lanes. Server cables take a
+    channel slot in the row, or (``gutter``) run right to the gutter. Returns (row bottom, cables)."""
+    order = {q.name: i for i, q in enumerate(sw.ports)}
+    devices = {d.id: d for d in lab.devices}
+    switches = {s.id: s for s in lab.switches}
+    servers = {s.id for s in lab.servers}
+    targets = sorted((e for e in ports_of if e in devices or e in servers or e in switches),
                      key=lambda e: min(order[q.name] for q in ports_of[e]))
-    # sizes
     sizes: dict[str, tuple[float, float]] = {}
     for eid in targets:
+        n = len(ports_of[eid])
         if eid in devices:
             d = devices[eid]
             ss = B.ssids_for(lab, eid)
             w, h = B.card_size(m, d, extra_lines=B.ssid_height(ss) + (16 if ss else 0))
-            n = len(ports_of[eid])
-            w = max(w, B.tab_width(m, d.name, d.type) + 34 + (n - 1) * 54 + 40, 280.0 if ss else 0)
-            sizes[eid] = (w, h)
+            sizes[eid] = (max(w, B.tab_width(m, d.name, d.type) + 34 + (n - 1) * 54 + 40, 280.0 if ss else 0), h)
+        elif eid in switches:
+            sizes[eid] = _switch_size(m, switches[eid])
         else:
-            sizes[eid] = (0.0, 0.0)  # a channel down to the server band
-    total = sum(w for w, _ in sizes.values()) + DEV_GAP * max(len(targets) - 1, 0)
+            sizes[eid] = (0.0, 0.0) if not gutter else (-DEV_GAP, 0.0)  # a channel slot, or nothing (gutter)
+    slots = [e for e in targets if sizes[e][0] >= 0]
+    total = sum(sizes[e][0] for e in slots) + DEV_GAP * max(len(slots) - 1, 0)
     sb = sw_rect.bottom
-    # cables: first pass with provisional x to count lanes
-    xs: dict[str, float] = {}
     W = p.W
-    lane_base = sb
-    dy_min = sb + LANE0 + LANE + B.TAB + 6  # the highest the row can sit
-    lo = M if left_bottom < dy_min - B.TAB - 30 else p.networks.right + COL_GAP if p.networks or p.legend else M
-    if p.legend and lo > M:
-        lo = p.legend.right + COL_GAP
-    rcol = min([r.x for r in p.cloud_services] + ([p.forwards.x] if p.forwards else []) + [r.x for r in p.flows] + [W])
-    hi = W - M if right_bottom < dy_min - B.TAB - 30 else rcol - COL_GAP
-    if total > hi - lo:  # not between the side columns: lanes and the row go below them, full width
-        lane_base = max(sb, left_bottom, right_bottom) + 10
-        lo, hi = M, W - M
-        if total > hi - lo:
-            hi = lo + total  # the canvas grows on the right
-            p.W = max(p.W, hi + M)
-    x = max(lo, min(p.cx - total / 2, hi - total))
-    for eid in targets:
+    gut = p.gutter
+    if lane_base is None:
+        lane_base = sb
+        dy_min = sb + LANE0 + LANE + B.TAB + 6  # the highest the row can sit
+        lo = M
+        if left_bottom >= dy_min - B.TAB - 30 and (p.networks or p.legend):
+            lo = max(r.right for r in (p.networks, p.legend) if r) + COL_GAP
+        rcol = min([r.x for r in p.cloud_services] + ([p.forwards.x] if p.forwards else []) + [r.x for r in p.flows] + [W])
+        hi = W - M - gut if right_bottom < dy_min - B.TAB - 30 else rcol - COL_GAP
+        if total > hi - lo:  # not between the side columns: lanes and the row go below them, full width
+            lane_base = max(sb, left_bottom, right_bottom) + 10
+            lo, hi = M, W - M - gut
+    else:
+        lo, hi = max(M, x_from or M), W - M - gut
+    if total > hi - lo:
+        hi = lo + total  # the canvas grows on the right
+        p.W = max(p.W, hi + M + gut)
+    centre = sw_rect.x + sw_rect.w / 2
+    x = max(lo, min(centre - total / 2, hi - total))
+    xs: dict[str, float] = {}
+    for eid in slots:
         xs[eid] = x
         x += sizes[eid][0] + DEV_GAP
-    # entries and lanes
-    cab: list[tuple[str, inv.Port, float, float]] = []  # (target, port, port x, entry x)
+    # entries
+    cab: list[tuple[str, inv.Port, float, float, bool]] = []  # (target, port, port x, entry x, via the gutter)
     for eid in targets:
         qs = sorted(ports_of[eid], key=lambda q: order[q.name])
-        if eid in devices:
-            d = devices[eid]
-            e0 = xs[eid] + B.tab_width(m, d.name, d.type) + 34
-            for k, q in enumerate(qs):
-                cab.append((eid, q, p.port_x[(sw.id, q.name)], e0 + k * 54))
-        else:
-            for k, q in enumerate(qs):
-                cab.append((eid, q, p.port_x[(sw.id, q.name)], xs[eid] + k * 30))
+        for k, q in enumerate(qs):
+            px = p.port_x[(sw.id, q.name)]
+            if eid in devices or eid in switches:
+                e = devices.get(eid) or switches[eid]
+                cab.append((eid, q, px, xs[eid] + B.tab_width(m, e.name, e.type) + 34 + k * 54, False))
+            elif gutter:
+                i = state["used"].get(eid, 0)
+                state["used"][eid] = i + 1
+                gx = p.W - M - p.gutter + 12 + 16 * state["gutter"][eid][i]
+                cab.append((eid, q, px, gx, True))
+            else:
+                cab.append((eid, q, px, xs[eid] + k * 30, False))
     left = sorted([c for c in cab if c[3] < c[2] - 0.5], key=lambda c: c[2])
     right = sorted([c for c in cab if c[3] > c[2] + 0.5], key=lambda c: -c[2])
     # lanes: within a direction a later cable (further from its entry) goes deeper; a lane is never shared by two
@@ -427,40 +503,30 @@ def _device_row(p: Plan, lab: inv.Lab, m: B.Ctx, sw: inv.Switch, sw_rect: Rect, 
             prev = k
     nl = max(list(lane.values()) + [0]) + 1
     dy = lane_base + LANE0 + nl * LANE + B.TAB + 6
-    for eid in targets:
+    for eid in slots:
         if eid in devices:
             p.devices[eid] = Rect(xs[eid], dy, *sizes[eid])
-    row_bottom = max([r.bottom for r in p.devices.values()] + [dy])
-    servers_top = max(row_bottom, left_bottom, right_bottom) + 70
+        elif eid in switches:
+            r = Rect(xs[eid], dy, *sizes[eid])
+            p.switches[eid] = r
+            info = max(B.card_size(m, switches[eid])[0], 300.0)
+            for xx, q in zip(B.port_xs(switches[eid], r.x + info + 20), switches[eid].ports):
+                p.port_x[(eid, q.name)] = xx
+    row_bottom = max([p.devices[e].bottom for e in slots if e in p.devices] +
+                     [p.switches[e].bottom for e in slots if e in switches] + [dy])
     routes: list[Cable] = []
-    for eid, q, px, ex in cab:
-        to_server = eid not in devices
-        end_y = servers_top + B.TAB if to_server else dy
+    for eid, q, px, ex, via_gutter in cab:
+        end_y = dy
         if abs(ex - px) < 0.5:
             pts = [(px, sb), (px, end_y)]
         else:
             ly = lane_base + LANE0 + lane[(eid, q.name)] * LANE
             pts = [(px, sb), (px, ly), (ex, ly), (ex, end_y)]
-        tag_x = ex + 6
+        kind = "server" if eid in servers else ("switch" if eid in switches else "device")
         routes.append(Cable(f"port-{sw.id}-{q.name}", pts, q.speed, vlan=q.untagged, trunk=bool(q.tagged),
-                            src=(f"switch-{sw.id}", "bottom"), dst=((f"server-{eid}" if to_server else f"device-{eid}"), "top"),
-                            tag=(tag_x, end_y - 9, "start") if q.speed else None))
-    # unavoidable crossings: the faster (then later) cable bridges over the other
-    rank = {s: i for i, s in enumerate(("100M", "1G", "2.5G", "10G"))}
-    for i, a in enumerate(routes):
-        for b in routes[i + 1:]:
-            if cables_cross(a.pts, b.pts):
-                top = max((a, b), key=lambda c: (rank.get(c.speed or "1G", 1), routes.index(c)))
-                top.bridge = True
-    routes.sort(key=lambda c: c.bridge)  # bridges drawn last
-    p.cables += routes
-    for d in lab.devices:  # KVM console lines
-        if d.console and d.id in p.devices:
-            r = p.devices[d.id]
-            p.lines.append({"id": f"console-{d.id}", "pts": [(r.x + r.w / 2, r.bottom), (r.x + r.w / 2, servers_top + B.TAB)],
-                            "color": ("c", "muted"), "width": 2, "dash": "5 5", "label": "HDMI + USB console",
-                            "src": (f"device-{d.id}", "bottom"), "dst": (f"server-{d.console}", "top")})
-    return servers_top
+                            src=(f"switch-{sw.id}", "bottom"), dst=(f"{kind}-{eid}", "right" if via_gutter else "top"),
+                            tag=(ex + 6, end_y - 9, "start") if q.speed and not via_gutter else None, gutter=via_gutter))
+    return row_bottom, routes
 
 
 def _server(m: B.Ctx, lab: inv.Lab, srv: inv.Server, r: Rect) -> ServerPlan:
@@ -504,14 +570,39 @@ def _server(m: B.Ctx, lab: inv.Lab, srv: inv.Server, r: Rect) -> ServerPlan:
     return sp
 
 
-def _server_cables(p: Plan, lab: inv.Lab, links: dict[str, tuple[str, str]]) -> None:
-    """Server cables were routed to the top of the server band; end them on their own server card."""
-    tops = {s.server.id: s.rect.y for s in p.servers}
+def _bridges(p: Plan) -> None:
+    """Unavoidable crossings, on the final routes: the faster (then later) cable bridges over the other; bridges are
+    drawn last."""
+    rank = {s: i for i, s in enumerate(("100M", "1G", "2.5G", "10G"))}
+    cs = p.cables
+    for i, a in enumerate(cs):
+        for b in cs[i + 1:]:
+            if not (a.bridge or b.bridge) and cables_cross(a.pts, b.pts):
+                top = max((a, b), key=lambda c: (rank.get(c.speed or "1G", 1), cs.index(c)))
+                top.bridge = True
+    p.cables.sort(key=lambda c: c.bridge)
+
+
+def _server_cables(p: Plan) -> None:
+    """Finish the cables to servers: a channel ends on the top of its server card, a gutter cable runs down the
+    gutter and enters its server from the right."""
+    srv = {s.server.id: s.rect for s in p.servers}
+    k = 0
     for c in p.cables:
-        if c.dst and c.dst[0].startswith("server-"):
-            sid = c.dst[0][len("server-"):]
-            if sid in tops:
-                x, _ = c.pts[-1]
-                c.pts[-1] = (x, tops[sid])
-                if c.tag:
-                    c.tag = (c.tag[0], tops[sid] - 9, c.tag[2])
+        if not (c.dst and c.dst[0].startswith("server-")):
+            continue
+        r = srv.get(c.dst[0][len("server-"):])
+        if r is None:
+            continue
+        x, _ = c.pts[-1]
+        if c.gutter:
+            y = r.y + 40 + 14 * k
+            k += 1
+            c.pts[-1] = (x, y)
+            c.pts.append((r.right, y))
+            if c.speed:
+                c.tag = (r.right + 6, y - 6, "start") if x - r.right > 40 else None
+        else:
+            c.pts[-1] = (x, r.y)
+            if c.tag:
+                c.tag = (c.tag[0], r.y - 9, c.tag[2])
