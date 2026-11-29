@@ -15,6 +15,23 @@ with d.group("VLAN 10 · edge", class_="vlan dmz", direction="down"):
     fw = d.box("Firewall", text="OPNsense", icon="selfhosted:opnsense")
 ```
 
+## Homelab diagrams from an inventory
+
+The r/homelab look: folder-tab device cards, switch ports with VLAN ticks, cables as thick as their link speed,
+the hypervisor with its guests and storage pools. Describe the lab in a `type: homelab` inventory (or with the
+`Homelab` verbs) and spinagram places everything. See [Homelab diagrams](/docs/write/homelab).
+<Example id="homelab01" />
+
+The same inventory with `-t homelab-light`:
+<Example id="homelab01light" />
+
+A smaller lab (fiber ONT, 24 + 4 port switch) and a lab with two switches and two servers:
+<Example id="homelab02" />
+<Example id="homelab03" />
+
+The building blocks in a hand-placed diagram:
+<Example id="blocks01" />
+
 ## Homelab private cloud
 
 A Proxmox VE cluster behind OPNsense, with TrueNAS storage and off-host backups, split into VLANs.

@@ -1,7 +1,7 @@
 # Homelab Diagrams Design
 
 **Spec**: `.specs/features/homelab-diagrams/spec.md`
-**Status**: Draft (2026-11-28)
+**Status**: Implemented (2026-11-28); see tasks.md notes for deviations
 
 ---
 

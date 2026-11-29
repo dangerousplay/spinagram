@@ -22,5 +22,7 @@ render examples/behavior/ && copy examples/behavior/ demo
 render examples/styling/styled.py && copy examples/styling/styled.py demo
 render examples/tutorial/ && copy examples/tutorial/ tutorial
 render examples/showcase/ && copy examples/showcase/ gallery
-for d in looks mixed icons kubernetes; do render "examples/$d/" && copy "examples/$d/" examples; done
+for d in looks mixed icons kubernetes homelab; do render "examples/$d/" && copy "examples/$d/" examples; done
+uv run spinagram render examples/homelab/reference.yaml -t homelab-light -f svg --no-gallery -o "$OUT/light" >/dev/null
+cp "$OUT/light/HOMELAB01-my-homelab.svg" "$A/examples/homelab01-light.svg"
 echo "assets updated in $A"

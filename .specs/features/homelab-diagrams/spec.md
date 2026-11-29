@@ -1,6 +1,6 @@
 # Homelab Diagrams Specification
 
-**Status**: Draft (2026-11-28)
+**Status**: Done (2026-11-28)
 **Branch**: `feat/slides` (user decision: reuse it)
 **Reference**: https://github.com/Goblinmine/homelab-diagram (MIT): `inventory.yaml` + `build.py` (977 lines of
 hand-placed SVG), `docs/example.png`. Open PRs folded in: #4 light display mode, #6 interactive web page.
@@ -17,12 +17,12 @@ light mode, plus a browsable HTML page.
 
 ## Goals
 
-- [ ] An inventory with the reference schema's content renders a diagram with the same sections and visual
+- [x] An inventory with the reference schema's content renders a diagram with the same sections and visual
       language as `docs/example.png`, with no coordinates in the inventory.
-- [ ] A different lab (other switch port count, two servers, no ISP router, no flow panel) renders without
+- [x] A different lab (other switch port count, two servers, no ISP router, no flow panel) renders without
       overlaps (`spinagram check` clean) and without code changes.
-- [ ] Same inventory renders dark (default) and light; both through YAML and Python, same scene.
-- [ ] Every primitive renders in SVG, PNG, PPTX, Figma and Excalidraw; existing diagrams render byte-identical.
+- [x] Same inventory renders dark (default) and light; both through YAML and Python, same scene.
+- [x] Every primitive renders in SVG, PNG, PPTX, Figma and Excalidraw; existing diagrams render byte-identical.
 
 ## Out of Scope
 
@@ -237,21 +237,21 @@ hardware tile, service chip, pool) in a normal diagram, so that a non-homelab ne
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| HLB-01..16 | P1: Inventory to diagram | Design | Pending |
-| HLB-17..19 | P1: Python builder | Design | Pending |
-| HLB-20..23 | P1: Dark / light | Design | Pending |
-| HLB-24..25 | P2: Flow panels | Design | Pending |
-| HLB-26..28 | P2: Redaction | Design | Pending |
-| HLB-29 | P2: Multi-switch/server | Design | Pending |
-| HLB-30..34 | P2: HTML page | Design | Pending |
-| HLB-35 | P3: Building blocks | Design | Pending |
-| HLB-36..41 | Edge cases | Design | Pending |
+| HLB-01..16 | P1: Inventory to diagram | Done | Verified |
+| HLB-17..19 | P1: Python builder | Done | Verified |
+| HLB-20..23 | P1: Dark / light | Done | Verified |
+| HLB-24..25 | P2: Flow panels | Done | Verified |
+| HLB-26..28 | P2: Redaction | Done | Verified |
+| HLB-29 | P2: Multi-switch/server | Done | Verified |
+| HLB-30..34 | P2: HTML page | Done | Verified |
+| HLB-35 | P3: Building blocks | Done | Verified |
+| HLB-36..41 | Edge cases | Done | Verified |
 
-**Coverage:** 41 total, 0 mapped to tasks.
+**Coverage:** 41 total, 41 mapped to tasks T1-T23, verified by their tests.
 
 ## Success Criteria
 
-- [ ] Reference inventory (ported to the new schema) renders all sections of `docs/example.png`, reviewed side by side.
-- [ ] A second fixture lab (24+4 port switch, two servers, stub ISP, no flows) renders `check`-clean.
-- [ ] Dark and light renders share geometry; all five backends open the output.
-- [ ] Full test suite green with `SPINAGRAM_RUST=1` and `=0`; existing goldens unchanged.
+- [x] Reference inventory (ported to the new schema) renders all sections of `docs/example.png`, reviewed side by side.
+- [x] A second fixture lab (24+4 port switch, two servers, stub ISP, no flows) renders `check`-clean.
+- [x] Dark and light renders share geometry; all five backends open the output.
+- [x] Full test suite green with `SPINAGRAM_RUST=1` and `=0`; existing goldens unchanged.

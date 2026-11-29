@@ -76,6 +76,13 @@
   CC0), pinned GitHub sources. `current_color` paints `currentColor` SVGs per tone (an `<image>` draws them black)
   and adds the white dark-fill copy. `ai:`/`cncf:` infer catalog tags; `logos:` does not. See `features/brand-icons/`.
 
+- 2026-11-28 · Homelab diagrams (`features/homelab-diagrams/`): `type: homelab` inventories (YAML) and the `Homelab`
+  builder (Python) expand before layout into ordinary model elements placed by a dedicated packer (`homelab/place.py`),
+  so CSS, `check`, every backend and the Rust core apply unchanged. Design after Goblinmine/homelab-diagram (MIT);
+  open PRs folded in: #4 light mode (`homelab-light`, same geometry) and #6 HTML page (`-f html`). Engine additions:
+  folder/jack/sfp/disk/cloud symbols, edge casing, href links, mono font role, `Diagram.canvas`, `Diagram.theme`
+  (a spec's preferred theme; -t and SPINAGRAM_THEME win), bridge-aware edge-crossings, PNG icon pre-rasterising on
+  big pages. NetBox importer (#3) and label i18n (#7) are out of scope.
 - 2026-10-17 · Live editor: `serve` shows and saves a diagram's spec and cascade stylesheet files (CodeMirror 6 in a
   lazy chunk) and can open another folder (recursive scan, skip list, 2,000-spec cap). Every source/write/folder
   endpoint requires `X-Spinagram: 1` (no CORS, so other origins cannot send it); writes go only to files listed by

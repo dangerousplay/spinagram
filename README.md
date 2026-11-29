@@ -138,6 +138,24 @@ reference architectures styled only with CSS.
 
 ![Order fulfilment activity with swimlanes](https://dangerousplay.github.io/spinagram/assets/demo/b03.svg)
 
+## Homelab diagrams
+
+The r/homelab network diagram from an inventory: folder-tab device cards, switch ports with VLAN ticks, cables as
+thick as their link speed, servers with their hardware, guests, storage pools and VLAN zones, and flow panels.
+Describe the lab in a `type: homelab` YAML file (or with the `Homelab` verbs in Python) and spinagram places every
+card, port and cable, dark by default or with `-t homelab-light`. `redact:` hides the real domain and SSIDs for a
+public post, and `-f html` writes a single page with pan, zoom, clickable hostnames and a service search.
+
+```bash
+spinagram render examples/homelab/reference.yaml -f svg,png,html
+```
+
+The design follows [Goblinmine/homelab-diagram](https://github.com/Goblinmine/homelab-diagram) (MIT), whose example
+lab is [`examples/homelab/reference.yaml`](examples/homelab/reference.yaml). See
+[homelab diagrams](https://dangerousplay.github.io/spinagram/docs/write/homelab/).
+
+![A homelab diagram drawn from an inventory](https://dangerousplay.github.io/spinagram/assets/examples/homelab01.svg)
+
 ## Slides (preview)
 
 Presentations written as React + TSX, rendered natively (no browser, no Node): oxc compiles the TSX, React runs in an
@@ -164,6 +182,7 @@ build and the speaker notes list where each number came from. See `slide-decks/b
 | `figma` | Figma Plugin-API scripts that build native, editable nodes |
 | `figjam` | A FigJam board with connectors bound to the boxes |
 | `excalidraw` | An editable Excalidraw scene: native shapes, arrows bound to the boxes, embedded icons |
+| `html` | One self-contained page: the SVG with pan, zoom and clickable links (a service search for homelab diagrams) |
 
 ## Learn more
 
