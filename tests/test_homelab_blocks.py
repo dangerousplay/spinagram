@@ -565,3 +565,16 @@ def test_panels_render_check_clean(theme_name):
     B.forwards(c, 1790, 262, 570)
     issues = [(i.item, i.kind, i.detail) for i in check(scenes([c.d], th)[0]) if i.kind not in ("icon-missing",)]
     assert issues == []
+
+
+def test_namespace_guests_and_full_internal_names(ctx):
+    g = _guest(id="cookiebot-uat", kind="ns", name="Cookiebot", internal="cookiebot-uat.int.aslamel.net")
+    B.chip(ctx, "ns", 0, 0, 340, g)
+    ns = nodes(ctx, "hl-chip-ns")
+    assert ns["hl-chip-ns-id"].title == "ns" and "hl-chip-ns-ip" not in ns
+    assert ns["hl-chip-ns-host"].title == "cookiebot-uat.int.aslamel.net"
+    g = _guest(id="nas", kind="VM", name="NAS", internal="nas")
+    B.chip(ctx, "vm", 0, 100, 340, g)
+    vm = nodes(ctx, "hl-chip-vm")
+    assert vm["hl-chip-vm-id"].title == "VM nas" and "hl-chip-vm-ip" not in vm  # no fake ".nas" address
+    assert vm["hl-chip-vm-host"].title == "nas.internal"

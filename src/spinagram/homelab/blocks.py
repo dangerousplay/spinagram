@@ -166,8 +166,8 @@ class Ctx:
         if getattr(g, "host", None):
             name = self.fqdn(g.host)
             return name, self.c("link"), url or f"https://{name}"
-        if getattr(g, "internal", None):
-            return f"{g.internal}.internal", color, None
+        if getattr(g, "internal", None):  # a bare name gets ".internal"; a full name (with a dot) is shown as is
+            return (g.internal if "." in g.internal else f"{g.internal}.internal"), color, None
         return None, None, None
 
     def peer_name(self, to: str | None) -> str | None:
@@ -522,20 +522,28 @@ def docker_badge(ctx: Ctx, id: str, cx: float, cy: float) -> None:
     ctx.icon(f"{id}-docker-icon", "docker", cx - 8.5, cy - 8.5, 17)
 
 
+def _id_lines(g: inv.Guest) -> tuple[str, str | None]:
+    """The chip's right-hand column: ``CT 152`` / ``.152``; a namespace shows ``ns`` and no address unless given."""
+    node = f" · {g.node}" if g.node else ""
+    if g.kind == "ns":
+        return f"ns{node}", g.ip
+    return f"{g.kind} {g.id}{node}", g.ip or (f".{g.id}" if str(g.id).isdigit() else None)
+
+
 def _chip_ids(ctx: Ctx, key: str, x: float, y: float, w: float, h: float, g: inv.Guest, zone_vlan: str | None,
               card: str | None) -> None:
-    node = f" · {g.node}" if g.node else ""
-    ctx.text(f"chip-{key}-id", x + w - 12, y + 21, f"{g.kind} {g.id}{node}", 12, ctx.c("faint"), 500, mono=True,
-             anchor="end", inside=card)
-    ctx.text(f"chip-{key}-ip", x + w - 12, y + 37, g.ip or f".{g.id}", 11, ctx.c("faint"), 500, mono=True, anchor="end",
-             inside=card)
+    first, second = _id_lines(g)
+    ctx.text(f"chip-{key}-id", x + w - 12, y + 21, first, 12, ctx.c("faint"), 500, mono=True, anchor="end", inside=card)
+    if second:
+        ctx.text(f"chip-{key}-ip", x + w - 12, y + 37, second, 11, ctx.c("faint"), 500, mono=True, anchor="end",
+                 inside=card)
     if g.vlan and g.vlan != zone_vlan:
         ctx.rect(f"chip-{key}-vlan", x, y + 8, 4, h - 16, ctx.vc(g.vlan), None, r=2, cls="hl-vlan-bar")
 
 
 def _ids_width(ctx: Ctx, g: inv.Guest) -> float:
-    node = f" · {g.node}" if g.node else ""
-    return max(ctx.w(f"{g.kind} {g.id}{node}", 12, 500, True), ctx.w(g.ip or f".{g.id}", 11, 500, True))
+    first, second = _id_lines(g)
+    return max(ctx.w(first, 12, 500, True), ctx.w(second, 11, 500, True))
 
 
 def chip_min_width(ctx: Ctx, g: inv.Guest) -> float:

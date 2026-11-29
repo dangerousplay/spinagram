@@ -279,8 +279,9 @@ def services(ctx: B.Ctx) -> list[dict[str, Any]]:
             card = f"hl-chip-{srv.id}-{g.id}" if (vlan, g) in zoned else f"hl-guest-{srv.id}-{g.id}"
             entries = [(a.name, a.host, a.url) for a in g.apps] or [(g.name, g.host, g.url)]
             for name, host, url in entries:
-                h = ctx.fqdn(host) if host else (f"{g.internal}.internal" if g.internal and not g.apps else None)
+                internal = (g.internal if "." in g.internal else f"{g.internal}.internal") if g.internal else None
+                h = ctx.fqdn(host) if host else (internal if not g.apps else None)
                 out.append({"name": name, "host": h, "url": url or (f"https://{ctx.fqdn(host)}" if host else None),
-                            "guest": f"{g.kind} {g.id} · {g.name}", "server": srv.name,
+                            "guest": f"{g.kind} {g.id} · {g.name}" if g.kind != "ns" else f"ns {g.id}", "server": srv.name,
                             "vlan": ctx.vlan_tag(vlan) if vlan else None, "target": card.replace(" ", "-").lower()})
     return out

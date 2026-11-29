@@ -87,7 +87,7 @@ def test_port_links_by_name_and_explicit_port():
     ({"devices__0__port": "core.ether9"}, "'pc' is on port 'core.ether9', which does not exist"),
     ({"devices__0__port": "edge.ether1"}, "'pc' is on port 'edge.ether1', which does not exist"),
     ({"servers__0__guests__0__id": 149}, "server 'terra' has two guests with id '149'"),
-    ({"servers__0__guests__0__kind": "LXC"}, "kind 'LXC'; use CT or VM"),
+    ({"servers__0__guests__0__kind": "LXC"}, "kind 'LXC'; use CT, VM or ns"),
     ({"servers__0__zones__0__vlan": "5"}, "zone of 'terra' uses unknown VLAN '5'"),
     ({"devices__0__id": "terra"}, "id 'terra' is used twice"),
     ({"vlans__1__key": "10"}, "VLAN '10' is listed twice"),

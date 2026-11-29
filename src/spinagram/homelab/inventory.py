@@ -207,7 +207,7 @@ class Pool:
 class Guest:
     id: str
     name: str
-    kind: str = "CT"           # CT | VM
+    kind: str = "CT"           # CT | VM | ns (a Kubernetes namespace: id is its name)
     icons: list[str] = field(default_factory=list)
     note: str | None = None
     ip: str | None = None      # full address, or ".<octet>" inside a zone
@@ -512,8 +512,8 @@ def validate(lab: Lab) -> None:
             if g.id in seen:
                 raise ValueError(f"homelab inventory: server {srv.id!r} has two guests with id {g.id!r}")
             seen.add(g.id)
-            if g.kind not in ("CT", "VM"):
-                raise ValueError(f"homelab inventory: guest {g.id!r} kind {g.kind!r}; use CT or VM")
+            if g.kind not in ("CT", "VM", "ns"):
+                raise ValueError(f"homelab inventory: guest {g.id!r} kind {g.kind!r}; use CT, VM or ns")
             if g.exposure not in ("public", "local"):
                 raise ValueError(f"homelab inventory: guest {g.id!r} exposure {g.exposure!r}; use public or local")
     if lab.meta.mode not in ("dark", "light"):
