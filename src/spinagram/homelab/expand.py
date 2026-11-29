@@ -35,6 +35,16 @@ def expand(h: Any, theme: Any) -> Plan:
     pl = plan(lab, ctx, width)
     draw(ctx, pl)
     h.canvas = (pl.W, pl.H)
+    if "_output" not in h.__dict__:
+        h.__dict__["_output"] = h.output
+    base = h.__dict__["_output"]
+    redacting = lab.redact.domain or lab.redact.ssid_names
+    if h.is_unredacted and redacting:  # never overwrite the shareable render with the private one
+        from ..layout import slugify
+
+        h.output = f"{base or f'{h.id}-{slugify(h.title)}'}-unredacted"
+    else:
+        h.output = base
     h.__dict__["_derived"] = ({n.id for n in h.nodes} - before_nodes, {id(e) for e in h.edges} - before_edges,
                               {z.id for z in h.zones} - before_zones)
     h.meta["homelab"] = {"services": services(ctx)}

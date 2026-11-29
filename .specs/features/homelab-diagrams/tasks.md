@@ -298,10 +298,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T17
 **Requirement**: HLB-26, HLB-27, HLB-28
 **Done when**:
-- [ ] Real domain absent from svg, png (metadata), pptx (all XML parts), figma, excalidraw outputs when redacted; present when unredacted; suffix asserted
-- [ ] Quick gate passes
+- [x] Real domain absent from svg, png (metadata), pptx (all XML parts), figma, excalidraw outputs when redacted; present when unredacted; suffix asserted
+- [x] Quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
 
 ### T19: Multi-switch and multi-server
 
