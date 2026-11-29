@@ -58,6 +58,11 @@ def assert_sound(p):
         for b in p.cables[i + 1:]:
             if cables_cross(a.pts, b.pts):
                 assert a.bridge or b.bridge, f"{a.id} crosses {b.id} without a bridge"
+    runs = [(c.id, y0, min(x0, x1), max(x0, x1)) for c in p.cables for (x0, y0), (x1, y1) in zip(c.pts, c.pts[1:])
+            if y0 == y1 and x0 != x1]
+    for i, (a, ya, a0, a1) in enumerate(runs):
+        for b, yb, b0, b1 in runs[i + 1:]:
+            assert a == b or ya != yb or a1 <= b0 or b1 <= a0, f"{a} and {b} share lane y={ya}"
     cards = {f"device-{k}": r for k, r in p.devices.items()}
     for c in p.cables:
         for key, r in cards.items():

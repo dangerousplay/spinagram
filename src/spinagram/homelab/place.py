@@ -411,12 +411,21 @@ def _device_row(p: Plan, lab: inv.Lab, m: B.Ctx, sw: inv.Switch, sw_rect: Rect, 
                 cab.append((eid, q, p.port_x[(sw.id, q.name)], xs[eid] + k * 30))
     left = sorted([c for c in cab if c[3] < c[2] - 0.5], key=lambda c: c[2])
     right = sorted([c for c in cab if c[3] > c[2] + 0.5], key=lambda c: -c[2])
+    # lanes: within a direction a later cable (further from its entry) goes deeper; a lane is never shared by two
+    # cables whose horizontal spans overlap
     lane: dict[tuple[str, str], int] = {}
-    for i, c in enumerate(left):
-        lane[(c[0], c[1].name)] = i
-    for i, c in enumerate(right):
-        lane[(c[0], c[1].name)] = i
-    nl = max(len(left), len(right), 1)
+    used: dict[int, list[tuple[float, float]]] = {}
+    for group in (left, right):
+        prev = -1
+        for c in group:
+            lo_x, hi_x = min(c[2], c[3]), max(c[2], c[3])
+            k = prev + 1
+            while any(a < hi_x + 8 and lo_x - 8 < b for a, b in used.get(k, [])):
+                k += 1
+            lane[(c[0], c[1].name)] = k
+            used.setdefault(k, []).append((lo_x, hi_x))
+            prev = k
+    nl = max(list(lane.values()) + [0]) + 1
     dy = lane_base + LANE0 + nl * LANE + B.TAB + 6
     for eid in targets:
         if eid in devices:

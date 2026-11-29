@@ -285,9 +285,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T16
 **Requirement**: HLB-36, HLB-37, Goal 2
 **Done when**:
-- [ ] Renders `check`-clean in dark and light; quick gate passes
+- [x] Renders `check`-clean in dark and light; quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Found and fixed: a left-going and a right-going cable could share a lane over overlapping spans (now lanes are never shared by overlapping runs; property test asserts it), and the legend text column now starts after the longest public hostname.
 
 ### T18: Redaction
 

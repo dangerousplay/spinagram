@@ -824,7 +824,8 @@ def legend(ctx: Ctx, x: float, y: float, w: float) -> float:
     rows = legend_rows(ctx.lab)
     h = legend_height(ctx.lab)
     pid = panel(ctx, "legend", x, y, w, h, "Legend")
-    sx, tx = x + 22, x + 162
+    sx = x + 22
+    tx = max(x + 162, sx + ctx.w(ctx.fqdn("app"), 12, 500, True) + 20 if "public" in rows else 0)
     keys = [v.key for v in ctx.lab.vlans if v.key.isdigit()] or [v.key for v in ctx.lab.vlans]
     first = keys[0] if keys else None
     wan = next((v.key for v in ctx.lab.vlans if v.key == "wan"), None)

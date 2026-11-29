@@ -38,10 +38,22 @@ def test_both_front_ends_build_the_same_diagram(yaml_lab, py_lab):
     assert scene_json.dumps(a) == scene_json.dumps(b)
 
 
+@pytest.mark.parametrize("name", ["reference.yaml", "small.yaml"])
 @pytest.mark.parametrize("theme", ["homelab", "homelab-light"])
-def test_check_clean(yaml_lab, theme):
-    sc = scenes([yaml_lab], Theme.load(theme))[0]
+def test_check_clean(name, theme):
+    [d] = load(EX / name)
+    sc = scenes([d], Theme.load(theme))[0]
     assert [(i.item, i.kind, i.detail) for i in check(sc) if i.kind not in CONTENT_ONLY] == []
+
+
+def test_small_lab_differs_from_the_reference():
+    [d] = load(EX / "small.yaml")
+    sc = scenes([d])[0]
+    ids = {getattr(i, "id", "") for i in sc.items}
+    assert "hl-isp" in ids and "hl-card-isp" not in ids  # the stub ONT: a small box, no port row
+    assert "hl-panel-forwards" not in ids and not any(i.startswith("hl-flow") for i in ids)
+    assert sum(1 for i in ids if i.startswith("hl-port-core-") and i.count("-") == 3) == 28  # 24 + 4 jacks
+    assert sc.width > 2400  # the wide switch widened the canvas
 
 
 def test_every_section_is_present(yaml_lab):
