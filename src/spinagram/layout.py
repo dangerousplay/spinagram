@@ -614,6 +614,8 @@ class _Builder:
         ch = t.get("chrome") or {}
         sc = Scene(id=d.id, title=d.title, slug=d.output or f"{d.id}-{slugify(d.title)}", width=W, height=H,
                    background=t.color(t.get("canvas", "background"), "#FFFFFF"), notes=d.source)
+        if d.meta.get("homelab"):
+            sc.data["homelab"] = d.meta["homelab"]
         items = sc.items
         bar = ch.get("bar")
         if bar:

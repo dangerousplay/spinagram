@@ -339,11 +339,13 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T20
 **Requirement**: HLB-30, HLB-32, HLB-33, HLB-34
 **Done when**:
-- [ ] Output has no `http(s)://` resource references except link hrefs; search data present for homelab, absent otherwise
-- [ ] JS smoke test with playwright when available (pan/zoom/search), skipped otherwise
-- [ ] Quick gate passes
+- [x] Output has no `http(s)://` resource references except link hrefs; search data present for homelab, absent otherwise
+- [x] JS smoke test with playwright when available (pan/zoom/search), skipped otherwise
+- [x] Quick gate passes
 **Tests**: unit (+ e2e when playwright available)
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Help lists html automatically (registry). Browser test drives fit, zoom button, drag pan, / search, Enter zoom+highlight in headless Chromium (skipped without playwright).
 
 ### T22: Blocks in plain diagrams
 

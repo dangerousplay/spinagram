@@ -269,6 +269,7 @@ class Scene:
     glyph_mapped: dict[str, str] = field(default_factory=dict)  # char → replacement (theme text.glyph_map)
     text_sizes: dict[str, tuple[float | None, float | None]] = field(default_factory=dict)  # card → (title, body)
     contained: dict[str, str] = field(default_factory=dict)  # label id → card node id it is declared inside
+    data: dict = field(default_factory=dict)  # extra data for backends (homelab: the service list of the HTML page)
     view: tuple[float, float, float, float] | None = None  # embedded in a slide: the visible box (x, y, w, h) of the canvas
     text_scale_rows: set[str] = field(default_factory=set)  # rows/columns with same_text_scale on
     version_mismatch: tuple[str, str] | None = None  # (requires, installed) when the spec's pin is not met
