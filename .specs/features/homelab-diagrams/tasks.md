@@ -326,9 +326,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Reuses**: `autolayout` layered engine
 **Requirement**: HLB-24, HLB-25
 **Done when**:
-- [ ] Panel elements inside panel bounds; edge labels do not overlap chips (`check`); quick gate passes
+- [x] Panel elements inside panel bounds; edge labels do not overlap chips (`check`); quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Arrows leaving one side are ordered by where they go; labels sit beside the longest segment on the side clear of the cells; the one crossing the media pipeline cannot avoid is a bridge (knock-out in the panel colour, which edge-crossings recognises as a zone-fill knock-out). Decorative zones (no label, header or declared children) are not checked for underuse.
 
 ### T21: HTML backend
 

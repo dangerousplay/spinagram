@@ -253,8 +253,9 @@ class Homelab(Diagram):
         self.lab.servers.append(_make(inv.Server, {"id": id, "name": name, **kw}, "server"))
         return ServerHandle(self.lab.servers[-1])
 
-    def flow(self, title: str, *, note: str | None = None) -> FlowHandle:
-        self.lab.flows.append(inv.Flow(title=title, note=note))
+    def flow(self, title: str, *, note: str | None = None, rows: list[list[str | None]] | None = None) -> FlowHandle:
+        """An explainer panel; ``rows`` places its nodes, stacks and shares in a grid (``None``: an empty cell)."""
+        self.lab.flows.append(inv.Flow(title=title, note=note, rows=[list(r) for r in rows or []]))
         return FlowHandle(self.lab.flows[-1])
 
     # expansion -----------------------------------------------------------------------------------------------------

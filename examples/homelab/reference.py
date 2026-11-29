@@ -421,7 +421,15 @@ g.app("WhatsApp", icon="whatsapp", note="mautrix-whatsapp")
 g.app("Signal", icon="signal", note="mautrix-signal")
 g.app("Discord", icon="discord", note="mautrix-discord")
 
-flow = h.flow("Media pipeline", note="how a request ends up in Jellyfin")
+flow = h.flow(
+    "Media pipeline",
+    note="how a request ends up in Jellyfin",
+    rows=[
+        ["seerr", "arrs", "prowlarr"],
+        ["jellyfin", None, "qbit"],
+        ["media", None, "torrents"],
+    ],
+)
 flow.node(
     "seerr", "Seerr", icon="seerr", ct="153", ip=".153", sub="requests", host="seerr"
 )

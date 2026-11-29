@@ -389,3 +389,7 @@ flows:
   - {id: torrents, name: Torrents share, pool: FasterBoy · 38 / 903 GiB used, mounts: CT 140 · 154 · 130, badge: TrueNAS SMB}
   edges: ['seerr -> arrs: request', 'prowlarr -> arrs: indexers', 'arrs -> qbit: torrent', 'qbit -> torrents: download', 'torrents ->
       arrs: pick up when done', 'arrs -> media: copy + rename', 'media -> jellyfin: library', 'jellyfin -> seerr: available']
+  rows:
+  - [seerr, arrs, prowlarr]
+  - [jellyfin, null, qbit]
+  - [media, null, torrents]

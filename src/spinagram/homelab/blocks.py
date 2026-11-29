@@ -264,7 +264,7 @@ class Ctx:
 
     def line(self, id: str, pts: Sequence[tuple[float, float]], color: str, width: float, *, dash: str | None = None,
              casing: str | None = None, casing_w: float | None = None, radius: float = 10, cls: str = "",
-             src: str | None = None, dst: str | None = None) -> None:
+             src: str | None = None, dst: str | None = None, arrow: str = "none") -> None:
         """A polyline (an edge without arrowheads): cables, dotted logical links, dashed console lines. ``src`` /
         ``dst`` (see :meth:`anchor`) bind the ends to nodes; ``pts`` still give the geometry."""
         if self.d is None or len(pts) < 2:
@@ -273,7 +273,7 @@ class Ctx:
         css = f"corner-radius: {radius}" if radius else ""
         if dash:
             css += ("; " if css else "") + f"stroke-dasharray: {dash}"
-        kw: dict[str, Any] = {"width": round(width, 2), "color": color, "arrow": "none", "css": css or None}
+        kw: dict[str, Any] = {"width": round(width, 2), "color": color, "arrow": arrow, "css": css or None}
         if casing:
             kw["casing"], kw["casing_width"] = casing, round(casing_w or width + 4, 2)
         if len(pts) > 2:

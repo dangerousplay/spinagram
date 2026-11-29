@@ -468,7 +468,8 @@ def zone_issues(scene: Scene) -> list[Issue]:
         content = (z.x, hy + hh, z.w, z.y + z.h - hy - hh)
         area = content[2] * content[3]
         used = _union_area([_clip((c.x, c.y, c.w, c.h), content) for c in subs + free])
-        if (subs or free) and area > 0 and used / area < limit:
+        outline = zid not in scene.zone_children and zid not in scene.zone_headers and z.label is None
+        if (subs or free) and area > 0 and used / area < limit and not outline:  # a bare outline frames, not holds
             out.append(Issue(scene.id, zid, "zone-underused", f"content fills {used / area:.0%} of the zone "
                              f"(< {limit:.0%}); shrink it, use fit: children, or drop equalize"))
     return out
@@ -571,8 +572,14 @@ def check(scene: Scene) -> list[Issue]:
         conns = [c for c in scene.items if isinstance(c, Connector)]
         # a bridge is drawn to cross the others: a casing in the background colour, or a background-coloured
         # knock-out on the same path; its crossings are intended
+        fills = [(s.x, s.y, s.w, s.h, str(s.fill).lower()) for s in scene.items if isinstance(s, Shape) and s.role == "zone"
+                 and s.fill]
+
+        def under(c: Connector) -> set[str]:  # what a connector is drawn on: the canvas, and zones around it
+            return {bg} | {f for x, y, w, h, f in fills if all(x <= px <= x + w and y <= py <= y + h for px, py in c.points)}
+
         knock = {tuple(map(tuple, c.points)) for c in conns
-                 if str(getattr(c, "casing", None) or "").lower() == bg or str(c.color).lower() == bg}
+                 if str(getattr(c, "casing", None) or "").lower() in under(c) or str(c.color).lower() == bg}
         n = crossings([c for c in conns if tuple(map(tuple, c.points)) not in knock])
         if n:
             issues.append(Issue(scene.id, "edges", "edge-crossings",

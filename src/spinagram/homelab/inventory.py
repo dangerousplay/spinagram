@@ -291,6 +291,7 @@ class Flow:
     stacks: list[FlowStack] = field(default_factory=list)
     shares: list[FlowShare] = field(default_factory=list)
     edges: list[str] = field(default_factory=list)  # "a -> b: label"
+    rows: list[list[str | None]] = field(default_factory=list)  # grid of node/stack/share ids (None: empty cell)
 
 
 @dataclass
