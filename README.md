@@ -215,3 +215,12 @@ cd docs && bun install && bun run dev  # docs at http://localhost:3000
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each release. spinagram is released under the
 [MIT License](LICENSE). Icon packs are downloaded from their upstream projects on first use and keep
 their own licenses (listed by `spinagram icons list`).
+
+### Credits
+
+The homelab diagram type is based on [Goblinmine/homelab-diagram](https://github.com/Goblinmine/homelab-diagram)
+by Goblinmine (MIT). Its design, palette, example lab and glyph icons are used under that license, which ships at
+[`src/spinagram/themes/homelab/icons/LICENSE`](src/spinagram/themes/homelab/icons/LICENSE). The light mode and the
+HTML page follow that project's open pull requests
+[#4](https://github.com/Goblinmine/homelab-diagram/pull/4) by 01Petard and
+[#6](https://github.com/Goblinmine/homelab-diagram/pull/6) by trapplab.

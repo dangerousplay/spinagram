@@ -83,6 +83,11 @@
   folder/jack/sfp/disk/cloud symbols, edge casing, href links, mono font role, `Diagram.canvas`, `Diagram.theme`
   (a spec's preferred theme; -t and SPINAGRAM_THEME win), bridge-aware edge-crossings, PNG icon pre-rasterising on
   big pages. NetBox importer (#3) and label i18n (#7) are out of scope.
+- 2026-11-29 · Homelab ↔ Rust alignment (`features/homelab-diagrams/rust-alignment.md`, analysis only): rendering is
+  already Rust-backed; the inventory → elements expansion is Python-only. Contract across languages: an expansion is an
+  ordinary spec (reference lab dumps to 838 nodes and renders the same SVG up to coordinate rounding). Proposed crate
+  `spinagram-homelab`: H1 schema, H2 packer, H3 blocks → model JSON, H4 HTML page in core, H5 wasm `expandHomelab` +
+  inventory edit ops, H6 Verus kernels (balanced partition, axis-aligned crossing); one colour module replaces three.
 - 2026-10-17 · Live editor: `serve` shows and saves a diagram's spec and cascade stylesheet files (CodeMirror 6 in a
   lazy chunk) and can open another folder (recursive scan, skip list, 2,000-spec cap). Every source/write/folder
   endpoint requires `X-Spinagram: 1` (no CORS, so other origins cannot send it); writes go only to files listed by

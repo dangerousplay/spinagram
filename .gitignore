@@ -13,3 +13,6 @@ src/spinagram/_core.*
 src/spinagram/ui/static/
 /rust/target-slides/
 /rust/target-*/
+
+# tlc-execute run logs (local; they record session details)
+.specs/**/progress.ndjson
