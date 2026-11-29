@@ -169,7 +169,7 @@ class Homelab(Diagram):
         meta_title = (data.get("meta") or {}).get("title")
         h = cls(id or str(data.get("id") or "homelab"), title or data.get("title") or meta_title, inventory=data,
                 base_dir=base_dir, **kw)
-        for key in ("subtitle", "category", "output", "requires", "css"):
+        for key in ("subtitle", "category", "output", "requires", "css", "theme"):
             if data.get(key) is not None:
                 setattr(h, key, data[key])
         if data.get("tags") is not None:
@@ -193,6 +193,8 @@ class Homelab(Diagram):
         return {"type": "homelab", "id": self.id, "title": self.title, **inv.dump(self.lab)}
 
     def preferred_theme(self) -> str | None:
+        if self.theme:
+            return self.theme
         return "homelab-light" if self.lab.meta.mode == "light" else "homelab"
 
     # verbs ---------------------------------------------------------------------------------------------------------

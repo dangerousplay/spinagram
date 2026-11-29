@@ -17,6 +17,8 @@ _NODE_EXTRA = {"weight", "font", "variant",  # kind: text options; kind: note va
                "badges",  # corner badge icons
                "size", "role", "max_width",  # free labels
                "href",  # a link target (http, https, mailto, relative)
+               "tab_w", "tab_h",  # kind: folder tab size (variant: disk hdd | ssd | nvme)
+               "tracking",  # free labels: letter spacing (em)
                "inside"}  # the card a free label belongs to (check keeps it within the card)
 _SNAKE_KEYS = {"steps", "cols", "y", "h", "x", "w", "gap", "row_gap", "zones", "mode", "chain"}
 _CONTAINER_KEYS = {"x", "y", "gap", "same_size", "max_width", "same_icon_size", "zone", "align", "cols",
@@ -100,7 +102,8 @@ def from_dict(data: dict[str, Any], base_dir: Path | None = None) -> Diagram:
                 stylesheets=[str(x) for x in (data.get("stylesheets") or [])],
                 category=data.get("category"), output=data.get("output"), requires=data.get("requires"),
                 tags=data["tags"] if data.get("tags") is not None else [], origin=data.get("origin", "canvas"), edge_route=data.get("edge_route"),
-                canvas=tuple(float(v) for v in data["canvas"]) if data.get("canvas") is not None else None)
+                canvas=tuple(float(v) for v in data["canvas"]) if data.get("canvas") is not None else None,
+                theme=data.get("theme"))
     if data.get("layout") is not None:
         lay = data["layout"]
         d.layout = {"engine": lay} if isinstance(lay, str) else dict(lay)
@@ -212,7 +215,10 @@ def _annotations(d: Diagram, data: dict[str, Any]) -> None:
     """``annotations: {legend: {...}, steps: [...], callouts: [...]}`` through the Python builders (same checks)."""
     for n in d.nodes:
         variant = n.extra.get("variant")
-        if variant is not None:
+        if variant is not None and n.kind == "disk":  # disk symbols: hdd | ssd | nvme
+            if variant not in ("hdd", "ssd", "nvme"):
+                raise ValueError(f"{d.id}: node {n.id!r} variant {variant!r}; disks take one of hdd, ssd, nvme")
+        elif variant is not None:
             if n.kind != "note" or variant not in NOTE_VARIANTS:
                 raise ValueError(f"{d.id}: node {n.id!r} variant {variant!r}; notes take one of "
                                  f"{', '.join(NOTE_VARIANTS)}")
@@ -428,6 +434,8 @@ def dump(d: Diagram) -> dict[str, Any]:
         out["edge_route"] = d.edge_route
     if d.canvas is not None:
         out["canvas"] = [d.canvas[0], d.canvas[1]]
+    if d.theme is not None:
+        out["theme"] = d.theme
     if d.tags:
         out["tags"] = list(d.tags)
     if d.meta:

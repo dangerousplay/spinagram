@@ -141,6 +141,9 @@ pub(crate) enum NodeProp {
     MaxWidth,
     Href,
     Inside,
+    TabW,
+    TabH,
+    Tracking,
     /// `x-*`: any value, kept for tools
     #[strum(disabled)]
     Extension,
@@ -154,7 +157,7 @@ impl NodeProp {
     fn kind(&self) -> PropKind {
         match self {
             Self::Kind | Self::Title | Self::Text | Self::Style | Self::Align | Self::Color | Self::In | Self::Class | Self::Css | Self::Font | Self::Variant | Self::Fit | Self::Role | Self::Href | Self::Inside => PropKind::Str,
-            Self::IconSize | Self::TitleSize | Self::BodySize | Self::Radius | Self::MinScale | Self::Size | Self::MaxWidth => PropKind::Num,
+            Self::IconSize | Self::TitleSize | Self::BodySize | Self::Radius | Self::MinScale | Self::Size | Self::MaxWidth | Self::TabW | Self::TabH | Self::Tracking => PropKind::Num,
             Self::Dashed => PropKind::Bool,
             Self::Lines | Self::Icon | Self::Cell | Self::Weight | Self::BreakOn | Self::Badges | Self::Extension => PropKind::Any,
         }

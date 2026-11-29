@@ -525,6 +525,7 @@ class Diagram:
     requires: str | None = None   # spinagram version specifier this spec was written for (``>=0.4,<0.5``)
     origin: str = "canvas"        # canvas: coordinates from the canvas corner; safe: from the safe area (+margin)
     canvas: tuple[float, float] | None = None  # (width, height) of this diagram's canvas; None: the theme's
+    theme: str | None = None  # theme this diagram renders with when none is chosen (-t / SPINAGRAM_THEME win)
     edge_route: str | None = None  # default route of the edges without their own: straight | ortho | elbow (None: the theme's defaults.edge.route, else straight)
 
     _open: list[Group] = field(default_factory=list, repr=False, compare=False)
@@ -628,7 +629,7 @@ class Diagram:
 
     def preferred_theme(self) -> str | None:
         """The theme this diagram renders with when none was chosen (``Theme.for_diagram``); None: the default."""
-        return None
+        return self.theme
 
     def _expand(self, theme: Any) -> None:
         """Hook for subclasses that derive their elements (a homelab inventory); called by :meth:`expand`, before

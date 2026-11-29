@@ -91,6 +91,12 @@ class Ctx:
 
     @classmethod
     def make(cls, d: Diagram | None, theme: Any, lab: inv.Lab, *, unredacted: bool = False) -> "Ctx":
+        if not theme.get("homelab"):  # another theme: the homelab palette and sizes, its fonts for measuring
+            from ..theme import Theme
+
+            hl_theme = Theme.load("homelab")
+            merged = {**hl_theme.data, "fonts": theme.get("fonts") or hl_theme.get("fonts")}
+            theme = Theme(merged, hl_theme.root)
         hl = theme.get("homelab") or {}
         pal = {k: theme.color(k) for k in (theme.get("colors") or {})}
         pal = {k: (v.lower() if isinstance(v, str) else v) for k, v in pal.items()}
@@ -999,3 +1005,14 @@ def zone_panel(ctx: Ctx, key: str, x: float, y: float, w: float, h: float, z: in
     if z.note:
         ctx.text(f"zone-{key}-note", x + 18, y + 31, z.note, 12.5, ctx.c("muted"), inside=zid)
     return zid
+
+
+def context(d: Diagram, *, theme: Any = None, vlans: Sequence[dict[str, Any]] = (), domain: str | None = None) -> Ctx:
+    """Draw homelab blocks into a plain diagram: ``ctx = context(d, vlans=[{"key": "10", "name": "LAN", ...}])``, then
+    ``folder_card(ctx, ...)``, ``port_row(ctx, ...)``, ``ctx.cable(...)``, ``hw_tile(ctx, ...)``, ``chip(ctx, ...)``.
+    Colours come from ``theme`` (default: the homelab theme) or, for a theme without a homelab section, its palette."""
+    from ..theme import Theme
+
+    th = theme if isinstance(theme, Theme) else Theme.load(theme or "homelab")
+    lab = inv.load({"vlans": list(vlans), "meta": {"domain": domain} if domain else {}})
+    return Ctx.make(d, th, lab)

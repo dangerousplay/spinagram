@@ -354,9 +354,11 @@ Phase 4  T17 → T18 → T19 → T20 → T21 → T22 → T23
 **Depends on**: T21
 **Requirement**: HLB-35
 **Done when**:
-- [ ] Example renders `check`-clean; quick gate passes
+- [x] Example renders `check`-clean; quick gate passes
 **Tests**: unit
 **Gate**: quick
+**Status**: ✅ Complete
+**Notes**: Adds blocks.context(d, vlans=...) (homelab palette under any theme) and a general Diagram.theme / YAML theme: preference (-t and SPINAGRAM_THEME still win). YAML nodes accept tab_w, tab_h, tracking and disk variants; the Rust edit allow-list mirrors them.
 
 ### T23: Docs and state
 
