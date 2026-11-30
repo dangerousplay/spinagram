@@ -26,6 +26,6 @@ the edit operations and every backend.
 | H1 | Crate `spinagram-homelab`: serde inventory types, `load`/`validate` with the same messages, `port_links`; JSON schema in `rust/schema/` | `rust/spinagram-homelab` | H0 | parity `--schema` 100 % over examples + seeded mutations | ☐ |
 | H2 | Packer `plan()` in Rust over `spinagram_core::text` measurement | same | H1 | parity `--plan`: identical plan JSON over examples + seeded random labs | ☐ |
 | H3 | Blocks, flow panels and `draw` → model JSON; PyO3 `homelab_expand`; `expand.py` uses the core when active | same + `spinagram-core-py` | H2 | parity `--model` 100 %; `render_all.sh` byte-identical in both modes | ☐ |
-| H4 | HTML page in `spinagram-core::html`; `backends/html.py` delegates | `spinagram-core` | – | byte-identical page per example | ☐ |
+| H4 | HTML page in `spinagram-core::html`; `backends/html.py` delegates | `spinagram-core` | – | byte-identical page per example | ✅ (42 edge cases + 12 example pages identical; services keep key order) |
 | H5 | wasm `expandHomelab` (feature `homelab`) | `spinagram-wasm` | H3 | bun golden test; size reported | ☐ |
 | H6 | One colour module (`luminance`, `mix`, `darken_to`) shared by blocks, the HTML page and slides QA | `spinagram-core::color` | H3 | callers use it; parity unchanged | ☐ |

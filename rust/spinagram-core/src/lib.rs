@@ -9,6 +9,7 @@ pub mod edge_syntax;
 pub mod edit;
 pub mod edit_values;
 pub mod fit;
+pub mod html;
 pub mod font;
 #[cfg(feature = "png")]
 pub mod png;

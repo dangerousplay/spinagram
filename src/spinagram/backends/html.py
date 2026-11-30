@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 from typing import Sequence
 
+from .. import rust
 from ..scene import Scene
 from .svg import to_svg
 
@@ -84,16 +85,28 @@ def _luminance(hex_: str) -> float:
 
 def to_html(scene: Scene, fonts: str = "subset") -> str:
     """The page for ``scene``. Services for the search come from ``scene.data["homelab"]["services"]``."""
-    svg = to_svg(scene, fonts=fonts)
-    bg = scene.background if str(scene.background).startswith("#") else "#ffffff"
+    services = (scene.data.get("homelab") or {}).get("services") or []
+    return page(to_svg(scene, fonts=fonts), scene.title or scene.id, str(scene.background), services)
+
+
+def page(svg: str, title: str, background: str, services: list) -> str:
+    """The page around a drawn ``svg``: the Rust writer (``spinagram-core::html``) when the core is active, else
+    :func:`_page`; both give the same bytes."""
+    core = rust.core()
+    if core is not None and hasattr(core, "html_page"):
+        return core.html_page(svg, title, background, json.dumps(services))
+    return _page(svg, title, background, services)
+
+
+def _page(svg: str, title: str, background: str, services: list) -> str:
+    bg = background if background.startswith("#") else "#ffffff"
     dark = _luminance(bg) < 0.4
     colours = (f"--bg:{bg};--fg:{'#e6edf3' if dark else '#1f2937'};--bar:{'#111821' if dark else '#f3f4f6'};"
                f"--line:{'#253042' if dark else '#d1d5db'}")
-    services = (scene.data.get("homelab") or {}).get("services") or []
     search = ('<input id="q" type="search" placeholder="Search services  ( / )" aria-label="Search services">'
               if services else "")
-    data = json.dumps(services, ensure_ascii=False).replace("</", "<\\/")
-    title = html.escape(scene.title or scene.id)
+    data = json.dumps(services or [], ensure_ascii=False).replace("</", "<\\/")
+    title = html.escape(title)
     return (f'<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>'
             f"<style>:root{{{colours}}}{_CSS}</style></head><body>"
