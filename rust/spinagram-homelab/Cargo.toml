@@ -1,0 +1,21 @@
+[package]
+name = "spinagram-homelab"
+description = "spinagram homelab diagrams: inventory schema and validation, the packer (wasm-compatible, no PyO3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# default-features = false: no resvg/png, so the crate builds for wasm32
+spinagram-core = { path = "../spinagram-core", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+schemars = "1"
+thiserror = "2"
+indexmap = "2"
+unicode-general-category = "1"
+regex = "1.13"
+
+[lints]
+workspace = true

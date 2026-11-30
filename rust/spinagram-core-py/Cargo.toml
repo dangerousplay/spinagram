@@ -17,6 +17,7 @@ slides = ["dep:spinagram-slides", "dep:spinagram-slides-js"]
 
 [dependencies]
 spinagram-core = { path = "../spinagram-core" }
+spinagram-homelab = { path = "../spinagram-homelab" }
 spinagram-slides = { path = "../spinagram-slides", optional = true }
 spinagram-slides-js = { path = "../spinagram-slides-js", optional = true }
 serde_json = "1"

@@ -1,0 +1,315 @@
+{
+ "type": "homelab",
+ "id": "HOMELAB03",
+ "title": "Two-rack lab",
+ "meta": {
+  "title": "Two-rack lab",
+  "date": "December 2026",
+  "domain": "example.net"
+ },
+ "vlans": [
+  {
+   "key": "10",
+   "name": "LAN",
+   "subnet": "10.10.10.0/24",
+   "color": "#58a6ff",
+   "note": "trusted"
+  },
+  {
+   "key": "20",
+   "name": "LAB",
+   "subnet": "10.10.20.0/24",
+   "color": "#f0883e",
+   "note": "servers and services"
+  },
+  {
+   "key": "99",
+   "name": "MGMT",
+   "subnet": "10.10.99.0/24",
+   "color": "#e3b341",
+   "note": "switches and BMCs"
+  },
+  {
+   "key": "wan",
+   "tag": "ISP",
+   "name": "WAN",
+   "color": "#f85149",
+   "note": "DHCP from the ISP"
+  }
+ ],
+ "isp": {
+  "name": "Cable modem",
+  "type": "ISP box",
+  "model": "Arris SB8200",
+  "stub": true
+ },
+ "firewall": {
+  "name": "OPNsense",
+  "type": "router/firewall",
+  "model": "Dell R210 II",
+  "ip": "10.10.99.1",
+  "os": "OPNsense 26.7",
+  "icons": [
+   "opnsense"
+  ],
+  "services": [
+   {
+    "icon": "unbound",
+    "name": "Unbound",
+    "note": "DNS"
+   },
+   {
+    "icon": "wireguard",
+    "name": "WireGuard",
+    "note": "remote access"
+   }
+  ]
+ },
+ "switches": [
+  {
+   "id": "core",
+   "name": "Core",
+   "model": "MikroTik CRS326-24S+2Q+",
+   "ip": "10.10.99.2",
+   "os": "RouterOS 7.20",
+   "icons": [
+    "mikrotik"
+   ],
+   "ports": [
+    {
+     "name": "sfp1",
+     "to": "firewall",
+     "speed": "10G",
+     "tagged": [
+      "10",
+      "20",
+      "99"
+     ]
+    },
+    {
+     "name": "sfp2",
+     "to": "access",
+     "speed": "10G",
+     "tagged": [
+      "10",
+      "20",
+      "99"
+     ]
+    },
+    {
+     "name": "sfp3",
+     "to": "nas",
+     "speed": "10G",
+     "untagged": "20"
+    },
+    {
+     "name": "sfp4",
+     "to": "pve1",
+     "speed": "10G",
+     "tagged": [
+      "20",
+      "99"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "access",
+   "name": "Access",
+   "model": "MikroTik CRS112-8P-4S",
+   "ip": "10.10.99.3",
+   "os": "RouterOS 7.20",
+   "icons": [
+    "mikrotik"
+   ],
+   "ports": [
+    {
+     "name": "ether1",
+     "to": "desk",
+     "speed": "1G",
+     "untagged": "10"
+    },
+    {
+     "name": "ether2",
+     "to": "printer",
+     "speed": "100M",
+     "untagged": "10"
+    },
+    {
+     "name": "ether3",
+     "to": "ap",
+     "speed": "1G",
+     "untagged": "99",
+     "tagged": [
+      "10"
+     ]
+    },
+    {
+     "name": "ether4",
+     "to": "pve2",
+     "speed": "1G",
+     "tagged": [
+      "20",
+      "99"
+     ]
+    },
+    {
+     "name": "sfp1",
+     "to": "core",
+     "speed": "10G",
+     "tagged": [
+      "10",
+      "20",
+      "99"
+     ]
+    }
+   ]
+  }
+ ],
+ "devices": [
+  {
+   "id": "nas",
+   "name": "NAS",
+   "type": "storage",
+   "model": "TrueNAS Mini X",
+   "ip": "10.10.20.5",
+   "internal": "nas",
+   "vlan": "20",
+   "icons": [
+    "truenas-scale"
+   ]
+  },
+  {
+   "id": "desk",
+   "name": "Desk",
+   "type": "workstation",
+   "model": "Framework 16",
+   "ip": "10.10.10.20",
+   "vlan": "10",
+   "icons": [
+    "linux"
+   ]
+  },
+  {
+   "id": "printer",
+   "name": "Printer",
+   "type": "printer",
+   "model": "Brother HL-L2350DW",
+   "ip": "10.10.10.40",
+   "vlan": "10"
+  },
+  {
+   "id": "ap",
+   "name": "AP",
+   "type": "access point",
+   "model": "UniFi U7 Pro",
+   "ip": "10.10.99.30",
+   "vlan": "99",
+   "trunk": true,
+   "icons": [
+    "unifi"
+   ]
+  }
+ ],
+ "ssids": [
+  {
+   "name": "Home",
+   "vlan": "10"
+  }
+ ],
+ "servers": [
+  {
+   "id": "pve1",
+   "name": "pve1",
+   "model": "Dell R730xd",
+   "ip": "10.10.99.11",
+   "internal": "pve1",
+   "os": "Proxmox VE 9.0",
+   "icons": [
+    "proxmox"
+   ],
+   "hw": [
+    {
+     "icon": "glyph-cpu",
+     "label": "CPU",
+     "value": "2x Xeon E5-2690 v4"
+    },
+    {
+     "icon": "glyph-ram",
+     "label": "MEMORY",
+     "value": "256 GB DDR4"
+    }
+   ],
+   "zones": [
+    {
+     "vlan": "20",
+     "groups": [
+      {
+       "name": "Apps",
+       "guests": [
+        {
+         "id": 101,
+         "name": "Nextcloud",
+         "icons": [
+          "nextcloud"
+         ],
+         "note": "files",
+         "host": "cloud"
+        },
+        {
+         "id": 102,
+         "name": "Vaultwarden",
+         "icons": [
+          "vaultwarden"
+         ],
+         "note": "passwords",
+         "host": "vault"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pve2",
+   "name": "pve2",
+   "model": "Lenovo M920q",
+   "ip": "10.10.99.12",
+   "internal": "pve2",
+   "os": "Proxmox VE 9.0",
+   "icons": [
+    "proxmox"
+   ],
+   "hw": [
+    {
+     "icon": "glyph-cpu",
+     "label": "CPU",
+     "value": "i5-8500T"
+    }
+   ],
+   "zones": [
+    {
+     "vlan": "20",
+     "groups": [
+      {
+       "name": "Home",
+       "guests": [
+        {
+         "id": 201,
+         "name": "Home Assistant",
+         "kind": "VM",
+         "icons": [
+          "home-assistant"
+         ],
+         "note": "automations",
+         "host": "ha"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

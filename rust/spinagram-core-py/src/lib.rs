@@ -17,6 +17,7 @@ use spinagram_core::svg::{self, DrawError};
 use spinagram_core::route::{self as core_route, Crossings, Options, Pt, Rect, Side};
 use spinagram_core::text::{Font, Measurer};
 
+mod homelab;
 #[cfg(feature = "slides")]
 mod slides;
 
@@ -232,6 +233,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(yaml_srcmap, m)?)?;
     m.add_function(wrap_pyfunction!(reroute, m)?)?;
     m.add_function(wrap_pyfunction!(html_page, m)?)?;
+    homelab::register(m)?;
     #[cfg(feature = "slides")]
     slides::register(m)?;
     Ok(())
