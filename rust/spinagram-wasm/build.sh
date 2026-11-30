@@ -11,6 +11,8 @@ rust="$here/.."
 cargo build --manifest-path "$rust/Cargo.toml" -p spinagram-wasm --target wasm32-unknown-unknown --release
 wasm="$rust/target/wasm32-unknown-unknown/release/spinagram_wasm.wasm"
 wasm-bindgen --target web --out-dir "$rust/../web/src/wasm" --out-name spinagram_wasm "$wasm"
+# the bun tests also cover the opt-in homelab exports: pkg-node is built with the `homelab` feature
+cargo build --manifest-path "$rust/Cargo.toml" -p spinagram-wasm --target wasm32-unknown-unknown --release --features homelab
 wasm-bindgen --target nodejs --out-dir "$here/pkg-node" --out-name spinagram_wasm "$wasm"
 # smaller output when binaryen is installed (optional)
 if command -v wasm-opt >/dev/null 2>&1; then

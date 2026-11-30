@@ -85,3 +85,34 @@ pub fn srcmap(yaml: &str) -> Result<String, JsValue> {
     let map = edit::srcmap(yaml).map_err(throw)?;
     serde_json::to_string(&map).map_err(throw)
 }
+
+/// The self-contained HTML page around a drawn `svg` (pan, zoom and, with services, a search box): the same bytes
+/// as the server's `-f html`. `servicesJson` is a homelab diagram's service list (`[]` or empty for none).
+#[wasm_bindgen(js_name = htmlPage)]
+#[must_use]
+pub fn html_page(svg: &str, title: &str, background: &str, services_json: &str) -> String {
+    spinagram_core::html::page(svg, title, background, services_json)
+}
+
+/// A homelab inventory (JSON of the YAML) validated and normalised, as JSON; throws with the message the Python
+/// loader gives.
+#[cfg(feature = "homelab")]
+#[wasm_bindgen(js_name = validateHomelab)]
+pub fn validate_homelab(inventory_json: &str) -> Result<String, JsValue> {
+    let lab = spinagram_homelab::load_json(inventory_json).map_err(throw)?;
+    serde_json::to_string(&lab).map_err(throw)
+}
+
+/// A homelab inventory expanded to an ordinary spec (`zones`, `nodes`, `edges`, `canvas`, `meta.homelab`): the
+/// same JSON the server's expansion gives. `themeJson` is the resolved theme (`spinagram.homelab.blocks.theme_json`);
+/// every font file it names must have been registered with `registerFont` under that name.
+#[cfg(feature = "homelab")]
+#[wasm_bindgen(js_name = expandHomelab)]
+pub fn expand_homelab(inventory_json: &str, theme_json: &str, width: f64, unredacted: bool) -> Result<String, JsValue> {
+    let lab = spinagram_homelab::load_json(inventory_json).map_err(throw)?;
+    let theme = spinagram_homelab::ThemeJson::parse(theme_json).map_err(throw)?;
+    // compensated: block totals sum like Python 3.12+, as the server does
+    let ctx = spinagram_homelab::Ctx::new(&lab, &theme, unredacted).map_err(throw)?;
+    let out = spinagram_homelab::expand::expand_with(&ctx, &theme, width, &[]).map_err(throw)?;
+    Ok(out.to_string())
+}

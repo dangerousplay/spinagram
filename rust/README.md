@@ -7,7 +7,7 @@ parity checks compare against, and runs with `SPINAGRAM_RUST=0`.
 | Crate | What it is |
 |---|---|
 | `spinagram-core` | Pure Rust library: font metrics, text measurement, wrapping and fitting (ported from `text.py` and `engine/textfit.py`), orthogonal edge routing (ported from `autolayout/route.py`), the scene model and SVG drawing (ported from `backends/svg.py`) PNG rendering with resvg, and CSS selector matching with the cascade (ported from `css.py`) |
-| `spinagram-wasm` | `wasm-bindgen` exports of the same core for the browser: `renderSvg`, `reroute`, `applyOps`, `srcmap`, `registerFont`, `registerFile`. The editor canvas runs it in a Web Worker |
+| `spinagram-wasm` | `wasm-bindgen` exports of the same core for the browser: `renderSvg`, `reroute`, `applyOps`, `srcmap`, `registerFont`, `registerFile`, `htmlPage`; with the opt-in `homelab` feature also `validateHomelab` and `expandHomelab` (an inventory to the same spec the server expands; about 240 KB gzipped more, so the editor build leaves it out and the bun tests build it in). The editor canvas runs it in a Web Worker |
 | `spinagram-homelab` | Homelab diagrams (`spinagram/homelab/`): the inventory model, `load` and `validate` with Python's error messages (`inventory.py`), the packer `plan()` with the sizing helpers of `blocks.py` and `flow.py` (`place.py`). Depends on `spinagram-core` without default features (no PNG, wasm-friendly); no PyO3. The theme crosses as JSON, so the crate never reads theme files. The JSON schema of the inventory is `rust/schema/homelab.schema.json` |
 | `spinagram-core-py` | PyO3 bindings, compiled into the `spinagram` wheel as `spinagram._core` (root `pyproject.toml`, `[tool.maturin]`) |
 

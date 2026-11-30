@@ -88,6 +88,12 @@
   ordinary spec (reference lab dumps to 838 nodes and renders the same SVG up to coordinate rounding). Proposed crate
   `spinagram-homelab`: H1 schema, H2 packer, H3 blocks → model JSON, H4 HTML page in core, H5 wasm `expandHomelab` +
   inventory edit ops, H6 Verus kernels (balanced partition, axis-aligned crossing); one colour module replaces three.
+- 2026-11-30 · Homelab in Rust done (`features/homelab-rust/`): crate `spinagram-homelab` (schema + validation, packer,
+  blocks, flow panels, draw) behind `expand()` when the core is active; parity 1,202/1,202 schema, 2,000/2,000 plan and
+  model on seeded random labs. `spinagram-core::html` (the `-f html` page) and `spinagram-core::color` are shared.
+  wasm: `expandHomelab`/`validateHomelab` behind the opt-in `homelab` feature (+240 KB gz), `htmlPage` always. Verus
+  kernels dropped from this round. Open: spec → scene layout is still Python, so the browser cannot draw a homelab
+  without the server; Python reference quirks (0.5 px lane KeyError, server width ignores a grown canvas) kept.
 - 2026-10-17 · Live editor: `serve` shows and saves a diagram's spec and cascade stylesheet files (CodeMirror 6 in a
   lazy chunk) and can open another folder (recursive scan, skip list, 2,000-spec cap). Every source/write/folder
   endpoint requires `X-Spinagram: 1` (no CORS, so other origins cannot send it); writes go only to files listed by

@@ -2763,6 +2763,7 @@ dependencies = [
  "js-sys",
  "serde_json",
  "spinagram-core",
+ "spinagram-homelab",
  "wasm-bindgen",
 ]
 

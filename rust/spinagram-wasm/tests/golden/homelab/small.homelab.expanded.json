@@ -1,0 +1,5134 @@
+{
+ "canvas": [
+  2694.0,
+  1842.0
+ ],
+ "edges": [
+  {
+   "arrow": "none",
+   "class": "hl hl-cable",
+   "color": "#f85149",
+   "css": "corner-radius: 10",
+   "from": "hl-internet.bottom@0.5",
+   "to": "hl-isp.top@0.5",
+   "width": 2.4
+  },
+  {
+   "arrow": "none",
+   "class": "hl hl-cable",
+   "color": "#f85149",
+   "css": "corner-radius: 10",
+   "from": "hl-isp.bottom@0.5",
+   "to": "hl-card-firewall.top@0.69537",
+   "width": 2.4
+  },
+  {
+   "arrow": "none",
+   "class": "hl hl-cable",
+   "color": "#f85149",
+   "css": "corner-radius: 10",
+   "from": "hl-card-firewall.top@0.69537",
+   "to": "hl-firewall-wan.top@0.5",
+   "width": 2.4
+  },
+  {
+   "arrow": "none",
+   "casing": "#d5dde6",
+   "casing_width": 7.2,
+   "class": "hl hl-cable hl-trunk",
+   "color": "#0b0f15",
+   "css": "corner-radius: 12",
+   "from": "hl-card-firewall.bottom@0.05615",
+   "to": "hl-card-switch-core.top@0.16748",
+   "width": 2.8
+  },
+  {
+   "arrow": "none",
+   "class": "hl hl-cable",
+   "color": "#58a6ff",
+   "css": "corner-radius: 10",
+   "from": "hl-card-switch-core.bottom@0.19572",
+   "to": "hl-card-device-tv.top@0.77023",
+   "via": [
+    [
+     1002.0,
+     1120.0
+    ],
+    [
+     1027.51,
+     1120.0
+    ]
+   ],
+   "width": 2.4
+  },
+  {
+   "arrow": "none",
+   "class": "hl hl-cable",
+   "color": "#f0883e",
+   "css": "corner-radius: 10",
+   "from": "hl-card-switch-core.bottom@0.22395",
+   "to": "hl-card-device-nas.top@0.57674",
+   "via": [
+    [
+     1060.0,
+     1100.0
+    ],
+    [
+     1283.61,
+     1100.0
+    ]
+   ],
+   "width": 2.4
+  },
+  {
+   "arrow": "none",
+   "class": "hl hl-cable",
+   "color": "#3fb950",
+   "css": "corner-radius: 10",
+   "from": "hl-card-switch-core.bottom@0.28043",
+   "to": "hl-card-device-cam1.top@0.84843",
+   "via": [
+    [
+     1176.0,
+     1080.0
+    ],
+    [
+     1673.59,
+     1080.0
+    ]
+   ],
+   "width": 1.4
+  },
+  {
+   "arrow": "none",
+   "class": "hl hl-cable",
+   "color": "#3fb950",
+   "css": "corner-radius: 10",
+   "from": "hl-card-switch-core.bottom@0.30867",
+   "to": "hl-card-device-cam2.top@0.84698",
+   "via": [
+    [
+     1234.0,
+     1060.0
+    ],
+    [
+     1974.99,
+     1060.0
+    ]
+   ],
+   "width": 1.4
+  },
+  {
+   "arrow": "none",
+   "casing": "#d5dde6",
+   "casing_width": 5.8,
+   "class": "hl hl-cable hl-trunk",
+   "color": "#0b0f15",
+   "css": "corner-radius: 12",
+   "from": "hl-card-switch-core.bottom@0.3369",
+   "to": "hl-card-device-ap.top@0.67857",
+   "via": [
+    [
+     1292.0,
+     1040.0
+    ],
+    [
+     2244.99,
+     1040.0
+    ]
+   ],
+   "width": 1.4
+  },
+  {
+   "arrow": "none",
+   "casing": "#d5dde6",
+   "casing_width": 12.9,
+   "class": "hl hl-cable hl-trunk",
+   "color": "#0b0f15",
+   "css": "corner-radius: 12",
+   "from": "hl-card-switch-core.bottom@0.89289",
+   "to": "hl-card-server-pve.top@0.89326",
+   "via": [
+    [
+     2434.0,
+     1040.0
+    ],
+    [
+     2374.99,
+     1040.0
+    ]
+   ],
+   "width": 8.5
+  },
+  {
+   "arrow": "none",
+   "casing": "#0b0f15",
+   "casing_width": 17.5,
+   "class": "hl hl-cable",
+   "color": "#f0883e",
+   "css": "corner-radius: 10",
+   "from": "hl-card-switch-core.bottom@0.85881",
+   "to": "hl-card-device-nas.top@0.75802",
+   "via": [
+    [
+     2364.0,
+     1020.0
+    ],
+    [
+     1337.61,
+     1020.0
+    ]
+   ],
+   "width": 9.5
+  }
+ ],
+ "meta": {
+  "homelab": {
+   "services": [
+    {
+     "guest": "CT 201 · Jellyfin",
+     "host": "tv.lab.example.org",
+     "name": "Jellyfin",
+     "server": "pve",
+     "target": "hl-chip-pve-201",
+     "url": "https://tv.lab.example.org",
+     "vlan": "VLAN 50 · SERVERS"
+    },
+    {
+     "guest": "CT 202 · Immich",
+     "host": "photos.lab.example.org",
+     "name": "Immich",
+     "server": "pve",
+     "target": "hl-chip-pve-202",
+     "url": "https://photos.lab.example.org",
+     "vlan": "VLAN 50 · SERVERS"
+    },
+    {
+     "guest": "VM 210 · Home Assistant",
+     "host": "ha.lab.example.org",
+     "name": "Home Assistant",
+     "server": "pve",
+     "target": "hl-chip-pve-210",
+     "url": "https://ha.lab.example.org",
+     "vlan": "VLAN 50 · SERVERS"
+    },
+    {
+     "guest": "CT 211 · Frigate",
+     "host": "nvr.internal",
+     "name": "Frigate",
+     "server": "pve",
+     "target": "hl-chip-pve-211",
+     "url": null,
+     "vlan": "VLAN 50 · SERVERS"
+    },
+    {
+     "guest": "CT 220 · Monitoring",
+     "host": "grafana.lab.example.org",
+     "name": "Grafana",
+     "server": "pve",
+     "target": "hl-chip-pve-220",
+     "url": "https://grafana.lab.example.org",
+     "vlan": "VLAN 50 · SERVERS"
+    },
+    {
+     "guest": "CT 220 · Monitoring",
+     "host": null,
+     "name": "Prometheus",
+     "server": "pve",
+     "target": "hl-chip-pve-220",
+     "url": null,
+     "vlan": "VLAN 50 · SERVERS"
+    },
+    {
+     "guest": "CT 220 · Monitoring",
+     "host": "status.lab.example.org",
+     "name": "Uptime Kuma",
+     "server": "pve",
+     "target": "hl-chip-pve-220",
+     "url": "https://status.lab.example.org",
+     "vlan": "VLAN 50 · SERVERS"
+    }
+   ]
+  }
+ },
+ "nodes": [
+  {
+   "at": [
+    40.0,
+    86.0
+   ],
+   "class": "hl hl-title",
+   "color": "#e6edf3",
+   "id": "hl-title",
+   "kind": "text",
+   "size": 46.0,
+   "title": "Flat 3B lab",
+   "weight": 700
+  },
+  {
+   "align": "right",
+   "at": [
+    2654.0,
+    100.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-date",
+   "kind": "text",
+   "size": 16.0,
+   "title": "December 2026",
+   "weight": 400
+  },
+  {
+   "at": [
+    40.0,
+    150.0,
+    500.0,
+    310.0
+   ],
+   "class": "hl hl-panel",
+   "css": "fill: #111821; stroke: #253042; stroke-width: 1.4",
+   "id": "hl-panel-networks",
+   "radius": 14.0
+  },
+  {
+   "at": [
+    60.0,
+    186.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-panel-networks-title",
+   "inside": "hl-panel-networks",
+   "kind": "text",
+   "size": 19.0,
+   "title": "Networks",
+   "weight": 700
+  },
+  {
+   "at": [
+    54.0,
+    206.0,
+    472.0,
+    52.0
+   ],
+   "class": "hl hl-vlan",
+   "css": "fill: #19222e; stroke: #2e4e73; stroke-width: 1",
+   "id": "hl-vlan-1",
+   "radius": 9.0
+  },
+  {
+   "at": [
+    54.0,
+    206.0,
+    6.0,
+    52.0
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-vlan-1-bar",
+   "radius": 3.0
+  },
+  {
+   "at": [
+    72.0,
+    228.0
+   ],
+   "class": "hl",
+   "color": "#58a6ff",
+   "font": "mono",
+   "id": "hl-vlan-1-tag",
+   "inside": "hl-vlan-1",
+   "kind": "text",
+   "size": 13.0,
+   "title": "VLAN 1",
+   "weight": 500
+  },
+  {
+   "at": [
+    168.0,
+    228.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-vlan-1-name",
+   "inside": "hl-vlan-1",
+   "kind": "text",
+   "size": 15.5,
+   "title": "HOME",
+   "weight": 700
+  },
+  {
+   "align": "right",
+   "at": [
+    512.0,
+    228.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "font": "mono",
+   "id": "hl-vlan-1-subnet",
+   "inside": "hl-vlan-1",
+   "kind": "text",
+   "size": 13.5,
+   "title": "192.168.1.0/24",
+   "weight": 500
+  },
+  {
+   "at": [
+    72.0,
+    248.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-vlan-1-note",
+   "inside": "hl-vlan-1",
+   "kind": "text",
+   "size": 12.0,
+   "title": "phones, laptops, TV",
+   "weight": 400
+  },
+  {
+   "at": [
+    54.0,
+    266.0,
+    472.0,
+    52.0
+   ],
+   "class": "hl hl-vlan",
+   "css": "fill: #19222e; stroke: #604433; stroke-width: 1",
+   "id": "hl-vlan-50",
+   "radius": 9.0
+  },
+  {
+   "at": [
+    54.0,
+    266.0,
+    6.0,
+    52.0
+   ],
+   "class": "hl",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-vlan-50-bar",
+   "radius": 3.0
+  },
+  {
+   "at": [
+    72.0,
+    288.0
+   ],
+   "class": "hl",
+   "color": "#f0883e",
+   "font": "mono",
+   "id": "hl-vlan-50-tag",
+   "inside": "hl-vlan-50",
+   "kind": "text",
+   "size": 13.0,
+   "title": "VLAN 50",
+   "weight": 500
+  },
+  {
+   "at": [
+    168.0,
+    288.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-vlan-50-name",
+   "inside": "hl-vlan-50",
+   "kind": "text",
+   "size": 15.5,
+   "title": "SERVERS",
+   "weight": 700
+  },
+  {
+   "align": "right",
+   "at": [
+    512.0,
+    288.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "font": "mono",
+   "id": "hl-vlan-50-subnet",
+   "inside": "hl-vlan-50",
+   "kind": "text",
+   "size": 13.5,
+   "title": "192.168.50.0/24",
+   "weight": 500
+  },
+  {
+   "at": [
+    72.0,
+    308.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-vlan-50-note",
+   "inside": "hl-vlan-50",
+   "kind": "text",
+   "size": 12.0,
+   "title": "self-hosted services",
+   "weight": 400
+  },
+  {
+   "at": [
+    54.0,
+    326.0,
+    472.0,
+    52.0
+   ],
+   "class": "hl hl-vlan",
+   "css": "fill: #19222e; stroke: #265439; stroke-width: 1",
+   "id": "hl-vlan-66",
+   "radius": 9.0
+  },
+  {
+   "at": [
+    54.0,
+    326.0,
+    6.0,
+    52.0
+   ],
+   "class": "hl",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-vlan-66-bar",
+   "radius": 3.0
+  },
+  {
+   "at": [
+    72.0,
+    348.0
+   ],
+   "class": "hl",
+   "color": "#3fb950",
+   "font": "mono",
+   "id": "hl-vlan-66-tag",
+   "inside": "hl-vlan-66",
+   "kind": "text",
+   "size": 13.0,
+   "title": "VLAN 66",
+   "weight": 500
+  },
+  {
+   "at": [
+    168.0,
+    348.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-vlan-66-name",
+   "inside": "hl-vlan-66",
+   "kind": "text",
+   "size": 15.5,
+   "title": "CAMERAS",
+   "weight": 700
+  },
+  {
+   "align": "right",
+   "at": [
+    512.0,
+    348.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "font": "mono",
+   "id": "hl-vlan-66-subnet",
+   "inside": "hl-vlan-66",
+   "kind": "text",
+   "size": 13.5,
+   "title": "192.168.66.0/24",
+   "weight": 500
+  },
+  {
+   "at": [
+    72.0,
+    368.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-vlan-66-note",
+   "inside": "hl-vlan-66",
+   "kind": "text",
+   "size": 12.0,
+   "title": "no internet",
+   "weight": 400
+  },
+  {
+   "at": [
+    54.0,
+    386.0,
+    472.0,
+    52.0
+   ],
+   "class": "hl hl-vlan",
+   "css": "fill: #19222e; stroke: #633237; stroke-width: 1",
+   "id": "hl-vlan-wan",
+   "radius": 9.0
+  },
+  {
+   "at": [
+    54.0,
+    386.0,
+    6.0,
+    52.0
+   ],
+   "class": "hl",
+   "css": "fill: #f85149; stroke: none; stroke-width: 0",
+   "id": "hl-vlan-wan-bar",
+   "radius": 3.0
+  },
+  {
+   "at": [
+    72.0,
+    408.0
+   ],
+   "class": "hl",
+   "color": "#f85149",
+   "font": "mono",
+   "id": "hl-vlan-wan-tag",
+   "inside": "hl-vlan-wan",
+   "kind": "text",
+   "size": 13.0,
+   "title": "ONT",
+   "weight": 500
+  },
+  {
+   "at": [
+    168.0,
+    408.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-vlan-wan-name",
+   "inside": "hl-vlan-wan",
+   "kind": "text",
+   "size": 15.5,
+   "title": "WAN",
+   "weight": 700
+  },
+  {
+   "at": [
+    72.0,
+    428.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-vlan-wan-note",
+   "inside": "hl-vlan-wan",
+   "kind": "text",
+   "size": 12.0,
+   "title": "PPPoE to the ISP",
+   "weight": 400
+  },
+  {
+   "at": [
+    40.0,
+    480.0,
+    500.0,
+    249.0
+   ],
+   "class": "hl hl-panel",
+   "css": "fill: #111821; stroke: #253042; stroke-width: 1.4",
+   "id": "hl-panel-legend",
+   "radius": 14.0
+  },
+  {
+   "at": [
+    60.0,
+    516.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-panel-legend-title",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 19.0,
+   "title": "Legend",
+   "weight": 700
+  },
+  {
+   "at": [
+    62.0,
+    542.4,
+    50.0,
+    7.2
+   ],
+   "class": "hl",
+   "css": "fill: #d5dde6; stroke: none; stroke-width: 0",
+   "id": "hl-legend-trunk",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    62.0,
+    544.6,
+    50.0,
+    2.8
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-legend-trunk-core",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    222.6,
+    550.5
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-legend-trunk-text",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 13.0,
+   "title": "802.1Q trunk (tagged VLANs)",
+   "weight": 400
+  },
+  {
+   "at": [
+    62.0,
+    571.2,
+    9.0,
+    3.6
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-legend-access0",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    75.0,
+    571.2,
+    9.0,
+    3.6
+   ],
+   "class": "hl",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-legend-access1",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    88.0,
+    571.2,
+    9.0,
+    3.6
+   ],
+   "class": "hl",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-legend-access2",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    222.6,
+    577.5
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-legend-access-text",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 13.0,
+   "title": "access port, colored by VLAN",
+   "weight": 400
+  },
+  {
+   "at": [
+    62.0,
+    598.5,
+    50.0,
+    3.0
+   ],
+   "class": "hl",
+   "css": "fill: #f85149; stroke: none; stroke-width: 0",
+   "id": "hl-legend-wan",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    222.6,
+    604.5
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-legend-wan-text",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 13.0,
+   "title": "WAN (ISP network)",
+   "weight": 400
+  },
+  {
+   "at": [
+    62.0,
+    631.5
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-legend-speed-t",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 12.5,
+   "title": "line width = speed",
+   "weight": 400
+  },
+  {
+   "at": [
+    222.6,
+    622.25,
+    26.0,
+    9.5
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-legend-speed-10g",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    254.6,
+    631.5
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "font": "mono",
+   "id": "hl-legend-speed-10g-t",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 12.0,
+   "title": "10G",
+   "weight": 500
+  },
+  {
+   "at": [
+    296.8,
+    625.1,
+    26.0,
+    3.8
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-legend-speed-2-5g",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    328.8,
+    631.5
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "font": "mono",
+   "id": "hl-legend-speed-2-5g-t",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 12.0,
+   "title": "2.5G",
+   "weight": 500
+  },
+  {
+   "at": [
+    378.4,
+    625.8,
+    26.0,
+    2.4
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-legend-speed-1g",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    410.4,
+    631.5
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "font": "mono",
+   "id": "hl-legend-speed-1g-t",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 12.0,
+   "title": "1G",
+   "weight": 500
+  },
+  {
+   "at": [
+    445.2,
+    626.3,
+    26.0,
+    1.4
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-legend-speed-100m",
+   "radius": 0.0
+  },
+  {
+   "at": [
+    477.2,
+    631.5
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "font": "mono",
+   "id": "hl-legend-speed-100m-t",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 12.0,
+   "title": "100M",
+   "weight": 500
+  },
+  {
+   "at": [
+    62.0,
+    658.5
+   ],
+   "class": "hl",
+   "color": "#79c0ff",
+   "font": "mono",
+   "id": "hl-legend-public-t",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 12.0,
+   "title": "app.lab.example.org",
+   "weight": 500
+  },
+  {
+   "at": [
+    222.6,
+    658.5
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-legend-public-text",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 13.0,
+   "title": "public via the reverse proxy",
+   "weight": 400
+  },
+  {
+   "at": [
+    62.0,
+    685.5
+   ],
+   "class": "hl",
+   "color": "#4887ce",
+   "font": "mono",
+   "id": "hl-legend-internal-t",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 12.0,
+   "title": "name.internal",
+   "weight": 400
+  },
+  {
+   "at": [
+    222.6,
+    685.5
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-legend-internal-text",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 13.0,
+   "title": "local DNS, not proxied",
+   "weight": 400
+  },
+  {
+   "at": [
+    62.0,
+    703.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-legend-ticks0",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    69.0,
+    706.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-legend-ticks1",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    76.0,
+    706.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-legend-ticks2",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    222.6,
+    712.5
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-legend-ticks-text",
+   "inside": "hl-panel-legend",
+   "kind": "text",
+   "size": 13.0,
+   "title": "port VLANs (tall = untagged)",
+   "weight": 400
+  },
+  {
+   "at": [
+    1462.0,
+    92.0,
+    330.0,
+    150.0
+   ],
+   "class": "hl hl-cloud",
+   "css": "fill: #1a2433; stroke: #3a4a60; stroke-width: 2.5",
+   "id": "hl-internet",
+   "kind": "cloud"
+  },
+  {
+   "align": "center",
+   "at": [
+    1627.0,
+    182.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-internet-title",
+   "inside": "hl-internet",
+   "kind": "text",
+   "size": 26.0,
+   "title": "Internet",
+   "weight": 700
+  },
+  {
+   "align": "center",
+   "at": [
+    1627.0,
+    208.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-internet-note",
+   "inside": "hl-internet",
+   "kind": "text",
+   "size": 13.0,
+   "title": "fiber, dynamic IPv4 + /56 IPv6",
+   "weight": 400
+  },
+  {
+   "at": [
+    1531.0,
+    268.0,
+    86.0,
+    21.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-speed-down-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1574.0,
+    283.0
+   ],
+   "class": "hl",
+   "color": "#c3cdd9",
+   "font": "mono",
+   "id": "hl-speed-down",
+   "kind": "text",
+   "size": 12.0,
+   "title": "↓ 1 Gbit/s",
+   "weight": 500
+  },
+  {
+   "at": [
+    1637.0,
+    268.0,
+    100.8,
+    21.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-speed-up-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1687.4,
+    283.0
+   ],
+   "class": "hl",
+   "color": "#c3cdd9",
+   "font": "mono",
+   "id": "hl-speed-up",
+   "kind": "text",
+   "size": 12.0,
+   "title": "↑ 500 Mbit/s",
+   "weight": 500
+  },
+  {
+   "at": [
+    1457.0,
+    346.0,
+    340.0,
+    62.0
+   ],
+   "class": "hl hl-isp",
+   "css": "fill: #111821; stroke: #aa3b38; stroke-width: 1.6",
+   "id": "hl-isp",
+   "radius": 12.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1627.0,
+    372.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-isp-name",
+   "inside": "hl-isp",
+   "kind": "text",
+   "size": 16.0,
+   "title": "Fiber ONT · ISP box",
+   "weight": 700
+  },
+  {
+   "align": "center",
+   "at": [
+    1627.0,
+    392.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-isp-model",
+   "inside": "hl-isp",
+   "kind": "text",
+   "size": 12.5,
+   "title": "Nokia G-010G-T",
+   "weight": 400
+  },
+  {
+   "at": [
+    884.0,
+    454.0,
+    1068.5,
+    338.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #111821; stroke: #3a475a; stroke-width: 1.6",
+   "id": "hl-card-firewall",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 222.1
+  },
+  {
+   "at": [
+    900.0,
+    478.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-firewall-name",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 20.0,
+   "title": "pfSense",
+   "weight": 700
+  },
+  {
+   "at": [
+    980.6,
+    478.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-firewall-dot",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    992.4,
+    478.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-firewall-type",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 14.0,
+   "title": "router/firewall",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    898.0,
+    503.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "pfsense",
+   "icon_size": 54.0,
+   "id": "hl-card-firewall-icon0"
+  },
+  {
+   "at": [
+    964.0,
+    516.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-firewall-model",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Protectli VP2420",
+   "weight": 500
+  },
+  {
+   "at": [
+    964.0,
+    536.0
+   ],
+   "class": "hl",
+   "color": "#58a6ff",
+   "font": "mono",
+   "id": "hl-card-firewall-addr-ip",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.1.1",
+   "weight": 500
+  },
+  {
+   "at": [
+    1049.84,
+    536.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-card-firewall-addr-dot",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 12.0,
+   "title": "·",
+   "weight": 400
+  },
+  {
+   "at": [
+    1061.68,
+    536.0
+   ],
+   "class": "hl",
+   "color": "#4d91de",
+   "font": "mono",
+   "id": "hl-card-firewall-addr-host",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 12.0,
+   "title": "gw.internal",
+   "weight": 400
+  },
+  {
+   "at": [
+    964.0,
+    554.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-card-firewall-os",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 12.0,
+   "title": "pfSense CE 2.8",
+   "weight": 400
+  },
+  {
+   "at": [
+    904.0,
+    584.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-firewall-hw",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 11.5,
+   "title": "HARDWARE",
+   "tracking": 0.12,
+   "weight": 700
+  },
+  {
+   "at": [
+    900.0,
+    594.0,
+    200.0,
+    58.0
+   ],
+   "class": "hl hl-hw",
+   "css": "fill: #151d29; stroke: #2e3a4c; stroke-width: 1.2",
+   "id": "hl-hw-fw0",
+   "radius": 11.0
+  },
+  {
+   "at": [
+    901.0,
+    606.0,
+    4.0,
+    34.0
+   ],
+   "class": "hl hl-hw-bar",
+   "css": "fill: #c08a5c; stroke: none; stroke-width: 0",
+   "id": "hl-hw-fw0-bar",
+   "radius": 2.0
+  },
+  {
+   "align": "center",
+   "at": [
+    912.0,
+    609.0,
+    28.0,
+    28.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "glyph-cpu",
+   "icon_size": 28.0,
+   "id": "hl-hw-fw0-icon"
+  },
+  {
+   "at": [
+    950.0,
+    611.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-hw-fw0-label",
+   "inside": "hl-hw-fw0",
+   "kind": "text",
+   "size": 10.0,
+   "title": "CPU",
+   "tracking": 0.13,
+   "weight": 700
+  },
+  {
+   "at": [
+    950.0,
+    629.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-hw-fw0-value",
+   "inside": "hl-hw-fw0",
+   "kind": "text",
+   "size": 15.5,
+   "title": "Celeron J6412",
+   "weight": 700
+  },
+  {
+   "at": [
+    950.0,
+    644.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-hw-fw0-sub",
+   "inside": "hl-hw-fw0",
+   "kind": "text",
+   "size": 10.5,
+   "title": "4 cores",
+   "weight": 400
+  },
+  {
+   "at": [
+    900.0,
+    658.0,
+    200.0,
+    58.0
+   ],
+   "class": "hl hl-hw",
+   "css": "fill: #151d29; stroke: #2e3a4c; stroke-width: 1.2",
+   "id": "hl-hw-fw1",
+   "radius": 11.0
+  },
+  {
+   "at": [
+    901.0,
+    670.0,
+    4.0,
+    34.0
+   ],
+   "class": "hl hl-hw-bar",
+   "css": "fill: #c08a5c; stroke: none; stroke-width: 0",
+   "id": "hl-hw-fw1-bar",
+   "radius": 2.0
+  },
+  {
+   "align": "center",
+   "at": [
+    912.0,
+    673.0,
+    28.0,
+    28.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "glyph-ram",
+   "icon_size": 28.0,
+   "id": "hl-hw-fw1-icon"
+  },
+  {
+   "at": [
+    950.0,
+    675.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-hw-fw1-label",
+   "inside": "hl-hw-fw1",
+   "kind": "text",
+   "size": 10.0,
+   "title": "MEMORY",
+   "tracking": 0.13,
+   "weight": 700
+  },
+  {
+   "at": [
+    950.0,
+    693.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-hw-fw1-value",
+   "inside": "hl-hw-fw1",
+   "kind": "text",
+   "size": 15.5,
+   "title": "8 GB DDR4",
+   "weight": 700
+  },
+  {
+   "at": [
+    1132.0,
+    584.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-firewall-svc",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 11.5,
+   "title": "SERVICES",
+   "tracking": 0.12,
+   "weight": 700
+  },
+  {
+   "at": [
+    1130.0,
+    594.0,
+    190.0,
+    50.0
+   ],
+   "class": "hl hl-service",
+   "css": "fill: #19222e; stroke: #253042; stroke-width: 1",
+   "id": "hl-svc-fw0",
+   "radius": 9.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1139.0,
+    606.0,
+    26.0,
+    26.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "pihole",
+   "icon_size": 26.0,
+   "id": "hl-svc-fw0-icon"
+  },
+  {
+   "at": [
+    1174.0,
+    616.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-svc-fw0-name",
+   "inside": "hl-svc-fw0",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Pi-hole",
+   "weight": 700
+  },
+  {
+   "at": [
+    1174.0,
+    633.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-svc-fw0-note",
+   "inside": "hl-svc-fw0",
+   "kind": "text",
+   "size": 11.5,
+   "title": "DNS for all VLANs",
+   "weight": 400
+  },
+  {
+   "at": [
+    1329.0,
+    594.0,
+    190.0,
+    50.0
+   ],
+   "class": "hl hl-service",
+   "css": "fill: #19222e; stroke: #253042; stroke-width: 1",
+   "id": "hl-svc-fw1",
+   "radius": 9.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1338.0,
+    606.0,
+    26.0,
+    26.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "tailscale",
+   "icon_size": 26.0,
+   "id": "hl-svc-fw1-icon"
+  },
+  {
+   "at": [
+    1373.0,
+    616.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-svc-fw1-name",
+   "inside": "hl-svc-fw1",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Tailscale",
+   "weight": 700
+  },
+  {
+   "at": [
+    1373.0,
+    633.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-svc-fw1-note",
+   "inside": "hl-svc-fw1",
+   "kind": "text",
+   "size": 11.5,
+   "title": "subnet router",
+   "weight": 400
+  },
+  {
+   "at": [
+    600.0,
+    852.0,
+    2054.0,
+    146.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #141b25; stroke: #3a475a; stroke-width: 1.6",
+   "id": "hl-card-switch-core",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 136.0
+  },
+  {
+   "at": [
+    616.0,
+    876.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-switch-core-name",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 20.0,
+   "title": "Core",
+   "weight": 700
+  },
+  {
+   "at": [
+    665.2,
+    876.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-switch-core-dot",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    677.0,
+    876.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-switch-core-type",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 14.0,
+   "title": "switch",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    614.0,
+    901.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "unifi",
+   "icon_size": 54.0,
+   "id": "hl-card-switch-core-icon0"
+  },
+  {
+   "at": [
+    680.0,
+    914.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-switch-core-model",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Ubiquiti USW-Pro-24",
+   "weight": 500
+  },
+  {
+   "at": [
+    680.0,
+    934.0
+   ],
+   "class": "hl",
+   "color": "#58a6ff",
+   "font": "mono",
+   "id": "hl-card-switch-core-addr-ip",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.1.2",
+   "weight": 500
+  },
+  {
+   "at": [
+    765.84,
+    934.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-card-switch-core-addr-dot",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 12.0,
+   "title": "·",
+   "weight": 400
+  },
+  {
+   "at": [
+    777.68,
+    934.0
+   ],
+   "class": "hl",
+   "color": "#4d91de",
+   "font": "mono",
+   "id": "hl-card-switch-core-addr-host",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 12.0,
+   "title": "core.internal",
+   "weight": 400
+  },
+  {
+   "at": [
+    680.0,
+    952.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-card-switch-core-os",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 12.0,
+   "title": "UniFi 7.1",
+   "weight": 400
+  },
+  {
+   "at": [
+    920.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #2a3443; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-1",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    944.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-1-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "1",
+   "weight": 500
+  },
+  {
+   "at": [
+    933.5,
+    957.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-1-tick0",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    940.5,
+    957.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-1-tick1",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    947.5,
+    957.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-1-tick2",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    944.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-1-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "pfSense",
+   "weight": 500
+  },
+  {
+   "at": [
+    978.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #244162; stroke: #58a6ff; stroke-width: 1.4",
+   "id": "hl-port-core-2",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1002.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-2-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "2",
+   "weight": 500
+  },
+  {
+   "at": [
+    998.5,
+    957.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-2-tick0",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1002.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-2-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "TV",
+   "weight": 500
+  },
+  {
+   "at": [
+    1036.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #573723; stroke: #f0883e; stroke-width: 1.4",
+   "id": "hl-port-core-3",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1060.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-3-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "3",
+   "weight": 500
+  },
+  {
+   "at": [
+    1056.5,
+    957.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-3-tick0",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1060.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-3-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "NAS",
+   "weight": 500
+  },
+  {
+   "at": [
+    1094.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-4",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1118.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-4-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "4",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1118.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-4-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1152.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1c4728; stroke: #3fb950; stroke-width: 1.4",
+   "id": "hl-port-core-5",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1176.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-5-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "5",
+   "weight": 500
+  },
+  {
+   "at": [
+    1172.5,
+    957.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-5-tick0",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1176.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-5-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "Cam front",
+   "weight": 500
+  },
+  {
+   "at": [
+    1210.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1c4728; stroke: #3fb950; stroke-width: 1.4",
+   "id": "hl-port-core-6",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1234.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-6-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "6",
+   "weight": 500
+  },
+  {
+   "at": [
+    1230.5,
+    957.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-6-tick0",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1234.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-6-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "Cam back",
+   "weight": 500
+  },
+  {
+   "at": [
+    1268.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #2a3443; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-7",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1292.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-7-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "7",
+   "weight": 500
+  },
+  {
+   "at": [
+    1285.0,
+    957.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-7-tick0",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    1292.0,
+    957.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-7-tick1",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1292.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-7-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "AP",
+   "weight": 500
+  },
+  {
+   "at": [
+    1326.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-8",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1350.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-8-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "8",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1350.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-8-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1384.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-9",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1408.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-9-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "9",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1408.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-9-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1442.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-10",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1466.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-10-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "10",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1466.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-10-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1500.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-11",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1524.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-11-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "11",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1524.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-11-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1558.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-12",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1582.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-12-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "12",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1582.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-12-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1616.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-13",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1640.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-13-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "13",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1640.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-13-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1674.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-14",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1698.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-14-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "14",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1698.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-14-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1732.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-15",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1756.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-15-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "15",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1756.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-15-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1790.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-16",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1814.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-16-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "16",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1814.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-16-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1848.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-17",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1872.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-17-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "17",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1872.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-17-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1906.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-18",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1930.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-18-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "18",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1930.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-18-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    1964.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-19",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    1988.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-19-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "19",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1988.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-19-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    2022.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-20",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    2046.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-20-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "20",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    2046.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-20-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    2080.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-21",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    2104.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-21-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "21",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    2104.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-21-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    2138.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-22",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    2162.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-22-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "22",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    2162.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-22-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    2196.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-23",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    2220.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-23-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "23",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    2220.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-23-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    2254.0,
+    916.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #58a6ff; stroke-width: 1.4",
+   "id": "hl-port-core-24",
+   "kind": "jack"
+  },
+  {
+   "align": "center",
+   "at": [
+    2278.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-24-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "24",
+   "weight": 500
+  },
+  {
+   "at": [
+    2274.5,
+    957.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-24-tick0",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    2278.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-24-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "rescue",
+   "weight": 500
+  },
+  {
+   "at": [
+    2334.0,
+    916.0,
+    60.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #573723; stroke: #f0883e; stroke-width: 1.4",
+   "id": "hl-port-core-sfp1",
+   "kind": "sfp"
+  },
+  {
+   "align": "center",
+   "at": [
+    2364.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-sfp1-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "SFP+1",
+   "weight": 500
+  },
+  {
+   "at": [
+    2360.5,
+    957.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-sfp1-tick0",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    2364.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-sfp1-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "NAS",
+   "weight": 500
+  },
+  {
+   "at": [
+    2404.0,
+    916.0,
+    60.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #2a3443; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-sfp2",
+   "kind": "sfp"
+  },
+  {
+   "align": "center",
+   "at": [
+    2434.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-sfp2-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "SFP+2",
+   "weight": 500
+  },
+  {
+   "at": [
+    2427.0,
+    957.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-sfp2-tick0",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    2434.0,
+    957.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-port-core-sfp2-tick1",
+   "radius": 1.0
+  },
+  {
+   "align": "center",
+   "at": [
+    2434.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-port-core-sfp2-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "pve",
+   "weight": 500
+  },
+  {
+   "at": [
+    2474.0,
+    916.0,
+    60.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-sfp3",
+   "kind": "sfp"
+  },
+  {
+   "align": "center",
+   "at": [
+    2504.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-sfp3-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "SFP+3",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    2504.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-sfp3-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    2544.0,
+    916.0,
+    60.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #1b222c; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-port-core-sfp4",
+   "kind": "sfp"
+  },
+  {
+   "align": "center",
+   "at": [
+    2574.0,
+    909.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-port-core-sfp4-num",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 11.0,
+   "title": "SFP+4",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    2574.0,
+    989.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-port-core-sfp4-to",
+   "inside": "hl-card-switch-core",
+   "kind": "text",
+   "size": 10.5,
+   "title": "free",
+   "weight": 500
+  },
+  {
+   "at": [
+    879.01,
+    1146.0,
+    192.8,
+    120.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #111821; stroke: #3f74b2; stroke-width: 1.6",
+   "id": "hl-card-device-tv",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 114.5
+  },
+  {
+   "at": [
+    895.01,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-tv-name",
+   "inside": "hl-card-device-tv",
+   "kind": "text",
+   "size": 20.0,
+   "title": "TV",
+   "weight": 700
+  },
+  {
+   "at": [
+    924.21,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-device-tv-dot",
+   "inside": "hl-card-device-tv",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    936.01,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-tv-type",
+   "inside": "hl-card-device-tv",
+   "kind": "text",
+   "size": 14.0,
+   "title": "media",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    893.01,
+    1195.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "jellyfin",
+   "icon_size": 54.0,
+   "id": "hl-card-device-tv-icon0"
+  },
+  {
+   "at": [
+    959.01,
+    1216.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-tv-model",
+   "inside": "hl-card-device-tv",
+   "kind": "text",
+   "size": 14.0,
+   "title": "LG C3",
+   "weight": 500
+  },
+  {
+   "at": [
+    959.01,
+    1236.0
+   ],
+   "class": "hl",
+   "color": "#58a6ff",
+   "font": "mono",
+   "id": "hl-card-device-tv-addr-ip",
+   "inside": "hl-card-device-tv",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.1.40",
+   "weight": 500
+  },
+  {
+   "at": [
+    1111.81,
+    1146.0,
+    297.88,
+    120.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #111821; stroke: #a46030; stroke-width: 1.6",
+   "id": "hl-card-device-nas",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 137.8
+  },
+  {
+   "at": [
+    1127.81,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-nas-name",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 20.0,
+   "title": "NAS",
+   "weight": 700
+  },
+  {
+   "at": [
+    1171.31,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-device-nas-dot",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    1183.11,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-nas-type",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 14.0,
+   "title": "storage",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1125.81,
+    1195.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "synology",
+   "icon_size": 54.0,
+   "id": "hl-card-device-nas-icon0"
+  },
+  {
+   "at": [
+    1191.81,
+    1208.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-nas-model",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Synology DS923+",
+   "weight": 500
+  },
+  {
+   "at": [
+    1191.81,
+    1228.0
+   ],
+   "class": "hl",
+   "color": "#f0883e",
+   "font": "mono",
+   "id": "hl-card-device-nas-addr-ip",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.50.5",
+   "weight": 500
+  },
+  {
+   "at": [
+    1285.05,
+    1228.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-card-device-nas-addr-dot",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 12.0,
+   "title": "·",
+   "weight": 400
+  },
+  {
+   "at": [
+    1296.89,
+    1228.0
+   ],
+   "class": "hl",
+   "color": "#cf773a",
+   "font": "mono",
+   "id": "hl-card-device-nas-addr-host",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 12.0,
+   "title": "nas.internal",
+   "weight": 400
+  },
+  {
+   "at": [
+    1191.81,
+    1246.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-card-device-nas-os",
+   "inside": "hl-card-device-nas",
+   "kind": "text",
+   "size": 12.0,
+   "title": "DSM 7.2",
+   "weight": 400
+  },
+  {
+   "at": [
+    1449.69,
+    1146.0,
+    263.9,
+    120.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #111821; stroke: #2e813d; stroke-width: 1.6",
+   "id": "hl-card-device-cam1",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 189.9
+  },
+  {
+   "at": [
+    1465.69,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-cam1-name",
+   "inside": "hl-card-device-cam1",
+   "kind": "text",
+   "size": 20.0,
+   "title": "Cam front",
+   "weight": 700
+  },
+  {
+   "at": [
+    1562.79,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-device-cam1-dot",
+   "inside": "hl-card-device-cam1",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    1574.59,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-cam1-type",
+   "inside": "hl-card-device-cam1",
+   "kind": "text",
+   "size": 14.0,
+   "title": "camera",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1463.69,
+    1195.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "reolink",
+   "icon_size": 54.0,
+   "id": "hl-card-device-cam1-icon0"
+  },
+  {
+   "at": [
+    1529.69,
+    1216.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-cam1-model",
+   "inside": "hl-card-device-cam1",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Reolink RLC-810A",
+   "weight": 500
+  },
+  {
+   "at": [
+    1529.69,
+    1236.0
+   ],
+   "class": "hl",
+   "color": "#3fb950",
+   "font": "mono",
+   "id": "hl-card-device-cam1-addr-ip",
+   "inside": "hl-card-device-cam1",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.66.11",
+   "weight": 500
+  },
+  {
+   "at": [
+    1753.59,
+    1146.0,
+    261.4,
+    120.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #111821; stroke: #2e813d; stroke-width: 1.6",
+   "id": "hl-card-device-cam2",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 187.4
+  },
+  {
+   "at": [
+    1769.59,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-cam2-name",
+   "inside": "hl-card-device-cam2",
+   "kind": "text",
+   "size": 20.0,
+   "title": "Cam back",
+   "weight": 700
+  },
+  {
+   "at": [
+    1864.19,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-device-cam2-dot",
+   "inside": "hl-card-device-cam2",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    1875.99,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-cam2-type",
+   "inside": "hl-card-device-cam2",
+   "kind": "text",
+   "size": 14.0,
+   "title": "camera",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1767.59,
+    1195.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "reolink",
+   "icon_size": 54.0,
+   "id": "hl-card-device-cam2-icon0"
+  },
+  {
+   "at": [
+    1833.59,
+    1216.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-cam2-model",
+   "inside": "hl-card-device-cam2",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Reolink RLC-810A",
+   "weight": 500
+  },
+  {
+   "at": [
+    1833.59,
+    1236.0
+   ],
+   "class": "hl",
+   "color": "#3fb950",
+   "font": "mono",
+   "id": "hl-card-device-cam2-addr-ip",
+   "inside": "hl-card-device-cam2",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.66.12",
+   "weight": 500
+  },
+  {
+   "at": [
+    2054.99,
+    1146.0,
+    280.0,
+    200.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #111821; stroke: #3a475a; stroke-width: 1.6",
+   "id": "hl-card-device-ap",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 156.0
+  },
+  {
+   "at": [
+    2070.99,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-ap-name",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 20.0,
+   "title": "AP",
+   "weight": 700
+  },
+  {
+   "at": [
+    2101.79,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-device-ap-dot",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    2113.59,
+    1170.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-ap-type",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 14.0,
+   "title": "access point",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    2068.99,
+    1195.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "unifi",
+   "icon_size": 54.0,
+   "id": "hl-card-device-ap-icon0"
+  },
+  {
+   "at": [
+    2134.99,
+    1216.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-device-ap-model",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 14.0,
+   "title": "UniFi U6+",
+   "weight": 500
+  },
+  {
+   "at": [
+    2134.99,
+    1236.0
+   ],
+   "class": "hl",
+   "color": "#58a6ff",
+   "font": "mono",
+   "id": "hl-card-device-ap-addr-ip",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.1.3",
+   "weight": 500
+  },
+  {
+   "at": [
+    2072.99,
+    1276.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "id": "hl-ssids-ap",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 11.0,
+   "title": "SSIDs",
+   "tracking": 0.11,
+   "weight": 700
+  },
+  {
+   "at": [
+    2074.99,
+    1287.0,
+    8.0,
+    8.0
+   ],
+   "class": "hl",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-ssids-ap-0-dot",
+   "radius": 4.0
+  },
+  {
+   "at": [
+    2090.99,
+    1295.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-ssids-ap-0-name",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 13.0,
+   "title": "Flat",
+   "weight": 500
+  },
+  {
+   "at": [
+    2204.99,
+    1295.0
+   ],
+   "class": "hl",
+   "color": "#58a6ff",
+   "font": "mono",
+   "id": "hl-ssids-ap-0-vlan",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 12.0,
+   "title": "VLAN 1 · HOME",
+   "weight": 500
+  },
+  {
+   "at": [
+    2074.99,
+    1304.0,
+    8.0,
+    8.0
+   ],
+   "class": "hl",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-ssids-ap-1-dot",
+   "radius": 4.0
+  },
+  {
+   "at": [
+    2090.99,
+    1312.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-ssids-ap-1-name",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 13.0,
+   "title": "Cams",
+   "weight": 500
+  },
+  {
+   "at": [
+    2204.99,
+    1312.0
+   ],
+   "class": "hl",
+   "color": "#3fb950",
+   "font": "mono",
+   "id": "hl-ssids-ap-1-vlan",
+   "inside": "hl-card-device-ap",
+   "kind": "text",
+   "size": 12.0,
+   "title": "VLAN 66 · CAMERAS",
+   "weight": 500
+  },
+  {
+   "at": [
+    40.0,
+    1416.0,
+    2614.0,
+    386.0
+   ],
+   "class": "hl hl-card",
+   "css": "fill: #0f151e; stroke: #3a475a; stroke-width: 2",
+   "id": "hl-card-server-pve",
+   "kind": "folder",
+   "tab_h": 34.0,
+   "tab_w": 126.2
+  },
+  {
+   "at": [
+    56.0,
+    1440.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-server-pve-name",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 20.0,
+   "title": "pve",
+   "weight": 700
+  },
+  {
+   "at": [
+    96.2,
+    1440.0
+   ],
+   "class": "hl",
+   "color": "#91989f",
+   "id": "hl-card-server-pve-dot",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 20.0,
+   "title": "·",
+   "weight": 700
+  },
+  {
+   "at": [
+    108.0,
+    1440.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-server-pve-type",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 14.0,
+   "title": "server",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    54.0,
+    1465.0,
+    54.0,
+    54.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "proxmox",
+   "icon_size": 54.0,
+   "id": "hl-card-server-pve-icon0"
+  },
+  {
+   "at": [
+    120.0,
+    1478.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-card-server-pve-model",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 14.0,
+   "title": "Minisforum MS-01",
+   "weight": 500
+  },
+  {
+   "at": [
+    120.0,
+    1498.0
+   ],
+   "class": "hl",
+   "color": "#f0883e",
+   "font": "mono",
+   "id": "hl-card-server-pve-addr-ip",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 12.0,
+   "title": "192.168.50.10",
+   "weight": 500
+  },
+  {
+   "at": [
+    220.64,
+    1498.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-card-server-pve-addr-dot",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 12.0,
+   "title": "·",
+   "weight": 400
+  },
+  {
+   "at": [
+    232.48,
+    1498.0
+   ],
+   "class": "hl",
+   "color": "#cf773a",
+   "font": "mono",
+   "id": "hl-card-server-pve-addr-host",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 12.0,
+   "title": "pve.internal",
+   "weight": 400
+  },
+  {
+   "at": [
+    120.0,
+    1516.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-card-server-pve-os",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 12.0,
+   "title": "Proxmox VE 9.0",
+   "weight": 400
+  },
+  {
+   "at": [
+    62.0,
+    1554.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-server-pve-hw",
+   "inside": "hl-card-server-pve",
+   "kind": "text",
+   "size": 11.5,
+   "title": "HARDWARE",
+   "tracking": 0.12,
+   "weight": 700
+  },
+  {
+   "at": [
+    60.0,
+    1564.0,
+    250.0,
+    58.0
+   ],
+   "class": "hl hl-hw",
+   "css": "fill: #151d29; stroke: #2e3a4c; stroke-width: 1.2",
+   "id": "hl-hw-pve-0",
+   "radius": 11.0
+  },
+  {
+   "at": [
+    61.0,
+    1576.0,
+    4.0,
+    34.0
+   ],
+   "class": "hl hl-hw-bar",
+   "css": "fill: #c08a5c; stroke: none; stroke-width: 0",
+   "id": "hl-hw-pve-0-bar",
+   "radius": 2.0
+  },
+  {
+   "align": "center",
+   "at": [
+    72.0,
+    1579.0,
+    28.0,
+    28.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "glyph-cpu",
+   "icon_size": 28.0,
+   "id": "hl-hw-pve-0-icon"
+  },
+  {
+   "at": [
+    110.0,
+    1581.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-hw-pve-0-label",
+   "inside": "hl-hw-pve-0",
+   "kind": "text",
+   "size": 10.0,
+   "title": "CPU",
+   "tracking": 0.13,
+   "weight": 700
+  },
+  {
+   "at": [
+    110.0,
+    1599.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-hw-pve-0-value",
+   "inside": "hl-hw-pve-0",
+   "kind": "text",
+   "size": 15.5,
+   "title": "i9-12900H",
+   "weight": 700
+  },
+  {
+   "at": [
+    110.0,
+    1614.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-hw-pve-0-sub",
+   "inside": "hl-hw-pve-0",
+   "kind": "text",
+   "size": 10.5,
+   "title": "14 cores",
+   "weight": 400
+  },
+  {
+   "at": [
+    60.0,
+    1628.0,
+    250.0,
+    58.0
+   ],
+   "class": "hl hl-hw",
+   "css": "fill: #151d29; stroke: #2e3a4c; stroke-width: 1.2",
+   "id": "hl-hw-pve-1",
+   "radius": 11.0
+  },
+  {
+   "at": [
+    61.0,
+    1640.0,
+    4.0,
+    34.0
+   ],
+   "class": "hl hl-hw-bar",
+   "css": "fill: #c08a5c; stroke: none; stroke-width: 0",
+   "id": "hl-hw-pve-1-bar",
+   "radius": 2.0
+  },
+  {
+   "align": "center",
+   "at": [
+    72.0,
+    1643.0,
+    28.0,
+    28.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "glyph-ram",
+   "icon_size": 28.0,
+   "id": "hl-hw-pve-1-icon"
+  },
+  {
+   "at": [
+    110.0,
+    1645.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-hw-pve-1-label",
+   "inside": "hl-hw-pve-1",
+   "kind": "text",
+   "size": 10.0,
+   "title": "MEMORY",
+   "tracking": 0.13,
+   "weight": 700
+  },
+  {
+   "at": [
+    110.0,
+    1663.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-hw-pve-1-value",
+   "inside": "hl-hw-pve-1",
+   "kind": "text",
+   "size": 15.5,
+   "title": "64 GB DDR5",
+   "weight": 700
+  },
+  {
+   "at": [
+    60.0,
+    1692.0,
+    250.0,
+    58.0
+   ],
+   "class": "hl hl-hw",
+   "css": "fill: #151d29; stroke: #2e3a4c; stroke-width: 1.2",
+   "id": "hl-hw-pve-2",
+   "radius": 11.0
+  },
+  {
+   "at": [
+    61.0,
+    1704.0,
+    4.0,
+    34.0
+   ],
+   "class": "hl hl-hw-bar",
+   "css": "fill: #c08a5c; stroke: none; stroke-width: 0",
+   "id": "hl-hw-pve-2-bar",
+   "radius": 2.0
+  },
+  {
+   "align": "center",
+   "at": [
+    72.0,
+    1707.0,
+    28.0,
+    28.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "glyph-ssd",
+   "icon_size": 28.0,
+   "id": "hl-hw-pve-2-icon"
+  },
+  {
+   "at": [
+    110.0,
+    1709.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-hw-pve-2-label",
+   "inside": "hl-hw-pve-2",
+   "kind": "text",
+   "size": 10.0,
+   "title": "SSD",
+   "tracking": 0.13,
+   "weight": 700
+  },
+  {
+   "at": [
+    110.0,
+    1727.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-hw-pve-2-value",
+   "inside": "hl-hw-pve-2",
+   "kind": "text",
+   "size": 15.5,
+   "title": "2x Samsung 990 Pro 2 TB",
+   "weight": 700
+  },
+  {
+   "at": [
+    110.0,
+    1742.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-hw-pve-2-sub",
+   "inside": "hl-hw-pve-2",
+   "kind": "text",
+   "size": 10.5,
+   "title": "ZFS mirror",
+   "weight": 400
+  },
+  {
+   "at": [
+    330.0,
+    1542.0,
+    2304.0,
+    238.0
+   ],
+   "class": "hl hl-zone",
+   "css": "fill: #1a1b20; stroke: #86522f; stroke-width: 1.5",
+   "id": "hl-zone-pve-0",
+   "radius": 14.0
+  },
+  {
+   "at": [
+    2497.5,
+    1558.0,
+    122.5,
+    19.0
+   ],
+   "class": "hl",
+   "css": "fill: #302825; stroke: #f0883e; stroke-width: 1",
+   "id": "hl-zone-pve-0-vlan-pill",
+   "radius": 9.5
+  },
+  {
+   "align": "center",
+   "at": [
+    2558.75,
+    1571.28
+   ],
+   "class": "hl",
+   "color": "#f0883e",
+   "font": "mono",
+   "id": "hl-zone-pve-0-vlan-pill-t",
+   "inside": "hl-zone-pve-0",
+   "kind": "text",
+   "size": 10.5,
+   "title": "VLAN 50 · SERVERS",
+   "weight": 500
+  },
+  {
+   "at": [
+    348.0,
+    1573.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-zone-pve-0-note",
+   "inside": "hl-zone-pve-0",
+   "kind": "text",
+   "size": 12.5,
+   "title": "one LXC per service",
+   "weight": 400
+  },
+  {
+   "at": [
+    348.0,
+    1610.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-group-pve-media",
+   "kind": "text",
+   "size": 11.5,
+   "title": "MEDIA",
+   "tracking": 0.12,
+   "weight": 700
+  },
+  {
+   "at": [
+    346.0,
+    1620.0,
+    748.0,
+    64.0
+   ],
+   "class": "hl hl-chip",
+   "css": "fill: #19222e; stroke: #253042; stroke-width: 1",
+   "id": "hl-chip-pve-201",
+   "radius": 9.0
+  },
+  {
+   "align": "center",
+   "at": [
+    356.0,
+    1636.0,
+    32.0,
+    32.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "jellyfin",
+   "icon_size": 32.0,
+   "id": "hl-chip-pve-201-icon0"
+  },
+  {
+   "at": [
+    398.0,
+    1641.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-201-name",
+   "inside": "hl-chip-pve-201",
+   "kind": "text",
+   "size": 14.5,
+   "title": "Jellyfin",
+   "weight": 700
+  },
+  {
+   "at": [
+    398.0,
+    1657.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-chip-pve-201-note",
+   "inside": "hl-chip-pve-201",
+   "kind": "text",
+   "size": 11.5,
+   "title": "streaming",
+   "weight": 400
+  },
+  {
+   "at": [
+    398.0,
+    1674.0
+   ],
+   "class": "hl",
+   "color": "#79c0ff",
+   "font": "mono",
+   "href": "https://tv.lab.example.org",
+   "id": "hl-chip-pve-201-host",
+   "inside": "hl-chip-pve-201",
+   "kind": "text",
+   "size": 11.5,
+   "title": "tv.lab.example.org",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1082.0,
+    1641.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-201-id",
+   "inside": "hl-chip-pve-201",
+   "kind": "text",
+   "size": 12.0,
+   "title": "CT 201",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1082.0,
+    1657.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-201-ip",
+   "inside": "hl-chip-pve-201",
+   "kind": "text",
+   "size": 11.0,
+   "title": ".201",
+   "weight": 500
+  },
+  {
+   "at": [
+    346.0,
+    1691.0,
+    748.0,
+    64.0
+   ],
+   "class": "hl hl-chip",
+   "css": "fill: #19222e; stroke: #253042; stroke-width: 1",
+   "id": "hl-chip-pve-202",
+   "radius": 9.0
+  },
+  {
+   "align": "center",
+   "at": [
+    356.0,
+    1707.0,
+    32.0,
+    32.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "immich",
+   "icon_size": 32.0,
+   "id": "hl-chip-pve-202-icon0"
+  },
+  {
+   "at": [
+    398.0,
+    1712.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-202-name",
+   "inside": "hl-chip-pve-202",
+   "kind": "text",
+   "size": 14.5,
+   "title": "Immich",
+   "weight": 700
+  },
+  {
+   "at": [
+    398.0,
+    1728.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-chip-pve-202-note",
+   "inside": "hl-chip-pve-202",
+   "kind": "text",
+   "size": 11.5,
+   "title": "photos",
+   "weight": 400
+  },
+  {
+   "at": [
+    398.0,
+    1745.0
+   ],
+   "class": "hl",
+   "color": "#79c0ff",
+   "font": "mono",
+   "href": "https://photos.lab.example.org",
+   "id": "hl-chip-pve-202-host",
+   "inside": "hl-chip-pve-202",
+   "kind": "text",
+   "size": 11.5,
+   "title": "photos.lab.example.org",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1082.0,
+    1712.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-202-id",
+   "inside": "hl-chip-pve-202",
+   "kind": "text",
+   "size": 12.0,
+   "title": "CT 202",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1082.0,
+    1728.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-202-ip",
+   "inside": "hl-chip-pve-202",
+   "kind": "text",
+   "size": 11.0,
+   "title": ".202",
+   "weight": 500
+  },
+  {
+   "at": [
+    1110.0,
+    1610.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-group-pve-home",
+   "kind": "text",
+   "size": 11.5,
+   "title": "HOME",
+   "tracking": 0.12,
+   "weight": 700
+  },
+  {
+   "at": [
+    1108.0,
+    1620.0,
+    748.0,
+    64.0
+   ],
+   "class": "hl hl-chip",
+   "css": "fill: #19222e; stroke: #253042; stroke-width: 1",
+   "id": "hl-chip-pve-210",
+   "radius": 9.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1118.0,
+    1636.0,
+    32.0,
+    32.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "home-assistant",
+   "icon_size": 32.0,
+   "id": "hl-chip-pve-210-icon0"
+  },
+  {
+   "at": [
+    1160.0,
+    1641.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-210-name",
+   "inside": "hl-chip-pve-210",
+   "kind": "text",
+   "size": 14.5,
+   "title": "Home Assistant",
+   "weight": 700
+  },
+  {
+   "at": [
+    1160.0,
+    1657.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-chip-pve-210-note",
+   "inside": "hl-chip-pve-210",
+   "kind": "text",
+   "size": 11.5,
+   "title": "automations",
+   "weight": 400
+  },
+  {
+   "at": [
+    1160.0,
+    1674.0
+   ],
+   "class": "hl",
+   "color": "#79c0ff",
+   "font": "mono",
+   "href": "https://ha.lab.example.org",
+   "id": "hl-chip-pve-210-host",
+   "inside": "hl-chip-pve-210",
+   "kind": "text",
+   "size": 11.5,
+   "title": "ha.lab.example.org",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1844.0,
+    1641.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-210-id",
+   "inside": "hl-chip-pve-210",
+   "kind": "text",
+   "size": 12.0,
+   "title": "VM 210",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1844.0,
+    1657.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-210-ip",
+   "inside": "hl-chip-pve-210",
+   "kind": "text",
+   "size": 11.0,
+   "title": ".210",
+   "weight": 500
+  },
+  {
+   "at": [
+    1108.0,
+    1691.0,
+    748.0,
+    64.0
+   ],
+   "class": "hl hl-chip",
+   "css": "fill: #19222e; stroke: #253042; stroke-width: 1",
+   "id": "hl-chip-pve-211",
+   "radius": 9.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1118.0,
+    1707.0,
+    32.0,
+    32.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "frigate",
+   "icon_size": 32.0,
+   "id": "hl-chip-pve-211-icon0"
+  },
+  {
+   "at": [
+    1160.0,
+    1712.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-211-name",
+   "inside": "hl-chip-pve-211",
+   "kind": "text",
+   "size": 14.5,
+   "title": "Frigate",
+   "weight": 700
+  },
+  {
+   "at": [
+    1160.0,
+    1728.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-chip-pve-211-note",
+   "inside": "hl-chip-pve-211",
+   "kind": "text",
+   "size": 11.5,
+   "title": "NVR for the cameras",
+   "weight": 400
+  },
+  {
+   "at": [
+    1160.0,
+    1745.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "font": "mono",
+   "id": "hl-chip-pve-211-host",
+   "inside": "hl-chip-pve-211",
+   "kind": "text",
+   "size": 11.5,
+   "title": "nvr.internal",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1844.0,
+    1712.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-211-id",
+   "inside": "hl-chip-pve-211",
+   "kind": "text",
+   "size": 12.0,
+   "title": "CT 211",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    1844.0,
+    1728.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-211-ip",
+   "inside": "hl-chip-pve-211",
+   "kind": "text",
+   "size": 11.0,
+   "title": ".211",
+   "weight": 500
+  },
+  {
+   "at": [
+    1108.0,
+    1699.0,
+    4.0,
+    48.0
+   ],
+   "class": "hl hl-vlan-bar",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-chip-pve-211-vlan",
+   "radius": 2.0
+  },
+  {
+   "at": [
+    1872.0,
+    1610.0
+   ],
+   "class": "hl",
+   "color": "#c08a5c",
+   "id": "hl-group-pve-ops",
+   "kind": "text",
+   "size": 11.5,
+   "title": "OPS",
+   "tracking": 0.12,
+   "weight": 700
+  },
+  {
+   "at": [
+    1870.0,
+    1620.0,
+    748.0,
+    117.0
+   ],
+   "class": "hl hl-chip",
+   "css": "fill: #19222e; stroke: #253042; stroke-width: 1",
+   "id": "hl-chip-pve-220",
+   "radius": 9.0
+  },
+  {
+   "at": [
+    1884.0,
+    1642.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-220-name",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 14.5,
+   "title": "Monitoring",
+   "weight": 700
+  },
+  {
+   "at": [
+    1884.0,
+    1658.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-chip-pve-220-note",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 11.5,
+   "title": "one Docker host",
+   "weight": 400
+  },
+  {
+   "align": "center",
+   "at": [
+    1884.0,
+    1670.0,
+    17.0,
+    17.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "grafana",
+   "icon_size": 17.0,
+   "id": "hl-chip-pve-220-app0-icon"
+  },
+  {
+   "at": [
+    1908.0,
+    1683.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-220-app0-name",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 12.5,
+   "title": "Grafana",
+   "weight": 700
+  },
+  {
+   "at": [
+    2010.0,
+    1683.0
+   ],
+   "class": "hl",
+   "color": "#79c0ff",
+   "font": "mono",
+   "href": "https://grafana.lab.example.org",
+   "id": "hl-chip-pve-220-app0-host",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 11.0,
+   "title": "grafana.lab.example.org",
+   "weight": 500
+  },
+  {
+   "align": "center",
+   "at": [
+    1884.0,
+    1691.0,
+    17.0,
+    17.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "prometheus",
+   "icon_size": 17.0,
+   "id": "hl-chip-pve-220-app1-icon"
+  },
+  {
+   "at": [
+    1908.0,
+    1704.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-220-app1-name",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 12.5,
+   "title": "Prometheus",
+   "weight": 700
+  },
+  {
+   "at": [
+    2010.0,
+    1704.0
+   ],
+   "class": "hl",
+   "color": "#8d9aab",
+   "id": "hl-chip-pve-220-app1-note",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 11.5,
+   "title": "metrics",
+   "weight": 400
+  },
+  {
+   "align": "center",
+   "at": [
+    1884.0,
+    1712.0,
+    17.0,
+    17.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "uptime-kuma",
+   "icon_size": 17.0,
+   "id": "hl-chip-pve-220-app2-icon"
+  },
+  {
+   "at": [
+    1908.0,
+    1725.0
+   ],
+   "class": "hl",
+   "color": "#e6edf3",
+   "id": "hl-chip-pve-220-app2-name",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 12.5,
+   "title": "Uptime Kuma",
+   "weight": 700
+  },
+  {
+   "at": [
+    2010.0,
+    1725.0
+   ],
+   "class": "hl",
+   "color": "#79c0ff",
+   "font": "mono",
+   "href": "https://status.lab.example.org",
+   "id": "hl-chip-pve-220-app2-host",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 11.0,
+   "title": "status.lab.example.org",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    2606.0,
+    1641.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-220-id",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 12.0,
+   "title": "CT 220",
+   "weight": 500
+  },
+  {
+   "align": "right",
+   "at": [
+    2606.0,
+    1657.0
+   ],
+   "class": "hl",
+   "color": "#5d6a7c",
+   "font": "mono",
+   "id": "hl-chip-pve-220-ip",
+   "inside": "hl-chip-pve-220",
+   "kind": "text",
+   "size": 11.0,
+   "title": ".220",
+   "weight": 500
+  },
+  {
+   "at": [
+    1860.0,
+    1610.0,
+    24.0,
+    24.0
+   ],
+   "class": "hl hl-docker",
+   "css": "fill: #111821; stroke: #2f6fb0; stroke-width: 1.2",
+   "id": "hl-chip-pve-220-docker",
+   "radius": 12.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1863.5,
+    1613.5,
+    17.0,
+    17.0
+   ],
+   "class": "hl hl-icon",
+   "css": "fill: none; stroke: none",
+   "icon": "docker",
+   "icon_size": 17.0,
+   "id": "hl-chip-pve-220-docker-icon"
+  },
+  {
+   "at": [
+    1603.0,
+    502.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #592526; stroke: #f85149; stroke-width: 1.4",
+   "id": "hl-firewall-wan",
+   "kind": "jack"
+  },
+  {
+   "at": [
+    1633.0,
+    439.0,
+    25.6,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-wan-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1645.8,
+    453.0
+   ],
+   "class": "hl",
+   "color": "#f85149",
+   "font": "mono",
+   "id": "hl-tag-wan",
+   "kind": "text",
+   "size": 11.0,
+   "title": "1G",
+   "weight": 500
+  },
+  {
+   "at": [
+    1033.51,
+    1158.0,
+    25.6,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-port-core-2-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1046.31,
+    1172.0
+   ],
+   "class": "hl",
+   "color": "#58a6ff",
+   "font": "mono",
+   "id": "hl-tag-port-core-2",
+   "kind": "text",
+   "size": 11.0,
+   "title": "1G",
+   "weight": 500
+  },
+  {
+   "at": [
+    1289.61,
+    1158.0,
+    25.6,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-port-core-3-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1302.41,
+    1172.0
+   ],
+   "class": "hl",
+   "color": "#f0883e",
+   "font": "mono",
+   "id": "hl-tag-port-core-3",
+   "kind": "text",
+   "size": 11.0,
+   "title": "1G",
+   "weight": 500
+  },
+  {
+   "at": [
+    1679.59,
+    1158.0,
+    39.2,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-port-core-5-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1699.19,
+    1172.0
+   ],
+   "class": "hl",
+   "color": "#3fb950",
+   "font": "mono",
+   "id": "hl-tag-port-core-5",
+   "kind": "text",
+   "size": 11.0,
+   "title": "100M",
+   "weight": 500
+  },
+  {
+   "at": [
+    1980.99,
+    1158.0,
+    39.2,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-port-core-6-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    2000.59,
+    1172.0
+   ],
+   "class": "hl",
+   "color": "#3fb950",
+   "font": "mono",
+   "id": "hl-tag-port-core-6",
+   "kind": "text",
+   "size": 11.0,
+   "title": "100M",
+   "weight": 500
+  },
+  {
+   "at": [
+    2250.99,
+    1158.0,
+    25.6,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-port-core-7-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    2263.79,
+    1172.0
+   ],
+   "class": "hl",
+   "color": "#d5dde6",
+   "font": "mono",
+   "id": "hl-tag-port-core-7",
+   "kind": "text",
+   "size": 11.0,
+   "title": "1G",
+   "weight": 500
+  },
+  {
+   "at": [
+    2380.99,
+    1428.0,
+    32.4,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-port-core-sfp2-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    2397.19,
+    1442.0
+   ],
+   "class": "hl",
+   "color": "#d5dde6",
+   "font": "mono",
+   "id": "hl-tag-port-core-sfp2",
+   "kind": "text",
+   "size": 11.0,
+   "title": "10G",
+   "weight": 500
+  },
+  {
+   "at": [
+    1343.61,
+    1158.0,
+    32.4,
+    20.0
+   ],
+   "class": "hl",
+   "css": "fill: #0b0f15; stroke: none; stroke-width: 0",
+   "id": "hl-tag-port-core-sfp1-bg",
+   "radius": 5.0
+  },
+  {
+   "align": "center",
+   "at": [
+    1359.81,
+    1172.0
+   ],
+   "class": "hl",
+   "color": "#f0883e",
+   "font": "mono",
+   "id": "hl-tag-port-core-sfp1",
+   "kind": "text",
+   "size": 11.0,
+   "title": "10G",
+   "weight": 500
+  },
+  {
+   "at": [
+    1623.5,
+    543.0,
+    5.0,
+    8.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #f85149; stroke: none; stroke-width: 0",
+   "id": "hl-firewall-wan-tick0",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    920.0,
+    746.0,
+    48.0,
+    36.0
+   ],
+   "class": "hl hl-jack",
+   "css": "fill: #2a3443; stroke: #d5dde6; stroke-width: 1.4",
+   "id": "hl-firewall-up0",
+   "kind": "jack"
+  },
+  {
+   "at": [
+    933.5,
+    736.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #58a6ff; stroke: none; stroke-width: 0",
+   "id": "hl-firewall-up0-tick0",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    940.5,
+    736.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #f0883e; stroke: none; stroke-width: 0",
+   "id": "hl-firewall-up0-tick1",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    947.5,
+    736.0,
+    5.0,
+    5.0
+   ],
+   "class": "hl hl-tick",
+   "css": "fill: #3fb950; stroke: none; stroke-width: 0",
+   "id": "hl-firewall-up0-tick2",
+   "radius": 1.0
+  },
+  {
+   "at": [
+    976.0,
+    770.0
+   ],
+   "class": "hl",
+   "color": "#d5dde6",
+   "font": "mono",
+   "id": "hl-firewall-octet",
+   "inside": "hl-card-firewall",
+   "kind": "text",
+   "size": 14.0,
+   "title": ".1",
+   "weight": 700
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # Homelab in Rust: tasks
 
-**Design**: `../homelab-diagrams/rust-alignment.md` · **Status**: In progress (started 2026-11-30)
+**Design**: `../homelab-diagrams/rust-alignment.md` · **Status**: Done (2026-11-30)
 **Rule** (STATE 2026-11-01): Python stays the reference. A step lands only at 100 % parity, with the Python suite
 passing in both modes (`SPINAGRAM_RUST=0` and the default).
 
@@ -27,7 +27,7 @@ the edit operations and every backend.
 | H2 | Packer `plan()` in Rust over `spinagram_core::text` measurement | same | H1 | parity `--plan`: identical plan JSON over examples + seeded random labs | ✅ (2,000 of 2,000 identical) |
 | H3 | Blocks, flow panels and `draw` → model JSON; PyO3 `homelab_expand`; `expand.py` uses the core when active | same + `spinagram-core-py` | H2 | parity `--model` 100 %; `render_all.sh` byte-identical in both modes | ✅ (2,000 of 2,000 identical; 46 SVGs byte-identical to the pre-change render) |
 | H4 | HTML page in `spinagram-core::html`; `backends/html.py` delegates | `spinagram-core` | – | byte-identical page per example | ✅ (42 edge cases + 12 example pages identical; services keep key order) |
-| H5 | wasm `expandHomelab` (feature `homelab`) | `spinagram-wasm` | H3 | bun golden test; size reported | ☐ |
+| H5 | wasm `expandHomelab`, `validateHomelab` (feature `homelab`, opt-in) and `htmlPage` | `spinagram-wasm` | H3 | bun golden test: small + reference × dark + light identical to the server expansion (31-98 ms per expansion in bun); +240 KB gzipped with the feature, so the editor build leaves it out. A browser preview of a homelab still needs spec → scene layout in Rust (Python today) | ✅ |
 | H6 | One colour module (`rgb`, `hex`, `luminance`, `gamma_luminance`, `contrast`, `mix`, `darken_to`, colorsys HLS) for blocks and the HTML page | `spinagram-core::color` | – | 600 seeded colours bit-identical to Python; the page uses it; the homelab crate uses it in H3. Slides keep their f32 helpers (QA on simulated linear colours, Rec. 601 luma for chart labels): moving them changes slide output, a separate decision | ✅ |
 
 ## Notes
