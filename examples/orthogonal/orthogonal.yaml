@@ -1,0 +1,18 @@
+# Right-angle edges with rounded bends: edge_route sets the default for every edge, `css` rounds the corners.
+# Render: spinagram render examples/orthogonal/orthogonal.yaml
+id: QD01
+title: Orthogonal edges with rounded bends
+edge_route: ortho
+css: |
+  edge { corner-radius: 14; }
+nodes:
+  - {id: src, at: [100, 380, 260, 120], title: Source, text: One entry point}
+  - {id: a, at: [620, 160, 260, 120], title: Validate, text: Schema and policy}
+  - {id: b, at: [620, 600, 260, 120], title: Enrich, text: Lookups}
+  - {id: out, at: [1140, 380, 260, 120], style: dark, title: Publish, text: Fan-in}
+edges:
+  - "src.top -> a.left: accepted"
+  - src.bottom -> b.left
+  - a.right -> out.top
+  - b.right -> out.bottom
+  - {from: b.top, to: a.bottom, dashed: true, label: retry}

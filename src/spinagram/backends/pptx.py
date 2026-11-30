@@ -22,7 +22,9 @@ from pathlib import Path
 from typing import Sequence
 
 from .. import shapes
-from ..scene import Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock
+from ..scene import (Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, casing_under,
+                     rounded_segments)
+from .pptx_connectors import elbow
 
 EMU = 6350
 CXN_IDX = {"top": 0, "left": 1, "bottom": 2, "right": 3}
@@ -111,13 +113,29 @@ def _segments(text: str, b: TextBlock) -> list[tuple[str, object]]:
     return [(t, f) for t, f in out]
 
 
+def simplify_path(points: list) -> list:
+    """The polyline without repeated points and without collinear middle points."""
+    out: list = []
+    for p in points:
+        if out and abs(out[-1][0] - p[0]) < 0.01 and abs(out[-1][1] - p[1]) < 0.01:
+            continue
+        while len(out) >= 2 and ((out[-2][0] - out[-1][0]) * (p[1] - out[-1][1]) - (out[-2][1] - out[-1][1]) * (p[0] - out[-1][0])) == 0 and \
+                (out[-1][0] - out[-2][0]) * (p[0] - out[-1][0]) + (out[-1][1] - out[-2][1]) * (p[1] - out[-1][1]) > 0:
+            out.pop()
+        out.append(p)
+    return out
+
+
 class _Slide:
-    def __init__(self, prs, scene: Scene, svg: str = "vector", svg_parts: dict | None = None):
+    def __init__(self, prs, scene: Scene, svg: str = "vector", svg_parts: dict | None = None, slide=None):
         self.scene = scene
         self.svg = svg
         self.svg_parts = {} if svg_parts is None else svg_parts  # sha256 → SVG Part (one per deck)
-        self.slide = prs.slides.add_slide(prs.slide_layouts[6])
+        self.embedded = slide is not None  # drawn into a slide of another deck (slides feature): no background, no notes
+        self.slide = slide if slide is not None else prs.slides.add_slide(prs.slide_layouts[6])
         self.shapes: dict[str, object] = {}
+        if self.embedded:
+            return
         bg = self.slide.background.fill
         bg.solid()
         bg.fore_color.rgb = _rgb(scene.background)
@@ -369,6 +387,30 @@ class _Slide:
         if paint != "stroke":
             self._shadow(sh, s.shadow)
 
+    @staticmethod
+    def _freeform(target, d: str):
+        """One freeform from absolute M/L/C/Z path data (cubics flattened); every subpath is drawn."""
+        fb = None
+        for sub in shapes.parse(d):
+            pts = [sub.start]
+            for cmd, ps in sub.segments:
+                if cmd == "L":
+                    pts += ps
+                else:  # flatten cubic segments
+                    (x0, y0), ((x1, y1), (x2, y2), (x3, y3)) = pts[-1], ps
+                    for k in range(1, 9):
+                        t = k / 8
+                        pts.append(((1 - t) ** 3 * x0 + 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2
+                                    + t ** 3 * x3, (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * y1
+                                    + 3 * (1 - t) * t * t * y2 + t ** 3 * y3))
+            if fb is None:
+                fb = target.build_freeform(_e(pts[0][0]), _e(pts[0][1]), scale=1.0)
+                fb.add_line_segments([(_e(x), _e(y)) for x, y in pts[1:]], close=sub.closed)
+            else:
+                fb.move_to(_e(pts[0][0]), _e(pts[0][1]))
+                fb.add_line_segments([(_e(x), _e(y)) for x, y in pts[1:]], close=sub.closed)
+        return fb.convert_to_shape()
+
     def symbol(self, s: Shape, target) -> object:
         """Behavior symbol: preset geometry, a group of natives for multi-part symbols, else a freeform."""
         from pptx.enum.shapes import MSO_SHAPE
@@ -385,23 +427,21 @@ class _Slide:
                 self._paint(sh, s, part.paint)
             self.shapes[s.id] = group
             return group
+        if plan == "freeforms":  # every part its own freeform, grouped; the label sits on the first
+            group = target.add_group_shape()
+            group.name = f"{s.id} (group)"
+            first = None
+            for i, part in enumerate(s.parts):
+                sh = self._freeform(group.shapes, part.d)
+                sh.name = s.id if i == 0 else f"{s.id} part {i}"
+                self._paint(sh, s, part.paint)
+                first = first or sh
+            if s.label:
+                self._text_frame(first, s, s.label, prewrapped=False)
+            self.shapes[s.id] = group
+            return group
         if plan == "freeform":
-            pts = []
-            for sub in shapes.parse(s.parts[0].d):
-                pts.append(sub.start)
-                for cmd, ps in sub.segments:
-                    if cmd == "L":
-                        pts += ps
-                    else:  # flatten cubic segments
-                        (x0, y0), ((x1, y1), (x2, y2), (x3, y3)) = pts[-1], ps
-                        for k in range(1, 9):
-                            t = k / 8
-                            pts.append(((1 - t) ** 3 * x0 + 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2
-                                        + t ** 3 * x3, (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * y1
-                                        + 3 * (1 - t) * t * t * y2 + t ** 3 * y3))
-            fb = target.build_freeform(_e(pts[0][0]), _e(pts[0][1]), scale=1.0)
-            fb.add_line_segments([(_e(x), _e(y)) for x, y in pts[1:]], close=True)
-            sh = fb.convert_to_shape()
+            sh = self._freeform(target, s.parts[0].d)
         else:
             sh = target.add_shape(getattr(MSO_SHAPE, plan), _e(s.x), _e(s.y), _e(s.w), _e(s.h))
             if plan == "ROUNDED_RECTANGLE":
@@ -414,15 +454,23 @@ class _Slide:
         return sh
 
     def connector(self, c: Connector) -> None:
+        under = casing_under(c)
+        if under is not None:  # the casing first, then the cable on top
+            self._connector(under)
+        self._connector(c)
+
+    def _connector(self, c: Connector) -> None:
         from pptx.enum.shapes import MSO_CONNECTOR
 
         def bindable(b) -> bool:  # zone borders bind at any fraction; nodes at side midpoints (connection sites)
             return (b is not None and (b.frac == 0.5 or b.target == "zone") and b.side in CXN_IDX
                     and b.shape_id in self.shapes)
 
-        bound = c.route == "straight" and any(bindable(b) for b in (c.src, c.dst))
-        if bound or c.route == "straight":
-            (x1, y1), (x2, y2) = c.points[0], c.points[-1]
+        pts_s = simplify_path(c.points) if c.route == "poly" else c.points  # an ortho edge between aligned boxes becomes a flat elbow
+        straight = c.route == "straight"
+        bound = straight and any(bindable(b) for b in (c.src, c.dst))
+        if bound or straight:
+            (x1, y1), (x2, y2) = pts_s[0], pts_s[-1]
             cx = self.slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, _e(x1), _e(y1), _e(x2), _e(y2))
             for b, begin in ((c.src, True), (c.dst, False)):
                 if bindable(b):
@@ -435,8 +483,20 @@ class _Slide:
                         else:
                             cx.end_x, cx.end_y = _e(px), _e(py)
             shape = cx
+        elif c.route == "poly" and (el := elbow(pts_s)) is not None:
+            shape = self._elbow(c, el, bindable)
         else:
             pts = c.points
+            if c.route == "poly" and c.corner_radius > 0:  # no elbow preset fits: a freeform with the bends rounded (sampled quadratics)
+                pts = []
+                for k, *rest in rounded_segments(pts_s, c.corner_radius):
+                    if k == "Q":
+                        (qx, qy), (x2, y2) = rest
+                        x0, y0 = pts[-1]
+                        pts += [((1 - t) ** 2 * x0 + 2 * (1 - t) * t * qx + t * t * x2, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * qy + t * t * y2)
+                                for t in (i / 6 for i in range(1, 7))]
+                    else:
+                        pts.append(rest[0])
             if c.route == "curve":
                 (x0, y0), (qx, qy), (x2, y2) = pts
                 n = 24
@@ -460,6 +520,43 @@ class _Slide:
         if c.label:
             self.shape(c.label)
 
+    def _elbow(self, c: Connector, el, bindable):
+        """An elbow connector (``bentConnector2/3``) with the glue of its bound ends: moving a shape in PowerPoint keeps it orthogonal."""
+        from lxml import etree
+        from pptx.enum.shapes import MSO_CONNECTOR
+        from pptx.oxml.ns import qn
+
+        x0, y0 = el.off
+        cx = self.slide.shapes.add_connector(MSO_CONNECTOR.ELBOW, _e(x0), _e(y0), _e(x0 + el.ext[0]), _e(y0 + el.ext[1]))
+        sp = cx._element.spPr  # noqa: SLF001
+        xfrm = sp.find(qn("a:xfrm"))
+        for attr in ("rot", "flipH", "flipV"):
+            xfrm.attrib.pop(attr, None)
+        if el.rot:
+            xfrm.set("rot", str(el.rot * 60000))
+        if el.flip_h:
+            xfrm.set("flipH", "1")
+        if el.flip_v:
+            xfrm.set("flipV", "1")
+        xfrm.find(qn("a:off")).set("x", str(_e(x0)))
+        xfrm.find(qn("a:off")).set("y", str(_e(y0)))
+        xfrm.find(qn("a:ext")).set("cx", str(_e(el.ext[0])))
+        xfrm.find(qn("a:ext")).set("cy", str(_e(el.ext[1])))
+        geom = sp.find(qn("a:prstGeom"))
+        geom.set("prst", el.prst)
+        av = geom.find(qn("a:avLst"))
+        if av is None:
+            av = etree.SubElement(geom, qn("a:avLst"))
+        for g in list(av):
+            av.remove(g)
+        if el.adj is not None:
+            etree.SubElement(av, qn("a:gd"), name="adj1", fmla=f"val {round(el.adj * 100000)}")
+        cnv = cx._element.nvCxnSpPr.cNvCxnSpPr  # noqa: SLF001
+        for tag, b in (("a:stCxn", c.src), ("a:endCxn", c.dst)):
+            if bindable(b):
+                etree.SubElement(cnv, qn(tag), id=str(self.shapes[b.shape_id].shape_id), idx=str(CXN_IDX[b.side]))
+        return cx
+
     def text(self, t: Text) -> None:
         from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE
 
@@ -474,6 +571,11 @@ class _Slide:
         tf.vertical_anchor = MSO_ANCHOR.TOP
         tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
         self._runs(tf, [t.block], {"middle": "center"}.get(t.anchor, "left"), 0, prewrapped=True)
+        if t.href:
+            self._link(tb, t.href)
+            for p in tf.paragraphs:
+                for r in p.runs:
+                    r.hyperlink.address = t.href
         if t.anchor == "end":
             from pptx.enum.text import PP_ALIGN
 
@@ -535,10 +637,21 @@ class _Slide:
                 x += cw
             y += rh
 
+    @staticmethod
+    def _link(sh, href: str | None) -> None:
+        """Hyperlink click action on a shape (every member of a group)."""
+        if not href or sh is None:
+            return
+        if hasattr(sh, "shapes") and sh.shape_type == 6:
+            for m in sh.shapes:
+                _Slide._link(m, href)
+            return
+        sh.click_action.hyperlink.address = href
+
     def build(self) -> None:
         for it in self.scene.items:
             if isinstance(it, Shape):
-                self.shape(it)
+                self._link(self.shape(it), it.href)
             elif isinstance(it, Connector):
                 self.connector(it)
             elif isinstance(it, Text):

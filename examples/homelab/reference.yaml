@@ -1,0 +1,395 @@
+# A homelab diagram from an inventory (`type: homelab`): the example lab of Goblinmine/homelab-diagram
+# (https://github.com/Goblinmine/homelab-diagram, MIT), in spinagram's homelab schema. No coordinates: spinagram
+# places every card, port and cable. Render: spinagram render examples/homelab/reference.yaml -f svg,png
+# Light mode: set meta.mode: light, or render with -t homelab-light.
+type: homelab
+id: HOMELAB01
+title: My Homelab
+meta: {date: November 2026, watermark: u/goblinmine, domain: example.com}
+redact: {domain: true, ssid_names: true}
+vlans:
+- {key: '10', name: LAN, subnet: 10.0.10.0/24, color: '#58a6ff', note: trusted · may manage the other VLANs}
+- {key: '20', name: DMZ, subnet: 10.0.20.0/24, color: '#f0883e', note: 'services · no access to LAN, GUEST or MGMT'}
+- {key: '30', name: GUEST, subnet: 10.0.30.0/24, color: '#bc8cff', note: internet only · plus the NAS public share}
+- {key: '40', name: IoT, subnet: 10.0.40.0/24, color: '#3fb950', note: internet only · HA gets a few narrow holes}
+- {key: '99', name: MGMT, subnet: 10.0.99.0/24, color: '#e3b341', note: admin interfaces · only from LAN and VPN}
+- {key: vpn, name: VPN, tag: WireGuard, subnet: 10.0.50.0/24, color: '#39c5cf', note: 'split tunnel · LAN-like access, no internet'}
+- {key: wan, name: WAN, tag: Fritzbox, subnet: 192.168.178.0/24, color: '#f85149', note: untrusted · OPNsense's uplink to the Fritzbox}
+internet:
+  note: semi-static public IPv4
+  speed: {down: 600 Mbit/s, up: 50 Mbit/s}
+  cloud_services:
+  - {name: Cloudflare, icon: cloudflare, note: 'DNS · *.{domain} · DNS-01 wildcard cert'}
+  - {name: Backblaze B2, icon: backblaze, note: offsite copy of NAS data}
+remote: {name: Remote access, icon: wireguard, note: phone + laptop · WireGuard VPN}
+isp:
+  name: FRITZ!Box
+  type: ISP router
+  model: AVM FRITZ!Box 6660 Cable
+  ip: 192.168.178.1
+  os: FRITZ!OS 8.25
+  ports:
+  - {name: cable, label: Cable, kind: coax, note: internet}
+  - {name: lan1, label: 2.5G}
+  - {name: lan2, label: 1G, note: exposed host}
+  - {name: lan3, label: 1G}
+  - {name: lan4, label: 1G}
+  - {name: lan5, label: 1G}
+  firewall_port: lan2
+  icons: [fritzbox]
+firewall:
+  name: OPNsense
+  type: router/firewall
+  model: Lenovo thin client
+  ip: 10.0.99.1
+  internal: opnsense
+  os: OPNsense 26.7
+  wan_ip: '.20'
+  hw:
+  - {label: CPU, value: i3-9100T, icon: glyph-cpu, sub: 4 cores · 4 threads}
+  - {label: MEMORY, value: 12 GB DDR4, icon: glyph-ram, sub: root on ZFS}
+  - {label: NETWORK, value: dual 2.5G Intel, icon: glyph-nic, sub: LACP to the switch}
+  - {label: NETWORK, value: 1G onboard, icon: glyph-nic, sub: WAN to the Fritzbox}
+  services:
+  - {name: AdGuard Home, icon: adguard-home, note: DNS for all VLANs}
+  - {name: dnsmasq, icon: glyph-dhcp, note: DHCP + *.internal}
+  - {name: WireGuard, icon: wireguard, note: wg0 · UDP 51820}
+  - {name: Suricata IPS, icon: glyph-shield, note: outbound inspection}
+  - {name: CrowdSec, icon: crowdsec, note: LAPI + pf bouncer}
+  - {name: pf blocklist, icon: glyph-block, note: ~2.3k bad IPs on WAN}
+  icons: [opnsense]
+switches:
+- name: MikroTik
+  model: MikroTik CRS310-8G+2S+
+  ip: 10.0.99.2
+  internal: mikrotik
+  os: RouterOS 7.20
+  config: configured as pure L2 switch
+  ports:
+  - name: ether1
+    to: firewall
+    speed: 2.5G
+    tagged: ['10', '20', '30', '40', '99']
+  - name: ether2
+    to: firewall
+    speed: 2.5G
+    tagged: ['10', '20', '30', '40', '99']
+  - {name: ether3, to: MADCAT, speed: 2.5G, untagged: '10'}
+  - name: ether4
+    to: free
+    tagged: ['10', '20', '40']
+  - {name: ether5, to: JetKVM, speed: 100M, untagged: '10'}
+  - name: ether6
+    to: U7 Lite
+    speed: 2.5G
+    untagged: '99'
+    tagged: ['10', '30', '40']
+  - {name: ether7, to: SLZB-MR4, speed: 100M, untagged: '40'}
+  - {name: ether8, to: rescue, untagged: '99'}
+  - {name: sfpp1, to: MADCAT, speed: 10G, untagged: '10'}
+  - name: sfpp2
+    to: terra
+    speed: 10G
+    tagged: ['10', '20', '40', '99']
+  icons: [mikrotik]
+devices:
+- id: madcat
+  name: MADCAT
+  type: workstation
+  model: Gaming PC
+  ip: 10.0.10.30 / .31
+  internal: madcat
+  os: CachyOS + Windows 11
+  icons: [cachyos, microsoft-windows]
+  vlan: '10'
+- id: jetkvm
+  name: JetKVM
+  type: IP-KVM
+  model: JetKVM
+  ip: 10.0.10.11
+  internal: jetkvm
+  icons: [jetkvm]
+  vlan: '10'
+  console: terra
+- id: ap
+  name: U7 Lite
+  type: access point
+  model: UniFi U7 Lite · Wi-Fi 7
+  ip: 10.0.99.62
+  internal: u7lite
+  icons: [unifi]
+  vlan: '99'
+  trunk: true
+- id: slzb
+  name: SLZB-MR4
+  type: coordinator
+  model: SMLIGHT SLZB-MR4 · Zigbee + Thread
+  ip: 10.0.40.20
+  internal: slzb-mr4
+  icons: [glyph-antenna]
+  vlan: '40'
+ssids:
+- {name: Home, vlan: '10', redacted: Home}
+- {name: Guest, vlan: '30', redacted: Guest}
+- {name: IoT, vlan: '40', redacted: IoT}
+port_forwards:
+- {port: '80, 443', to: Traefik, proto: TCP/UDP, what: 'every *.{domain} site'}
+- {port: '22', to: Forgejo, what: 'git over SSH (→ :2222)'}
+- {port: '1024', to: TrueNAS, what: key-only SFTP backups}
+- {port: '51820', to: WireGuard, proto: UDP, what: remote access VPN}
+- {port: '64001', to: qBittorrent, proto: TCP/UDP, what: incoming peers}
+- {port: '2022, 25560-70, …', to: Pelican Wings, proto: TCP/UDP, what: game servers + SFTP}
+servers:
+- id: terra
+  name: terra
+  model: Proxmox Server
+  ip: 10.0.10.20
+  internal: terra
+  os: Proxmox VE 9.2
+  hw:
+  - {label: CPU, value: Ryzen 9 9900X, icon: glyph-cpu, sub: 12 cores · 24 threads}
+  - {label: MEMORY, value: 64 GB DDR5, icon: glyph-ram, sub: ~60 GB usable}
+  - {label: GPU, value: Radeon iGPU, icon: glyph-gpu, sub: passthrough → Jellyfin (CT 152)}
+  - {label: NETWORK, value: ConnectX-3 10G, icon: glyph-nic, sub: SFP+ · VLAN-aware bridge}
+  - {label: SSD, value: Samsung 980 500 GB, icon: glyph-ssd, sub: NVMe · Proxmox OS}
+  - {label: SSD, value: Crucial P5 Plus 2 TB, icon: glyph-ssd, sub: NVMe · guest disks}
+  - {label: HDD, value: 7× Seagate Exos 16 TB, icon: glyph-hdd, sub: SAS + SATA · passthrough → TrueNAS}
+  - {label: SSD, value: Samsung 970 EVO Plus 1 TB, icon: glyph-ssd, sub: NVMe · passthrough → TrueNAS}
+  - {label: SSD, value: Samsung 470 128 GB, icon: glyph-ssd, sub: SATA · passthrough → TrueNAS}
+  - {label: SSD, value: SK hynix 256 GB, icon: glyph-ssd, sub: SATA · passthrough → TrueNAS}
+  guests:
+  - id: '133'
+    name: TrueNAS SCALE
+    kind: VM
+    icons: [truenas-scale]
+    note: VM 133 · 6 vCPU · 16 GB
+    ip: 10.0.10.10
+    vlan: '10'
+    internal: truenas
+    pools:
+    - name: Vault
+      layout: 7 HDD + 2 SSD
+      used: 48 % used · 44.2 TiB free · 85.6 TiB usable
+      pct: 48.0
+      groups:
+      - {count: 7, label: data · RAIDZ1, sub: 7× Seagate Exos 16 TB, sub2: 1 disk may fail}
+      - {kind: ssd, count: 2, label: special vdev · mirror, sub: Samsung 470 + SK hynix, sub2: metadata · 22 / 118 GiB used}
+    - name: FasterBoy
+      layout: 1 NVMe
+      used: 5 % used · 857 GiB free · 903 GiB usable
+      pct: 5.0
+      groups:
+      - {kind: nvme, label: data · single disk, sub: Samsung 970 EVO Plus 1 TB, sub2: no redundancy}
+    footer: hourly snapshots · important datasets synced to Backblaze B2
+  - id: '106'
+    name: Home Assistant OS
+    kind: VM
+    icons: [home-assistant]
+    note: VM 106 · 2 vCPU · 4 GB
+    ip: 10.0.40.2
+    vlan: '40'
+    host: ha
+    addons: [zigbee2mqtt, mosquitto, thread, matter, esphome]
+    addons_text: Z2M · MQTT · OTBR · Matter · ESPHome
+  - id: '129'
+    name: UniFi OS Server
+    icons: [unifi]
+    note: CT 129 · manages the U7 Lite
+    ip: 10.0.99.53
+    vlan: '99'
+    internal: unifi
+  - id: '138'
+    name: BlissOS
+    kind: VM
+    icons: [android]
+    note: VM 138 · WhatsApp for Matrix
+    ip: 10.0.10.155
+    vlan: '10'
+    internal: generic-android-x86-64
+    badge: whatsapp
+  zones:
+  - vlan: '20'
+    note: one unprivileged LXC per service · web apps behind Traefik (CT 149)
+    groups:
+    - name: Edge & security
+      guests:
+      - id: '149'
+        name: Edge stack
+        icons: [traefik, authentik]
+        note: reverse proxy · SSO · security
+        ip: '.49'
+        docker: true
+        apps:
+        - {name: Traefik, icon: traefik, host: traefik}
+        - {name: authentik, icon: authentik, host: auth}
+        - {name: LDAP outpost, icon: authentik, note: LDAPS for Jellyfin}
+        - {name: CrowdSec, icon: crowdsec, note: agent + AppSec WAF}
+        - {name: Alloy, icon: alloy, note: access logs → Loki}
+    - name: Monitoring
+      guests:
+      - id: '102'
+        name: Grafana
+        icons: [grafana]
+        note: dashboards
+        host: grafana
+        exposure: local
+      - id: '113'
+        name: Prometheus
+        icons: [prometheus]
+        note: Traefik metrics
+        internal: prometheus
+      - id: '116'
+        name: Loki
+        icons: [loki]
+        note: logs via Alloy
+        internal: loki
+      - id: '120'
+        name: OpenSpeedTest
+        icons: [openspeedtest]
+        note: patched upload test
+        host: speedtest
+    - name: Media & photos
+      guests:
+      - id: '152'
+        name: Jellyfin
+        icons: [jellyfin]
+        note: streaming (iGPU) + stats
+        apps:
+        - {name: Jellyfin, icon: jellyfin, host: jellyfin}
+        - {name: Jellystat, icon: jellystat, host: jellystat}
+      - id: '153'
+        name: Seerr
+        icons: [seerr]
+        note: movie & series requests
+        host: seerr
+      - id: '154'
+        name: '*arr stack'
+        icons: [sonarr, radarr, prowlarr, bazarr]
+        note: one CT, one Docker container per app
+        ip: '.54'
+        docker: true
+        apps:
+        - {name: Sonarr, icon: sonarr, host: sonarr}
+        - {name: Sonarr-Ani, icon: sonarr, host: sonarr-ani}
+        - {name: Radarr, icon: radarr, host: radarr}
+        - {name: Prowlarr, icon: prowlarr, host: prowlarr}
+        - {name: Bazarr, icon: bazarr, host: bazarr}
+      - id: '140'
+        name: qBittorrent
+        icons: [qbittorrent]
+        note: VueTorrent UI
+        host: torrent
+      - id: '130'
+        name: MeTube
+        icons: [metube]
+        note: YouTube downloader
+        host: yt
+        exposure: local
+      - id: '158'
+        name: Immich
+        icons: [immich]
+        note: photo library
+        ip: '.58'
+        host: immich
+    - name: Productivity
+      guests:
+      - id: '111'
+        name: Paperless-ngx
+        icons: [paperless-ngx]
+        note: scanned documents
+        host: paperless
+      - id: '125'
+        name: Stirling PDF
+        icons: [stirling-pdf]
+        note: PDF tools
+        host: pdf
+      - id: '132'
+        name: Tandoor
+        icons: [tandoor-recipes]
+        note: recipes
+        host: food
+      - id: '103'
+        name: Actual Budget
+        icons: [actual-budget]
+        note: finances
+        host: actual
+      - id: '134'
+        name: Open WebUI
+        icons: [open-webui, ollama]
+        note: local AI
+        apps:
+        - {name: Open WebUI, icon: open-webui, host: ai}
+        - {name: Ollama, icon: ollama, note: local models}
+    - name: Gaming
+      guests:
+      - id: '100'
+        name: Pelican Panel
+        icons: [pelican-panel]
+        note: game server panel
+        host: pelican
+      - id: '101'
+        name: Pelican Wings
+        icons: [pelican-panel]
+        note: node2 · runs all game servers
+        host: node2
+    - name: Dev
+      guests:
+      - id: '131'
+        name: Forgejo
+        icons: [forgejo]
+        note: git · SSH on public :22
+        host: git
+      - id: '119'
+        name: Forgejo runner
+        icons: [forgejo]
+        note: CI / Actions
+        internal: forgejo-runner
+      - id: '118'
+        name: Penpot
+        icons: [penpot]
+        note: design & prototyping
+        host: penpot
+    - name: Chat
+      guests:
+      - id: '142'
+        name: Matrix
+        icons: [matrix]
+        note: chat server
+        apps:
+        - {name: Synapse, icon: matrix, host: matrix}
+        - {name: Cinny, icon: cinny, note: web client (same host)}
+        - {name: synapse-admin, icon: matrix, note: /admin · LAN only}
+      - id: '117'
+        name: mautrix bridges
+        icons: [matrix, whatsapp]
+        note: chat bridges → Matrix
+        docker: true
+        apps:
+        - {name: WhatsApp, icon: whatsapp, note: mautrix-whatsapp}
+        - {name: Signal, icon: signal, note: mautrix-signal}
+        - {name: Discord, icon: discord, note: mautrix-discord}
+  icons: [proxmox]
+flows:
+- title: Media pipeline
+  note: how a request ends up in Jellyfin
+  nodes:
+  - {id: seerr, name: Seerr, icon: seerr, ct: '153', ip: '.153', sub: requests, host: seerr}
+  - {id: prowlarr, name: Prowlarr, icon: prowlarr, ct: '154', ip: '.54', sub: indexers, host: prowlarr}
+  - {id: jellyfin, name: Jellyfin, icon: jellyfin, ct: '152', ip: '.152', sub: streams · iGPU, host: jellyfin}
+  - {id: qbit, name: qBittorrent, icon: qbittorrent, ct: '140', ip: '.140', sub: downloads, host: torrent}
+  stacks:
+  - id: arrs
+    ct: '154'
+    nodes:
+    - {id: sonarr, name: Sonarr, icon: sonarr, ip: '.54', host: sonarr}
+    - {id: sonarr-ani, name: Sonarr-Ani, icon: sonarr, ip: '.54', host: sonarr-ani}
+    - {id: radarr, name: Radarr, icon: radarr, ip: '.54', host: radarr}
+  shares:
+  - {id: media, name: Media share, pool: Vault · 35.6 / 85.6 TiB used, mounts: CT 152 · 154, badge: TrueNAS SMB}
+  - {id: torrents, name: Torrents share, pool: FasterBoy · 38 / 903 GiB used, mounts: CT 140 · 154 · 130, badge: TrueNAS SMB}
+  edges: ['seerr -> arrs: request', 'prowlarr -> arrs: indexers', 'arrs -> qbit: torrent', 'qbit -> torrents: download', 'torrents ->
+      arrs: pick up when done', 'arrs -> media: copy + rename', 'media -> jellyfin: library', 'jellyfin -> seerr: available']
+  rows:
+  - [seerr, arrs, prowlarr]
+  - [jellyfin, null, qbit]
+  - [media, null, torrents]

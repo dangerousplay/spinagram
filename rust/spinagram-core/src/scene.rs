@@ -314,6 +314,9 @@ pub struct Shape {
     pub fill_opacity: f64,
     /// Stroke line cap; `None` is a butt cap.
     pub cap: Option<LineCap>,
+    /// Link target (http, https, mailto or relative); `None` is not a link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
 }
 
 /// Where a connector end attaches.
@@ -374,6 +377,15 @@ pub struct Connector {
     pub marker_end: MarkerKind,
     /// Opacity of the whole item.
     pub opacity: f64,
+    /// Bend radius of a `poly` route in px (clamped to half of the shorter adjacent segment); 0 draws sharp corners.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub corner_radius: f64,
+    /// Colour of a wider under-stroke on the same path (the trunk cable look); `None` draws no casing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub casing: Option<String>,
+    /// Width in px of the casing under-stroke.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub casing_width: f64,
 }
 
 /// Free text at a position.
@@ -393,6 +405,9 @@ pub struct Text {
     pub letter_spacing: Number,
     /// Width in px.
     pub width: Option<f64>,
+    /// Link target (http, https, mailto or relative); `None` is not a link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
 }
 
 /// A straight line.
@@ -467,9 +482,15 @@ pub struct Table {
     pub header_radius: f64,
 }
 
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde skip_serializing_if passes a reference")]
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
+}
+
 /// Anything a scene draws.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "lowercase")]
+#[expect(clippy::large_enum_variant, reason = "a connector carries its label shape; boxing would change every construction site for no gain")]
 pub enum Item {
 /// A shape.
     Shape(Shape),

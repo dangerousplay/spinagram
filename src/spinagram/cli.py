@@ -117,10 +117,16 @@ def _main(argv: list[str] | None = None) -> int:
     v.add_argument("-o", "--out", help="output directory (default: next to each PNG)")
     v.add_argument("--force", action="store_true", help="write the SVG even when the fidelity gate rejects it")
 
-    p = sub.add_parser("deck", help="self-contained HTML presentation from a deck.yaml")
-    p.add_argument("deck", help="deck.yaml (title, authors, sections → slides → diagram ids)")
+    p = sub.add_parser("deck", help="presentations: `deck <deck.yaml>` makes a diagram HTML deck; "
+                                    "`deck new|check|build <folder>` works on React/TSX slide decks")
+    p.add_argument("deck", help="deck.yaml (title, authors, sections → slides → diagram ids), or one of: new, check, build, serve")
+    p.add_argument("folder", nargs="?", help="slide deck folder (with new/check/build/serve)")
     p.add_argument("-t", "--theme", help="theme directory or built-in name (env SPINAGRAM_THEME)")
-    p.add_argument("-o", "--out", help="output .html (default: next to deck.yaml)")
+    p.add_argument("-o", "--out", help="output .html (deck.yaml), or the .pptx file / svg folder (deck build)")
+    p.add_argument("--port", type=int, default=8765, help="deck serve: port (0 picks a free one)")
+    p.add_argument("--no-open", action="store_true", help="deck serve: do not open the browser")
+    p.add_argument("--archetype", help="deck new: add a slide from a neutral archetype (title, kpis, chart, table, timeline, diagram) to the folder")
+    p.add_argument("-f", "--format", default="pptx", help="deck build: pptx, svg or json, or a comma list (default pptx)")
     sk = sub.add_parser("skills", help="agent skills for coding assistants: list, show, path, install")
     ssub = sk.add_subparsers(dest="scmd", required=True)
     ssub.add_parser("list", help="bundled skills")
@@ -173,6 +179,12 @@ def _main(argv: list[str] | None = None) -> int:
         return _skills(args)
     if args.cmd == "vectorize":
         return _vectorize(args)
+    if args.cmd == "deck" and args.deck in ("new", "check", "build", "serve"):
+        from . import slides
+
+        if not args.folder:
+            ap.error(f"deck {args.deck}: the deck folder is required")
+        return slides.run_cli(args.deck, args.folder, args.format, args.out, port=args.port, open_browser=not args.no_open, archetype=args.archetype)
     if args.cmd == "deck":
         from .deck import build_deck
 
@@ -435,7 +447,7 @@ def _serve(args) -> int:
         print(f"spinagram: serve needs the ui extra ({exc.name} missing): pip install 'spinagram[ui]'",
               file=sys.stderr)
         return 2
-    return run(args.paths, theme=args.theme, layout=args.layout, port=args.port, open_browser=not args.no_open)
+    return run(args.paths, theme=args.theme, layout=args.layout, port=args.port, open_browser=not args.no_open, archetype=args.archetype)
 
 
 def _mcp(args) -> int:

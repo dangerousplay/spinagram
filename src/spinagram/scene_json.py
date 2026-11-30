@@ -60,21 +60,30 @@ def _binding(b: Binding | None) -> dict[str, Any] | None:
 
 
 def _shape(s: Shape) -> dict[str, Any]:
-    return {"type": "shape", "id": s.id, "kind": s.kind, "x": s.x, "y": s.y, "w": s.w, "h": s.h, "fill": s.fill,
+    out = {"type": "shape", "id": s.id, "kind": s.kind, "x": s.x, "y": s.y, "w": s.w, "h": s.h, "fill": s.fill,
             "stroke": s.stroke, "stroke_width": s.stroke_width, "radius": s.radius, "dashed": s.dashed,
             "opacity": s.opacity, "label": _label(s.label), "icon": _icon(s.icon), "role": s.role,
             "parts": None if s.parts is None else [{"d": p.d, "paint": p.paint} for p in s.parts],
             "dash": None if s.dash is None else list(s.dash),
             "shadow": None if s.shadow is None else list(s.shadow), "fill_opacity": s.fill_opacity, "cap": s.cap}
+    if s.href:  # absent for plain shapes: scenes of existing diagrams serialise as before
+        out["href"] = s.href
+    return out
 
 
 def _connector(c: Connector) -> dict[str, Any]:
-    return {"type": "connector", "id": c.id, "points": [list(p) for p in c.points], "route": c.route,
+    out = {"type": "connector", "id": c.id, "points": [list(p) for p in c.points], "route": c.route,
             "color": c.color, "width": c.width, "dashed": c.dashed, "arrow_start": c.arrow_start,
             "arrow_end": c.arrow_end, "src": _binding(c.src), "dst": _binding(c.dst),
             "label": None if c.label is None else _shape(c.label),
             "dash": None if c.dash is None else list(c.dash), "marker_start": c.marker_start,
             "marker_end": c.marker_end, "opacity": c.opacity}
+    if c.corner_radius:  # absent for sharp bends: scenes of existing diagrams serialise as before
+        out["corner_radius"] = c.corner_radius
+    if c.casing:  # absent without a casing
+        out["casing"] = c.casing
+        out["casing_width"] = c.casing_width
+    return out
 
 
 def _cell(c: Cell) -> dict[str, Any]:
@@ -88,8 +97,11 @@ def _item(it) -> dict[str, Any]:
     if isinstance(it, Connector):
         return _connector(it)
     if isinstance(it, Text):
-        return {"type": "text", "id": it.id, "x": it.x, "y": it.y, "block": _block(it.block), "anchor": it.anchor,
-                "letter_spacing": it.letter_spacing, "width": it.width}
+        out = {"type": "text", "id": it.id, "x": it.x, "y": it.y, "block": _block(it.block), "anchor": it.anchor,
+               "letter_spacing": it.letter_spacing, "width": it.width}
+        if it.href:
+            out["href"] = it.href
+        return out
     if isinstance(it, Line):
         return {"type": "line", "id": it.id, "x1": it.x1, "y1": it.y1, "x2": it.x2, "y2": it.y2,
                 "color": it.color, "width": it.width}

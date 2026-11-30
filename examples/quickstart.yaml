@@ -2,6 +2,7 @@
 #   spinagram render examples/quickstart.yaml -f svg,png,pptx -o out/
 id: Q01
 title: Web app on AWS
+edge_route: straight
 subtitle: No coordinates, laid out automatically
 groups:
   - id: region

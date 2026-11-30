@@ -1,0 +1,11 @@
+[package]
+name = "iron-wasm"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ironframe = { version = "1.0.0", default-features = false }

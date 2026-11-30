@@ -2,7 +2,7 @@
 `spinagram render examples/quickstart.py -f svg,png,pptx -o out/`."""
 from spinagram import Diagram
 
-d = Diagram("Q01", "Web app on AWS", subtitle="No coordinates, laid out automatically")
+d = Diagram("Q01", "Web app on AWS", subtitle="No coordinates, laid out automatically", edge_route="straight")
 
 users = d.box("Users", icon="aws:users")
 with d.group("us-east-1", style="aws-region", direction="right"):

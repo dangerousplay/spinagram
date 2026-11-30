@@ -4,15 +4,17 @@
 
 #![warn(missing_docs)]
 
+pub mod color;
 pub mod css;
 pub mod edge_syntax;
 pub mod edit;
 pub mod edit_values;
 pub mod fit;
+pub mod html;
 pub mod font;
 #[cfg(feature = "png")]
 pub mod png;
-pub(crate) mod pyfmt;
+pub mod pyfmt;
 pub mod reroute;
 pub mod route;
 pub mod scene;

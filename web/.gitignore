@@ -1,3 +1,4 @@
 node_modules/
 *.tsbuildinfo
 src/wasm/
+src/wasm-slides/

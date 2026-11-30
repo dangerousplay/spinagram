@@ -2,7 +2,7 @@
 from spinagram import Diagram
 
 d = Diagram("EX1", "Release flow", subtitle="Evidence decides the path, not the requester",
-            source="Example diagram · spinagram")
+            source="Example diagram · spinagram", edge_route="straight")
 
 build, test, gate = d.row(
     [{"title": "Build", "text": "Pipeline produces a signed artifact"},

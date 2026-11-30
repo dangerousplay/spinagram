@@ -1,0 +1,35 @@
+# Neutral dark variant of the default theme: slides use it for diagrams when the deck is switched to dark.
+extends: default
+name: dark
+
+canvas: {background: "#10151B"}
+
+colors:
+  white: "#18202A"
+  text: "#E8EDF2"
+  text-muted: "#9AA7B4"
+  gray: "#9AA7B4"
+  border: "#2C3846"
+  neutral-soft: "#18202A"
+  primary-soft: "#223152"
+  primary-bg: "#1A2540"
+  warning-bg: "#3A2F12"
+  warning-soft: "#4A3A12"
+  warning-text: "#F6C453"
+  alert-bg: "#3A2314"
+  alert-soft: "#4A2C16"
+  alert-text: "#F0985C"
+  success-bg: "#12332A"
+  success-text: "#5FD3A2"
+
+# Slide tokens (CSS custom properties --sp-*) of the dark variant: the same theme directory feeds diagrams and slides.
+slides:
+  tokens:
+    surface: "#10151b"
+    card: "#18202a"
+    text: "#e8edf2"
+    text-muted: "#9aa7b4"
+    border: "#2c3846"
+    tag-bg: "#223152"
+    tag-fg: "#a9c2f2"
+    positive: "#4cc38a"

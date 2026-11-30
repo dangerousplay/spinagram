@@ -1,0 +1,9 @@
+{
+  "name": "tailwind-official-fixture",
+  "private": true,
+  "description": "Generates the official Tailwind v4 CSS used only as a TEST FIXTURE for the generator spike. Not a runtime dependency.",
+  "dependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

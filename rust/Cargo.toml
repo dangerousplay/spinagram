@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["spinagram-core", "spinagram-core-py", "spinagram-wasm"]
+members = ["spinagram-core", "spinagram-homelab", "spinagram-core-py", "spinagram-wasm", "spinagram-slides", "spinagram-slides-js", "spinagram-slides-wasm"]
+exclude = ["spikes"]
 
 [workspace.package]
 version = "0.1.0"

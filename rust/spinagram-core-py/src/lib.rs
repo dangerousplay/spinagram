@@ -17,6 +17,10 @@ use spinagram_core::svg::{self, DrawError};
 use spinagram_core::route::{self as core_route, Crossings, Options, Pt, Rect, Side};
 use spinagram_core::text::{Font, Measurer};
 
+mod homelab;
+#[cfg(feature = "slides")]
+mod slides;
+
 type FontArgs = (Option<String>, f64, u16);
 
 /// A `ValueError` with the error's message.
@@ -199,6 +203,13 @@ fn reroute(py: Python<'_>, scene_json: &str, moves_json: &str) -> PyResult<Strin
     py.detach(|| core_reroute::reroute(scene_json, moves_json)).map_err(value_error)
 }
 
+#[pyfunction]
+fn html_page(py: Python<'_>, svg: &str, title: &str, background: &str, services_json: &str) -> String {
+    py.detach(|| spinagram_core::html::page(svg, title, background, services_json))
+}
+
+// pyo3 refers to the underscore-named init function it generates; the module must be called `_core` (spinagram._core)
+#[allow(clippy::used_underscore_items)]
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Linker workaround, see rust/README.md: the macOS 27 linker writes a misaligned string table (and dyld
@@ -221,5 +232,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(apply_ops, m)?)?;
     m.add_function(wrap_pyfunction!(yaml_srcmap, m)?)?;
     m.add_function(wrap_pyfunction!(reroute, m)?)?;
+    m.add_function(wrap_pyfunction!(html_page, m)?)?;
+    homelab::register(m)?;
+    #[cfg(feature = "slides")]
+    slides::register(m)?;
     Ok(())
 }

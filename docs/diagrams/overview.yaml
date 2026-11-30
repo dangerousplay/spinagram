@@ -2,6 +2,7 @@
 #   spinagram render docs/diagrams/ -f svg -o out/ && cp out/S00-spinagram.svg docs/public/assets/overview.svg
 id: S00
 title: spinagram
+edge_route: straight
 subtitle: One diagram source, editable output everywhere
 layout: {engine: flex, direction: right, gap: 120}
 groups:

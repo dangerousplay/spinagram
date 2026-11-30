@@ -1,0 +1,8 @@
+[package]
+name = "ironframe-probe"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ironframe = "*"

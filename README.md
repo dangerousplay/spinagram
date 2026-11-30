@@ -138,6 +138,40 @@ reference architectures styled only with CSS.
 
 ![Order fulfilment activity with swimlanes](https://dangerousplay.github.io/spinagram/assets/demo/b03.svg)
 
+## Homelab diagrams
+
+The r/homelab network diagram from an inventory: folder-tab device cards, switch ports with VLAN ticks, cables as
+thick as their link speed, servers with their hardware, guests, storage pools and VLAN zones, and flow panels.
+Describe the lab in a `type: homelab` YAML file (or with the `Homelab` verbs in Python) and spinagram places every
+card, port and cable, dark by default or with `-t homelab-light`. `redact:` hides the real domain and SSIDs for a
+public post, and `-f html` writes a single page with pan, zoom, clickable hostnames and a service search.
+
+```bash
+spinagram render examples/homelab/reference.yaml -f svg,png,html
+```
+
+The design follows [Goblinmine/homelab-diagram](https://github.com/Goblinmine/homelab-diagram) (MIT), whose example
+lab is [`examples/homelab/reference.yaml`](examples/homelab/reference.yaml). See
+[homelab diagrams](https://dangerousplay.github.io/spinagram/docs/write/homelab/).
+
+![A homelab diagram drawn from an inventory](https://dangerousplay.github.io/spinagram/assets/examples/homelab01.svg)
+
+## Slides (preview)
+
+Presentations written as React + TSX, rendered natively (no browser, no Node): oxc compiles the TSX, React runs in an
+embedded JS engine under a deterministic clock, and a Rust layout engine produces slides that export to a PowerPoint whose
+text, shapes, tables and charts are native and editable.
+
+```bash
+spinagram deck new my-deck          # deck.tsx, slides/*.tsx, data/ (neutral example content)
+spinagram deck check my-deck        # overlaps, off-slide elements, unsupported CSS, missing data ids; exit 1 on errors
+spinagram deck build my-deck -f pptx   # or -f svg (one file per slide) / -f json (the slide IR)
+```
+
+Every number comes from a source declared in `deck.tsx` (`fact("id")`, `csv("name")`, `json("name")`); a missing id fails the
+build and the speaker notes list where each number came from. See `slide-decks/basic` and `.specs/features/slides/`.
+`spinagram deck deck.yaml` keeps building the diagram HTML deck.
+
 ## Outputs
 
 | Format | What you get |
@@ -148,6 +182,7 @@ reference architectures styled only with CSS.
 | `figma` | Figma Plugin-API scripts that build native, editable nodes |
 | `figjam` | A FigJam board with connectors bound to the boxes |
 | `excalidraw` | An editable Excalidraw scene: native shapes, arrows bound to the boxes, embedded icons |
+| `html` | One self-contained page: the SVG with pan, zoom and clickable links (a service search for homelab diagrams) |
 
 ## Learn more
 
@@ -180,3 +215,12 @@ cd docs && bun install && bun run dev  # docs at http://localhost:3000
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each release. spinagram is released under the
 [MIT License](LICENSE). Icon packs are downloaded from their upstream projects on first use and keep
 their own licenses (listed by `spinagram icons list`).
+
+### Credits
+
+The homelab diagram type is based on [Goblinmine/homelab-diagram](https://github.com/Goblinmine/homelab-diagram)
+by Goblinmine (MIT). Its design, palette, example lab and glyph icons are used under that license, which ships at
+[`src/spinagram/themes/homelab/icons/LICENSE`](src/spinagram/themes/homelab/icons/LICENSE). The light mode and the
+HTML page follow that project's open pull requests
+[#4](https://github.com/Goblinmine/homelab-diagram/pull/4) by 01Petard and
+[#6](https://github.com/Goblinmine/homelab-diagram/pull/6) by trapplab.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import runpy
 from contextlib import nullcontext
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,11 @@ _NODE_KEYS = {"id", "kind", "x", "y", "w", "h", "title", "text", "lines", "style
 _NODE_EXTRA = {"weight", "font", "variant",  # kind: text options; kind: note variant
                "fit", "min_scale", "break_on",  # text fitting
                "badges",  # corner badge icons
-               "size", "role", "max_width"}  # free labels
+               "size", "role", "max_width",  # free labels
+               "href",  # a link target (http, https, mailto, relative)
+               "tab_w", "tab_h",  # kind: folder tab size (variant: disk hdd | ssd | nvme)
+               "tracking",  # free labels: letter spacing (em)
+               "inside"}  # the card a free label belongs to (check keeps it within the card)
 _SNAKE_KEYS = {"steps", "cols", "y", "h", "x", "w", "gap", "row_gap", "zones", "mode", "chain"}
 _CONTAINER_KEYS = {"x", "y", "gap", "same_size", "max_width", "same_icon_size", "zone", "align", "cols",
                    "same_text_scale"}
@@ -77,7 +82,17 @@ def _node(d: Diagram, n: dict, data: dict[str, Any]) -> None:
         g.children.append(node.id)
 
 
+DIAGRAM_TYPES = ("diagram", "homelab")  # the top-level ``type:`` values; no type is a plain diagram
+
+
 def from_dict(data: dict[str, Any], base_dir: Path | None = None) -> Diagram:
+    kind = data.get("type")
+    if kind is not None and kind not in DIAGRAM_TYPES:
+        raise ValueError(f"unknown diagram type {kind!r}; use {' or '.join(DIAGRAM_TYPES)}")
+    if kind == "homelab":  # the inventory builder; imported on use so plain diagrams never load it
+        from .homelab.builder import from_yaml
+
+        return from_yaml(data, base_dir)
     for req in ("id", "title"):
         if req not in data:
             raise ValueError(f"diagram is missing required key {req!r}")
@@ -87,7 +102,9 @@ def from_dict(data: dict[str, Any], base_dir: Path | None = None) -> Diagram:
                 meta=dict(data.get("meta") or {}), css=data.get("css"),
                 stylesheets=[str(x) for x in (data.get("stylesheets") or [])],
                 category=data.get("category"), output=data.get("output"), requires=data.get("requires"),
-                tags=data["tags"] if data.get("tags") is not None else [], origin=data.get("origin", "canvas"))
+                tags=data["tags"] if data.get("tags") is not None else [], origin=data.get("origin", "canvas"), edge_route=data.get("edge_route"),
+                canvas=tuple(float(v) for v in data["canvas"]) if data.get("canvas") is not None else None,
+                theme=data.get("theme"))
     if data.get("layout") is not None:
         lay = data["layout"]
         d.layout = {"engine": lay} if isinstance(lay, str) else dict(lay)
@@ -199,7 +216,10 @@ def _annotations(d: Diagram, data: dict[str, Any]) -> None:
     """``annotations: {legend: {...}, steps: [...], callouts: [...]}`` through the Python builders (same checks)."""
     for n in d.nodes:
         variant = n.extra.get("variant")
-        if variant is not None:
+        if variant is not None and n.kind == "disk":  # disk symbols: hdd | ssd | nvme
+            if variant not in ("hdd", "ssd", "nvme"):
+                raise ValueError(f"{d.id}: node {n.id!r} variant {variant!r}; disks take one of hdd, ssd, nvme")
+        elif variant is not None:
             if n.kind != "note" or variant not in NOTE_VARIANTS:
                 raise ValueError(f"{d.id}: node {n.id!r} variant {variant!r}; notes take one of "
                                  f"{', '.join(NOTE_VARIANTS)}")
@@ -340,8 +360,13 @@ def load(path: str | Path) -> list[Diagram]:
     raise ValueError(f"unsupported spec file {p}")
 
 
+_EXACT = ContextVar("spinagram_dump_exact", default=False)
+
+
 def _clean(v: Any) -> Any:
     if isinstance(v, float):
+        if _EXACT.get():
+            return v
         return round(v, 1) if v != int(v) else int(v)
     if isinstance(v, (list, tuple)):
         return [_clean(x) for x in v]
@@ -394,11 +419,20 @@ def _ends(e: Edge) -> tuple[str, str]:
     return str(e.src).partition(".")[0], str(e.dst).partition(".")[0]
 
 
-def dump(d: Diagram) -> dict[str, Any]:
+def dump(d: Diagram, exact: bool = False) -> dict[str, Any]:
     """An explicit, coordinate-complete spec for ``d`` (``layout``/``groups`` are dropped: zones carry them).
 
-    Used by ``spinagram layout`` to freeze an automatic layout for hand-tuning.
+    Used by ``spinagram layout`` to freeze an automatic layout for hand-tuning. ``exact`` keeps every float as is
+    (no rounding to one decimal): the model JSON that the Rust homelab expansion is compared against.
     """
+    token = _EXACT.set(exact)
+    try:
+        return _dump(d)
+    finally:
+        _EXACT.reset(token)
+
+
+def _dump(d: Diagram) -> dict[str, Any]:
     from dataclasses import asdict, fields
 
     from .model import Container as _C, Edge as _E, Node as _N, Zone as _Z
@@ -411,6 +445,12 @@ def dump(d: Diagram) -> dict[str, Any]:
         out["category"] = d.category
     if d.origin != "canvas":
         out["origin"] = d.origin
+    if d.edge_route is not None:
+        out["edge_route"] = d.edge_route
+    if d.canvas is not None:
+        out["canvas"] = [d.canvas[0], d.canvas[1]]
+    if d.theme is not None:
+        out["theme"] = d.theme
     if d.tags:
         out["tags"] = list(d.tags)
     if d.meta:

@@ -7,7 +7,8 @@ parity checks compare against, and runs with `SPINAGRAM_RUST=0`.
 | Crate | What it is |
 |---|---|
 | `spinagram-core` | Pure Rust library: font metrics, text measurement, wrapping and fitting (ported from `text.py` and `engine/textfit.py`), orthogonal edge routing (ported from `autolayout/route.py`), the scene model and SVG drawing (ported from `backends/svg.py`) PNG rendering with resvg, and CSS selector matching with the cascade (ported from `css.py`) |
-| `spinagram-wasm` | `wasm-bindgen` exports of the same core for the browser: `renderSvg`, `reroute`, `applyOps`, `srcmap`, `registerFont`, `registerFile`. The editor canvas runs it in a Web Worker |
+| `spinagram-wasm` | `wasm-bindgen` exports of the same core for the browser: `renderSvg`, `reroute`, `applyOps`, `srcmap`, `registerFont`, `registerFile`, `htmlPage`; with the opt-in `homelab` feature also `validateHomelab` and `expandHomelab` (an inventory to the same spec the server expands; about 240 KB gzipped more, so the editor build leaves it out and the bun tests build it in). The editor canvas runs it in a Web Worker |
+| `spinagram-homelab` | Homelab diagrams (`spinagram/homelab/`): the inventory model, `load` and `validate` with Python's error messages (`inventory.py`), the packer `plan()` with the sizing helpers of `blocks.py` and `flow.py` (`place.py`). Depends on `spinagram-core` without default features (no PNG, wasm-friendly); no PyO3. The theme crosses as JSON, so the crate never reads theme files. The JSON schema of the inventory is `rust/schema/homelab.schema.json` |
 | `spinagram-core-py` | PyO3 bindings, compiled into the `spinagram` wheel as `spinagram._core` (root `pyproject.toml`, `[tool.maturin]`) |
 
 ## Build and try it
@@ -84,6 +85,7 @@ its byte range. The scene JSON lists `zones` and `containers` so the canvas know
 | Scene and SVG | `scene_roundtrip(json)`, `svg_draw(json)` | `spinagram.backends.svg.to_svg` |
 | PNG | `render_png(svg, width, height, scale, font_files)` | `spinagram.backends.png.PngBackend` |
 | CSS | `css_cascade(tree_json, rules_json)`, `css_select(tree_json, selectors)` | `spinagram.css.compute`, `select`, `inspect` |
+| Homelab inventory, plan and expansion | `homelab_validate(inventory_json)`, `homelab_plan(inventory_json, theme_json, width, unredacted)`, `homelab_expand(inventory_json, theme_json, width, unredacted, reserved)` | harness only (`bench/homelab_parity.py`); `homelab.expand.expand` draws in Rust when the core is active (`SPINAGRAM_RUST=0`: Python) |
 
 ### Routing slice
 
@@ -156,6 +158,7 @@ symbols for this reason; add or remove one when it breaks again). Linux and CI a
 | `bench/route_parity.py` | Records every `route()` call made while building the examples (57 calls) plus 2,500 seeded random scenarios, requires identical point lists, prints `N of N identical` and a timing table. Exits 1 on any difference. |
 | `bench/svg_png_parity.py` | SVG byte identity per font mode over every example scene (48), PNG similarity against Chromium per example (skipped without Chromium or with `--svg-only`), and timings. Exits 1 on any SVG difference or similarity breach. |
 | `bench/css_parity.py` | `inspect()` and `styles()` across modes for every example (48) and 1,200 seeded random (diagram, stylesheet) pairs using every selector feature and `var()` form (errors must match too), then timings on a 561-element, 200-rule diagram. Exits 1 on any difference. |
+| `bench/homelab_parity.py` | `--schema`: `inventory.load` against `homelab_validate` on the 3 examples, seeded random inventories and seeded mutations (a wrong type, an unknown key, a dangling reference; the error text must match). `--plan`: `place.plan_json(place.plan(..))` against `homelab_plan` on the examples (3 canvas widths, redacted or not, both themes) and seeded random labs (switch trees, SFP and LACP ports, gutters, zones, flows). Compares parsed JSON, prints `N of N identical`, exits 1 on any difference. Needs the core active (the Python reference then measures with the same core). `--model`: `yaml_io.dump(h, exact=True)` of the Python-expanded diagram against `homelab_expand` (`zones`, `nodes`, `edges`, `canvas`, services; the same labs as `--plan`). `--write-fixtures` rewrites the crate's test data |
 | `bench/parity.py` | Text widths, fits and speed against Pillow (the text slice). |
 | `bench/render_all.sh` | Renders every example to SVG; two runs, or `SPINAGRAM_RUST=0` versus the default, must give `diff -r` with no output. |
 

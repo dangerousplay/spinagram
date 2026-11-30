@@ -110,6 +110,36 @@ pub struct FileAccess {
     roots: Vec<std::path::PathBuf>,
 }
 
+/// A polyline with rounded bends as an SVG path: lines, with a quadratic curve around every interior point (see
+/// `spinagram.scene.rounded_segments`, the reference): the radius is clamped to half of the shorter adjacent segment.
+fn rounded_path(points: &[[f64; 2]], radius: f64) -> String {
+    let mut pts: Vec<[f64; 2]> = Vec::new();
+    for p in points {
+        if pts.last().is_none_or(|q| (p[0] - q[0]).abs() > 1e-9 || (p[1] - q[1]).abs() > 1e-9) {
+            pts.push(*p);
+        }
+    }
+    let mut out = format!("M {},{}", f1(pts[0][0]), f1(pts[0][1]));
+    for i in 1..pts.len().saturating_sub(1) {
+        let (a, b, c) = (pts[i - 1], pts[i], pts[i + 1]);
+        let l1 = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt();
+        let l2 = ((c[0] - b[0]).powi(2) + (c[1] - b[1]).powi(2)).sqrt();
+        let cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+        let r = radius.min(l1 / 2.0).min(l2 / 2.0);
+        if r < 0.5 || cross.abs() < 1e-9 {
+            let _ = write!(out, " L {},{}", f1(b[0]), f1(b[1]));
+            continue;
+        }
+        let _ = write!(out, " L {},{}", f1(b[0] - (b[0] - a[0]) / l1 * r), f1(b[1] - (b[1] - a[1]) / l1 * r));
+        let _ = write!(out, " Q {},{} {},{}", f1(b[0]), f1(b[1]), f1(b[0] + (c[0] - b[0]) / l2 * r), f1(b[1] + (c[1] - b[1]) / l2 * r));
+    }
+    if pts.len() > 1 {
+        let l = pts[pts.len() - 1];
+        let _ = write!(out, " L {},{}", f1(l[0]), f1(l[1]));
+    }
+    out
+}
+
 impl FileAccess {
     /// No file on disk: only registered files can be embedded.
     #[must_use]
@@ -306,6 +336,10 @@ impl<'a> Writer<'a> {
     /// Group what an item drew since `mark` per layer as `<g data-id>` (CTR-01). The first layer written carries
     /// the item id; later layers add `@mid` or `@front` so every `data-id` is unique.
     fn wrap(&mut self, item_id: &str, mark: [usize; 3]) {
+        self.wrap_link(item_id, mark, None);
+    }
+
+    fn wrap_link(&mut self, item_id: &str, mark: [usize; 3], href: Option<&str>) {
         let mut first = true;
         for (i, name) in ["back", "mid", "front"].into_iter().enumerate() {
             let layer = match i {
@@ -316,7 +350,10 @@ impl<'a> Writer<'a> {
             if layer.len() > mark[i] {
                 let key = if first { item_id.to_string() } else { format!("{item_id}@{name}") };
                 first = false;
-                let inner: String = layer.drain(mark[i]..).collect();
+                let mut inner: String = layer.drain(mark[i]..).collect();
+                if let Some(h) = href {
+                    inner = format!("<a href=\"{}\">{inner}</a>", attr(h));
+                }
                 layer.push(format!("<g data-id=\"{}\">{inner}</g>", attr(&key)));
             }
         }
@@ -465,7 +502,7 @@ impl<'a> Writer<'a> {
     fn shape(&mut self, s: &Shape) -> Result<(), DrawError> {
         let mark = self.mark();
         self.shape_body(s)?;
-        self.wrap(&s.id, mark);
+        self.wrap_link(&s.id, mark, s.href.as_deref());
         Ok(())
     }
 
@@ -531,9 +568,16 @@ impl<'a> Writer<'a> {
                 return Err(DrawError::Curve(c.id.clone()));
             };
             format!("M{},{} Q{},{} {},{}", f1(p1[0]), f1(p1[1]), f1(p2[0]), f1(p2[1]), f1(p3[0]), f1(p3[1]))
+        } else if c.route == ConnectorRoute::Poly && c.corner_radius > 0.0 {
+            rounded_path(&c.points, c.corner_radius)
         } else {
             let pts: Vec<String> = c.points.iter().map(|p| format!("{},{}", f1(p[0]), f1(p[1]))).collect();
             format!("M{}", pts.join(" L"))
+        };
+        let smooth = if c.route == ConnectorRoute::Poly && c.corner_radius > 0.0 {
+            if c.dashed || c.dash.is_some() { " stroke-linejoin=\"round\"" } else { " stroke-linejoin=\"round\" stroke-linecap=\"round\"" }
+        } else {
+            ""
         };
         let mut ends = String::new();
         if c.arrow_end {
@@ -544,7 +588,11 @@ impl<'a> Writer<'a> {
         }
         let op = if c.opacity < 1.0 { format!(" opacity=\"{}\"", g(c.opacity)) } else { String::new() };
         let mark = self.mark();
-        self.mid.push(format!("<path d=\"{d}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\"{}{op}{ends}/>",
+        if let Some(casing) = &c.casing {
+            self.mid.push(format!("<path d=\"{d}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\"{smooth}{op}/>",
+                                  attr(casing), g(c.casing_width)));
+        }
+        self.mid.push(format!("<path d=\"{d}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\"{smooth}{}{op}{ends}/>",
                               attr(&c.color), g(c.width), dash(c.dashed, c.dash.as_deref())));
         self.wrap(&c.id, mark);
         if let Some(crate::scene::TaggedShape::Shape(label)) = &c.label {
@@ -603,7 +651,7 @@ impl<'a> Writer<'a> {
     fn text_item(&mut self, it: &Text) {
         let mark = self.mark();
         self.text_item_body(it);
-        self.wrap(&it.id, mark);
+        self.wrap_link(&it.id, mark, it.href.as_deref());
     }
 
     fn text_item_body(&mut self, it: &Text) {
@@ -852,6 +900,18 @@ second</title></polygon>"##);
         assert_eq!(d.mid, r##"<path d="M0.0,0.0 L50.0,0.0 L50.0,5.0" fill="none" stroke="#112233" stroke-width="1.5" stroke-dasharray="10 7" marker-end="url(#m112233)" marker-start="url(#m112233)"/><path d="M0.0,10.0 L50.0,10.0 L50.0,15.0" fill="none" stroke="#aa00ff" stroke-width="1.5" stroke-dasharray="3 3" marker-start="url(#mopen-arrow-aa00ff)"/><path d="M0.0,20.0 L50.0,20.0 L50.0,25.0" fill="none" stroke="#112233" stroke-width="1.5" marker-end="url(#m112233)" marker-start="url(#mdiamond-112233)"/><path d="M0.0,30.0 L50.0,30.0 L50.0,35.0" fill="none" stroke="#aa00ff" stroke-width="1.5" stroke-dasharray="10 7" marker-start="url(#mopen-diamond-aa00ff)"/><path d="M0.0,40.0 L50.0,40.0 L50.0,45.0" fill="none" stroke="#112233" stroke-width="1.5" opacity="0.8" marker-end="url(#mcircle-112233)" marker-start="url(#mcircle-112233)"/><path d="M0.0,50.0 L50.0,50.0 L50.0,55.0" fill="none" stroke="#aa00ff" stroke-width="1.5" marker-start="url(#mbar-aa00ff)"/><path d="M0.0,60.0 L50.0,60.0 L50.0,65.0" fill="none" stroke="#112233" stroke-width="1.5" stroke-dasharray="10 7" marker-end="url(#m112233)" marker-start="url(#m112233)"/>"##);
         assert_eq!(d.front, r"");
         assert_eq!(chars(&d), r"");
+    }
+
+    #[test]
+    fn casing_is_a_wider_under_stroke_on_the_same_path() {
+        let d = drawn(r##"{"version": 1, "id": "S", "title": "T", "slug": "s", "width": 400, "height": 300, "background": "#fff", "items": [{"type": "connector", "id": "c0", "points": [[0, 0], [100, 0], [100, 40]], "route": "poly", "color": "#112233", "width": 2, "dashed": false, "arrow_start": false, "arrow_end": false, "src": null, "dst": null, "label": null, "dash": null, "marker_start": "arrow", "marker_end": "arrow", "opacity": 1.0, "casing": "#aabbcc", "casing_width": 8}], "item_facts": {}, "sources": [], "meta_tooltips": {}}"##);
+        assert_eq!(d.mid, r##"<path d="M0.0,0.0 L100.0,0.0 L100.0,40.0" fill="none" stroke="#aabbcc" stroke-width="8"/><path d="M0.0,0.0 L100.0,0.0 L100.0,40.0" fill="none" stroke="#112233" stroke-width="2"/>"##);
+    }
+
+    #[test]
+    fn rounded_poly_connector_uses_quadratic_bends_and_round_joins() {
+        let d = drawn(r##"{"version": 1, "id": "S", "title": "T", "slug": "s", "width": 400, "height": 300, "background": "#fff", "items": [{"type": "connector", "id": "c0", "points": [[0, 0], [100, 0], [100, 12]], "route": "poly", "color": "#112233", "width": 2, "dashed": false, "arrow_start": false, "arrow_end": false, "src": null, "dst": null, "label": null, "dash": null, "marker_start": "arrow", "marker_end": "arrow", "opacity": 1.0, "corner_radius": 40}, {"type": "connector", "id": "c1", "points": [[0, 20], [50, 20], [50, 60]], "route": "poly", "color": "#112233", "width": 2, "dashed": true, "arrow_start": false, "arrow_end": false, "src": null, "dst": null, "label": null, "dash": null, "marker_start": "arrow", "marker_end": "arrow", "opacity": 1.0, "corner_radius": 10}], "item_facts": {}, "sources": [], "meta_tooltips": {}}"##);
+        assert_eq!(d.mid, r##"<path d="M 0.0,0.0 L 94.0,0.0 Q 100.0,0.0 100.0,6.0 L 100.0,12.0" fill="none" stroke="#112233" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M 0.0,20.0 L 40.0,20.0 Q 50.0,20.0 50.0,30.0 L 50.0,60.0" fill="none" stroke="#112233" stroke-width="2" stroke-linejoin="round" stroke-dasharray="10 7"/>"##);
     }
 
     #[test]

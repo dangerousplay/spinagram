@@ -1,0 +1,955 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeckIr",
+  "description": "The whole deck.",
+  "type": "object",
+  "properties": {
+    "findings": {
+      "description": "QA and build findings.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      }
+    },
+    "fonts": {
+      "description": "Registered fonts.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FontFace"
+      }
+    },
+    "slides": {
+      "description": "Slides in deck order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SlideIr"
+      }
+    },
+    "theme": {
+      "description": "Theme name.",
+      "type": "string"
+    },
+    "version": {
+      "description": "Schema version.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "slides",
+    "theme",
+    "fonts",
+    "findings"
+  ],
+  "$defs": {
+    "Border": {
+      "description": "The four border sides.",
+      "type": "object",
+      "properties": {
+        "bottom": {
+          "description": "Bottom side.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edge"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "left": {
+          "description": "Left side.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edge"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "right": {
+          "description": "Right side.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edge"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "top": {
+          "description": "Top side.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edge"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Color": {
+      "description": "An sRGB colour with alpha in `0..=1`.",
+      "type": "object",
+      "properties": {
+        "a": {
+          "description": "Alpha.",
+          "type": "number",
+          "format": "float"
+        },
+        "b": {
+          "description": "Blue.",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "g": {
+          "description": "Green.",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "r": {
+          "description": "Red.",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "r",
+        "g",
+        "b",
+        "a"
+      ]
+    },
+    "CssReport": {
+      "description": "What the stylesheet declared that the MVP does not export.",
+      "type": "object",
+      "properties": {
+        "keyframes": {
+          "description": "`@keyframes` names.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "transitions": {
+          "description": "Number of `transition` declarations.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "unsupported": {
+          "description": "Unsupported declarations by element.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnsupportedCss"
+          }
+        }
+      },
+      "required": [
+        "keyframes",
+        "transitions",
+        "unsupported"
+      ]
+    },
+    "Edge": {
+      "description": "One border side.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "Colour.",
+          "$ref": "#/$defs/Color"
+        },
+        "style": {
+          "description": "Style.",
+          "$ref": "#/$defs/LineStyle"
+        },
+        "width": {
+          "description": "Width in px.",
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "width",
+        "color",
+        "style"
+      ]
+    },
+    "ExportMode": {
+      "description": "How the exporter must treat a node.",
+      "oneOf": [
+        {
+          "description": "Native shapes and text; unsupported CSS fails the build.",
+          "type": "string",
+          "const": "native"
+        },
+        {
+          "description": "Deliberate picture (`data-export=\"image\"`).",
+          "type": "string",
+          "const": "image"
+        }
+      ]
+    },
+    "Finding": {
+      "description": "One QA result.",
+      "type": "object",
+      "properties": {
+        "element": {
+          "description": "Element id, when the finding is about one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "Human readable message.",
+          "type": "string"
+        },
+        "rect": {
+          "description": "Position in slide pixels, when known.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rule": {
+          "description": "Rule name, e.g. `text-overlap`.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "Severity.",
+          "$ref": "#/$defs/Severity"
+        },
+        "slide": {
+          "description": "Slide id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "severity",
+        "slide",
+        "message"
+      ]
+    },
+    "FontFace": {
+      "description": "A font the deck registered.",
+      "type": "object",
+      "properties": {
+        "family": {
+          "description": "Family name.",
+          "type": "string"
+        },
+        "italic": {
+          "description": "Italic.",
+          "type": "boolean"
+        },
+        "weight": {
+          "description": "Weight.",
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "family",
+        "weight",
+        "italic"
+      ]
+    },
+    "IrNode": {
+      "description": "One element of a slide. `id`, `transform` and `opacity` are mandatory: they are the animation seams.",
+      "type": "object",
+      "properties": {
+        "border": {
+          "description": "Border sides.",
+          "$ref": "#/$defs/Border"
+        },
+        "class": {
+          "description": "`class` attribute.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clip": {
+          "description": "Rectangle the node clips its content to (`overflow: hidden`), absolute.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "description": "Kind specific payload (chart spec, diagram source, ...)."
+        },
+        "export": {
+          "description": "Export treatment.",
+          "$ref": "#/$defs/ExportMode"
+        },
+        "fills": {
+          "description": "Background fills, bottom first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Paint"
+          }
+        },
+        "id": {
+          "description": "Stable identity across renders and across time.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What the node is.",
+          "$ref": "#/$defs/NodeKind"
+        },
+        "opacity": {
+          "description": "Opacity `0..=1`.",
+          "type": "number",
+          "format": "float"
+        },
+        "parent": {
+          "description": "Parent node id; `None` for the slide root.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "radii": {
+          "description": "Corner radii.",
+          "$ref": "#/$defs/Radii"
+        },
+        "rect": {
+          "description": "Border box in slide pixels.",
+          "$ref": "#/$defs/Rect"
+        },
+        "shadows": {
+          "description": "Box shadows.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shadow"
+          }
+        },
+        "tag": {
+          "description": "HTML tag.",
+          "type": "string"
+        },
+        "text": {
+          "description": "Text lines.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextRun"
+          }
+        },
+        "transform": {
+          "description": "Local transform `[a, b, c, d, e, f]` (identity when none).",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 6,
+          "minItems": 6
+        }
+      },
+      "required": [
+        "id",
+        "tag",
+        "kind",
+        "rect",
+        "transform",
+        "opacity",
+        "fills",
+        "border",
+        "radii",
+        "shadows",
+        "text",
+        "export"
+      ]
+    },
+    "LineStyle": {
+      "description": "Border line style.",
+      "oneOf": [
+        {
+          "description": "Continuous.",
+          "type": "string",
+          "const": "solid"
+        },
+        {
+          "description": "Dashes.",
+          "type": "string",
+          "const": "dashed"
+        },
+        {
+          "description": "Dots.",
+          "type": "string",
+          "const": "dotted"
+        }
+      ]
+    },
+    "NodeKind": {
+      "description": "What a node is.",
+      "oneOf": [
+        {
+          "description": "A plain box.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "box"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "A box whose content is text runs.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "text"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "A `<table>`.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "table"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "A `<td>` or `<th>`.",
+          "type": "object",
+          "properties": {
+            "col": {
+              "description": "Zero-based column.",
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "row": {
+              "description": "Zero-based row.",
+              "type": "integer",
+              "format": "uint",
+              "minimum": 0
+            },
+            "type": {
+              "type": "string",
+              "const": "cell"
+            }
+          },
+          "required": [
+            "type",
+            "row",
+            "col"
+          ]
+        },
+        {
+          "description": "A picture.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "image"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "An icon (picture resolved by the icon resolver).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "icon"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "A chart placeholder; payload in `data`.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "chart"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "A diagram placeholder; payload in `data`.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "diagram"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "The \"EXAMPLE\" badge of example data.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "badge"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Paint": {
+      "description": "What fills a shape. Gradients are kept so `check` can name them and `data-export=\"image\"` can rasterise them.",
+      "oneOf": [
+        {
+          "description": "One colour.",
+          "type": "object",
+          "properties": {
+            "color": {
+              "description": "The colour.",
+              "$ref": "#/$defs/Color"
+            },
+            "type": {
+              "type": "string",
+              "const": "solid"
+            }
+          },
+          "required": [
+            "type",
+            "color"
+          ]
+        },
+        {
+          "description": "A linear gradient (not exportable as a native fill).",
+          "type": "object",
+          "properties": {
+            "angle": {
+              "description": "Angle in degrees, CSS convention.",
+              "type": "number",
+              "format": "float"
+            },
+            "stops": {
+              "description": "The stops.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Stop"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "linear"
+            }
+          },
+          "required": [
+            "type",
+            "angle",
+            "stops"
+          ]
+        },
+        {
+          "description": "A radial gradient (not exportable as a native fill).",
+          "type": "object",
+          "properties": {
+            "stops": {
+              "description": "The stops.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Stop"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "radial"
+            }
+          },
+          "required": [
+            "type",
+            "stops"
+          ]
+        },
+        {
+          "description": "A picture fill.",
+          "type": "object",
+          "properties": {
+            "src": {
+              "description": "The source reference.",
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "image"
+            }
+          },
+          "required": [
+            "type",
+            "src"
+          ]
+        }
+      ]
+    },
+    "Provenance": {
+      "description": "Where a number on a slide came from.",
+      "type": "object",
+      "properties": {
+        "example": {
+          "description": "The source is marked `example: true`.",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "Key inside the source.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Source kind: `facts`, `csv` or `json`.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Source id declared in `deck.tsx`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The formatted value shown.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "id",
+        "kind",
+        "value",
+        "example"
+      ]
+    },
+    "Radii": {
+      "description": "Corner radii in px, clockwise from the top left.",
+      "type": "object",
+      "properties": {
+        "bl": {
+          "description": "Bottom left.",
+          "type": "number",
+          "format": "float"
+        },
+        "br": {
+          "description": "Bottom right.",
+          "type": "number",
+          "format": "float"
+        },
+        "tl": {
+          "description": "Top left.",
+          "type": "number",
+          "format": "float"
+        },
+        "tr": {
+          "description": "Top right.",
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "tl",
+        "tr",
+        "br",
+        "bl"
+      ]
+    },
+    "Rect": {
+      "description": "An axis-aligned rectangle in slide pixels.",
+      "type": "object",
+      "properties": {
+        "h": {
+          "description": "Height.",
+          "type": "number",
+          "format": "float"
+        },
+        "w": {
+          "description": "Width.",
+          "type": "number",
+          "format": "float"
+        },
+        "x": {
+          "description": "Left edge.",
+          "type": "number",
+          "format": "float"
+        },
+        "y": {
+          "description": "Top edge.",
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    "Severity": {
+      "description": "Finding severity.",
+      "oneOf": [
+        {
+          "description": "Fails `deck check`.",
+          "type": "string",
+          "const": "error"
+        },
+        {
+          "description": "Reported, exit code stays 0.",
+          "type": "string",
+          "const": "warning"
+        },
+        {
+          "description": "Informational.",
+          "type": "string",
+          "const": "info"
+        }
+      ]
+    },
+    "Shadow": {
+      "description": "A box shadow.",
+      "type": "object",
+      "properties": {
+        "blur": {
+          "description": "Blur radius.",
+          "type": "number",
+          "format": "float"
+        },
+        "color": {
+          "description": "Colour.",
+          "$ref": "#/$defs/Color"
+        },
+        "dx": {
+          "description": "Horizontal offset.",
+          "type": "number",
+          "format": "float"
+        },
+        "dy": {
+          "description": "Vertical offset.",
+          "type": "number",
+          "format": "float"
+        },
+        "spread": {
+          "description": "Spread: how far the shadow's box grows on every side before the blur (CSS `box-shadow` fourth length).",
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        }
+      },
+      "required": [
+        "dx",
+        "dy",
+        "blur",
+        "color"
+      ]
+    },
+    "SlideIr": {
+      "description": "One slide.",
+      "type": "object",
+      "properties": {
+        "css": {
+          "description": "CSS report.",
+          "$ref": "#/$defs/CssReport"
+        },
+        "height": {
+          "description": "Height, always [`SLIDE_HEIGHT`].",
+          "type": "number",
+          "format": "float"
+        },
+        "id": {
+          "description": "Slide id from `deck.tsx`.",
+          "type": "string"
+        },
+        "nodes": {
+          "description": "Nodes in paint order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IrNode"
+          }
+        },
+        "notes": {
+          "description": "Speaker notes.",
+          "type": "string"
+        },
+        "provenance": {
+          "description": "Where each number came from.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Provenance"
+          }
+        },
+        "t_ms": {
+          "description": "The time this IR was rendered at (0 in the MVP).",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "width": {
+          "description": "Width, always [`SLIDE_WIDTH`].",
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "id",
+        "width",
+        "height",
+        "t_ms",
+        "nodes",
+        "notes",
+        "provenance",
+        "css"
+      ]
+    },
+    "Stop": {
+      "description": "One gradient stop.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "Colour at the stop.",
+          "$ref": "#/$defs/Color"
+        },
+        "offset": {
+          "description": "Position `0..=1`.",
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "offset",
+        "color"
+      ]
+    },
+    "TextRun": {
+      "description": "One line of text with one style.",
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "description": "Distance from the top of `rect` to the baseline.",
+          "type": "number",
+          "format": "float"
+        },
+        "color": {
+          "description": "Text colour.",
+          "$ref": "#/$defs/Color"
+        },
+        "family": {
+          "description": "Font family name.",
+          "type": "string"
+        },
+        "italic": {
+          "description": "Italic.",
+          "type": "boolean"
+        },
+        "letter_spacing": {
+          "description": "Letter spacing in px.",
+          "type": "number",
+          "format": "float"
+        },
+        "line": {
+          "description": "Zero-based line index inside the node.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "rect": {
+          "description": "Line box of the run.",
+          "$ref": "#/$defs/Rect"
+        },
+        "size": {
+          "description": "Font size in px.",
+          "type": "number",
+          "format": "float"
+        },
+        "text": {
+          "description": "The characters of the line.",
+          "type": "string"
+        },
+        "weight": {
+          "description": "Weight `100..=900`.",
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "text",
+        "rect",
+        "line",
+        "family",
+        "size",
+        "weight",
+        "italic",
+        "color",
+        "letter_spacing",
+        "baseline"
+      ]
+    },
+    "UnsupportedCss": {
+      "description": "CSS the exporter cannot make native.",
+      "type": "object",
+      "properties": {
+        "class": {
+          "description": "The class whose rule declared it (`blur-sm`, `bg-linear-to-r`), when a class selector carries it: the lint names the class.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "element": {
+          "description": "Element id.",
+          "type": "string"
+        },
+        "property": {
+          "description": "CSS property.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element",
+        "property"
+      ]
+    }
+  }
+}

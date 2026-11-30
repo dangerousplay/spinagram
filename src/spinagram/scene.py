@@ -4,7 +4,7 @@ Backends read only these types. Items are drawn in list order (back to front).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .theme import FontRef
@@ -103,6 +103,9 @@ class Shape:
     shadow: tuple | None = None        # (dx, dy, blur, colour, alpha) drop shadow (CSS box-shadow)
     fill_opacity: float = 1.0          # alpha of the fill only (CSS fill-opacity)
     cap: str | None = None             # stroke line cap: None (butt) | round (dotted outlines)
+    tab: tuple[float, float] | None = None  # folder cards: (tab width, tab height); top anchors past the tab sit lower
+    href: str | None = None            # link target (http, https, mailto or relative); None: not a link
+    href: str | None = None            # link target (http, https, mailto or relative); None: not a link
 
     def anchor(self, side: str, frac: float = 0.5) -> Point:
         x, y, w, h = self.x, self.y, self.w, self.h
@@ -110,6 +113,15 @@ class Shape:
             pts = {"top": (x + w / 2, y), "bottom": (x + w / 2, y + h), "left": (x, y + h / 2),
                    "right": (x + w, y + h / 2)}
             return pts.get(side, (x + w / 2, y + h / 2))
+        if self.kind == "cloud" and side in ("left", "right", "top", "bottom"):  # on the outline, not the box
+            from .shapes import cloud_edge
+
+            pos = y + h * frac if side in ("left", "right") else x + w * frac
+            e = cloud_edge(x, y, w, h, side, pos)
+            if e is not None:
+                return (e, pos) if side in ("left", "right") else (pos, e)
+        if self.tab is not None and side == "top" and w * frac > self.tab[0]:  # folder body, right of the tab
+            return (x + w * frac, y + self.tab[1])
         return {"top": (x + w * frac, y), "bottom": (x + w * frac, y + h), "left": (x, y + h * frac),
                 "right": (x + w, y + h * frac)}.get(side, (x + w / 2, y + h / 2))
 
@@ -139,6 +151,18 @@ class Connector:
     marker_start: str = "arrow"        # arrow | open-arrow | diamond | open-diamond | circle | bar | none
     marker_end: str = "arrow"
     opacity: float = 1.0
+    corner_radius: float = 0.0         # route="poly": rounded bends (px, clamped to half of the shorter adjacent segment); 0 = sharp
+    casing: str | None = None          # colour of a wider under-stroke on the same path (trunk cable look)
+    casing_width: float = 0.0          # px of that under-stroke
+
+
+
+def casing_under(c: "Connector") -> "Connector | None":
+    """The under-stroke of a cased connector (same path, casing colour and width, no heads, label or bindings), else None."""
+    if not c.casing:
+        return None
+    return replace(c, id=f"{c.id}-casing", color=c.casing, width=c.casing_width, dashed=False, dash=None,
+                   arrow_start=False, arrow_end=False, src=None, dst=None, label=None, casing=None, casing_width=0.0)
 
 
 @dataclass
@@ -150,6 +174,8 @@ class Text:
     anchor: str = "start"      # start | middle | end
     letter_spacing: float = 0
     width: float | None = None
+    href: str | None = None    # link target (http, https, mailto or relative); None: not a link
+    href: str | None = None    # link target (http, https, mailto or relative); None: not a link
 
     @property
     def top(self) -> float:
@@ -236,11 +262,15 @@ class Scene:
     rows: list[tuple[str, list[str], bool]] = field(default_factory=list)  # (row0 | column1, node ids, same_icon_size)
     zone_children: dict[str, list[str]] = field(default_factory=dict)  # zone shape id → child shape ids (declared)
     zone_ids: dict[str, str] = field(default_factory=dict)  # zone shape id (z0) → the id the spec declares (or z0)
+    diagonal_edges: list[str] = field(default_factory=list)  # edges drawn diagonally: no route set and the anchors are not aligned
     not_straight: list[str] = field(default_factory=list)  # straight=True edges that could not be made straight
     icon_sources: dict[str, tuple] = field(default_factory=dict)  # icon name → (resolved ref, source)
     vendor_hints: dict[str, tuple[str, str, str]] = field(default_factory=dict)  # node → (title, vendor ref, icon)
     glyph_mapped: dict[str, str] = field(default_factory=dict)  # char → replacement (theme text.glyph_map)
     text_sizes: dict[str, tuple[float | None, float | None]] = field(default_factory=dict)  # card → (title, body)
+    contained: dict[str, str] = field(default_factory=dict)  # label id → card node id it is declared inside
+    data: dict = field(default_factory=dict)  # extra data for backends (homelab: the service list of the HTML page)
+    view: tuple[float, float, float, float] | None = None  # embedded in a slide: the visible box (x, y, w, h) of the canvas
     text_scale_rows: set[str] = field(default_factory=set)  # rows/columns with same_text_scale on
     version_mismatch: tuple[str, str] | None = None  # (requires, installed) when the spec's pin is not met
 
@@ -269,3 +299,59 @@ class Scene:
                     for c in row:
                         add(c.block)
         return list(seen.values())
+
+
+def item_box(item: Item) -> tuple[float, float, float, float] | None:
+    """The box (x0, y0, x1, y1) an item draws into: shapes, text, connectors (with their labels), lines, images, tables."""
+    from .text import measure
+
+    if isinstance(item, (Shape, Image, TableGrid)):
+        return (item.x, item.y, item.x + item.w, item.y + item.h)
+    if isinstance(item, Line):
+        return (min(item.x1, item.x2), min(item.y1, item.y2), max(item.x1, item.x2), max(item.y1, item.y2))
+    if isinstance(item, Text):
+        b = item.block
+        w = max((measure(ln, b.font) for ln in b.lines), default=0.0)
+        x0 = item.x - (w if item.anchor == "end" else w / 2 if item.anchor == "middle" else 0)
+        return (x0, item.top, x0 + w, item.top + b.height)
+    if isinstance(item, Connector):
+        xs = [p[0] for p in item.points]
+        ys = [p[1] for p in item.points]
+        box = (min(xs), min(ys), max(xs), max(ys))
+        lb = item_box(item.label) if item.label is not None else None
+        return box if lb is None else (min(box[0], lb[0]), min(box[1], lb[1]), max(box[2], lb[2]), max(box[3], lb[3]))
+    return None
+
+
+def embed(scene: Scene, pad: float = 8.0) -> Scene:
+    """The scene as a slide element: no page chrome (bar, title, kicker, footer, logo: the slide owns them), a transparent
+    canvas and a ``view`` cropped to the content, so the diagram fills the element box it is fitted to."""
+    scene.items = [i for i in scene.items if not str(getattr(i, "id", "")).startswith("chrome-")]
+    boxes = [b for b in (item_box(i) for i in scene.items) if b is not None]
+    if boxes:
+        x0, y0 = min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad
+        x1, y1 = max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad
+        scene.view = (x0, y0, x1 - x0, y1 - y0)
+    scene.background = "none"
+    return scene
+
+
+def rounded_segments(points: list, radius: float) -> list[tuple]:
+    """A polyline with rounded bends as drawing commands: ``("M", p)``, ``("L", p)`` and ``("Q", control, p)``. At each interior point
+    the radius is clamped to half of the shorter adjacent segment; collinear and repeated points stay as plain lines."""
+    pts = [p for i, p in enumerate(points) if i == 0 or (abs(p[0] - points[i - 1][0]) > 1e-9 or abs(p[1] - points[i - 1][1]) > 1e-9)]
+    out: list[tuple] = [("M", pts[0])]
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1], pts[i], pts[i + 1]
+        l1 = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+        l2 = ((c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2) ** 0.5
+        cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+        r = min(radius, l1 / 2, l2 / 2)
+        if r < 0.5 or abs(cross) < 1e-9:
+            out.append(("L", b))
+            continue
+        out.append(("L", (b[0] - (b[0] - a[0]) / l1 * r, b[1] - (b[1] - a[1]) / l1 * r)))
+        out.append(("Q", b, (b[0] + (c[0] - b[0]) / l2 * r, b[1] + (c[1] - b[1]) / l2 * r)))
+    if len(pts) > 1:
+        out.append(("L", pts[-1]))
+    return out

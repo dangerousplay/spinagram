@@ -90,6 +90,19 @@ def build(tools: Tools) -> MCPServer:
     def icons_search(query: str, pack: list[str] | None = None, limit: int = 40) -> list[str]:
         return tools.icons_search(query, pack, limit)
 
+    @server.tool(description="Check a React/TSX slide deck folder (under the root): overlaps, off-slide or clipped text, unsupported CSS, "
+                             "missing data ids, palette. Returns slide count, error count and one string per finding, like `deck check`.")
+    @_logged
+    def slide_check(folder: str) -> dict:
+        return tools.slide_check(folder)
+
+    @server.tool(description="Build a slide deck folder to pptx (native, editable), svg (one file per slide) or json into `out` "
+                             "(default <folder>/build); refuses to build while the deck has errors and returns them.")
+    @_logged
+    def deck_build(folder: str, formats: list[str] | None = None, out: str | None = None) -> dict:
+        with writing:
+            return tools.deck_build(folder, formats, out)
+
     for skill in skills.available().values():
         server.resource(f"spinagram://skills/{skill.name}", name=skill.name, description=skill.description,
                         mime_type="text/markdown")(_reader(skill.path / "SKILL.md"))

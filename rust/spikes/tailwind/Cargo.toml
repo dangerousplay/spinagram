@@ -1,0 +1,13 @@
+# Spike workspace for the Tailwind generator comparison (TW3a). NOT a member of rust/Cargo.toml and never shipped.
+[workspace]
+resolver = "2"
+members = ["iron-wasm", "encre-probe", "ironframe-probe", "twrs-probe"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

@@ -47,7 +47,9 @@ def scenes(diagrams: Iterable[Diagram], theme: Theme | str | Path | None = None,
         per_file[str(d.__dict__.get("_source"))] = per_file.get(str(d.__dict__.get("_source")), 0) + 1
     out = []
     for d in diagrams:
-        sc = build_scene(apply_layout(d, th, layout), th)
+        dth = th.for_diagram(d)  # a diagram's preferred theme when none was chosen
+        d.expand(dth)  # derived elements first: layout and the CSS cascade must see them
+        sc = build_scene(apply_layout(d, dth, layout), dth)
         name = None if d.output else _name(d, name_from, per_file)
         if name:
             sc.slug = name

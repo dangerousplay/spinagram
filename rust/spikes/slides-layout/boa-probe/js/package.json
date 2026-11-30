@@ -1,0 +1,9 @@
+{
+  "name": "boa-react-probe",
+  "private": true,
+  "version": "0.0.0",
+  "dependencies": {
+    "react": "19.2.0",
+    "react-reconciler": "0.33.0"
+  }
+}

@@ -11,3 +11,8 @@ src/spinagram/_core.*
 
 # The built web UI (`bun run build` in web/): CI builds it and every wheel and the sdist ship it
 src/spinagram/ui/static/
+/rust/target-slides/
+/rust/target-*/
+
+# tlc-execute run logs (local; they record session details)
+.specs/**/progress.ndjson

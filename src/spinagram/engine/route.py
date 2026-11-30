@@ -77,6 +77,75 @@ def _header_obstacles(a: Shape, b: Shape, c: Connector, headers: dict) -> tuple[
     return out, margin
 
 
+def _hits(p, q, box, pad: float = 4.0) -> bool:
+    """Whether the axis-aligned segment p-q passes through ``box`` (grown by ``pad``)."""
+    x, y, w, h = box
+    x0, x1 = sorted((p[0], q[0]))
+    y0, y1 = sorted((p[1], q[1]))
+    return x0 < x + w + pad and x1 > x - pad and y0 < y + h + pad and y1 > y - pad
+
+
+def center_middle(pts: list, obstacles: list) -> list:
+    """A Z-shaped route (two bends) with its middle segment at the midpoint between the two ends, when that stays clear of every box and
+    between the ends: the router puts it a margin away from the source, which looks lopsided between boxes far apart."""
+    if len(pts) != 4:
+        return pts
+    p0, p1, p2, p3 = pts
+    if p0[1] == p1[1] and p2[1] == p3[1] and p1[0] == p2[0]:  # horizontal, vertical, horizontal
+        m = (p0[0] + p3[0]) / 2
+        if not (min(p0[0], p3[0]) < m < max(p0[0], p3[0])):
+            return pts
+        new = [p0, (m, p0[1]), (m, p3[1]), p3]
+    elif p0[0] == p1[0] and p2[0] == p3[0] and p1[1] == p2[1]:  # vertical, horizontal, vertical
+        m = (p0[1] + p3[1]) / 2
+        if not (min(p0[1], p3[1]) < m < max(p0[1], p3[1])):
+            return pts
+        new = [p0, (p0[0], m), (p3[0], m), p3]
+    else:
+        return pts
+    ends = {tuple(p0), tuple(p3)}
+    for a, b in zip(new, new[1:]):
+        for box in obstacles:
+            inside_end = any(box[0] - 0.5 <= e[0] <= box[0] + box[2] + 0.5 and box[1] - 0.5 <= e[1] <= box[1] + box[3] + 0.5 for e in ends)
+            if not inside_end and _hits(a, b, box):
+                return pts
+    return new
+
+
+U_DEPTH = 36.0  # how far a route that leaves and re-enters on the same side runs from the boxes
+
+
+def deepen_u(pts: list, obstacles: list) -> list:
+    """A U-shaped route (a run with both ends on the same side of the boxes) pushed ``U_DEPTH`` px away from the ends, when clear:
+    the router keeps it a stub margin from the boxes, which reads as hugging them."""
+    if len(pts) != 4:
+        return pts
+    p0, p1, p2, p3 = pts
+    if p0[0] == p1[0] and p2[0] == p3[0] and p1[1] == p2[1] and (p1[1] - p0[1]) * (p2[1] - p3[1]) > 0:
+        sign = 1 if p1[1] > p0[1] else -1
+        base = p0[1] if (p1[1] - p0[1]) * sign < (p2[1] - p3[1]) * sign else p3[1]
+        m = base + sign * U_DEPTH
+        if (m - p1[1]) * sign <= 0:
+            return pts
+        new = [p0, (p0[0], m), (p3[0], m), p3]
+    elif p0[1] == p1[1] and p2[1] == p3[1] and p1[0] == p2[0] and (p1[0] - p0[0]) * (p2[0] - p3[0]) > 0:
+        sign = 1 if p1[0] > p0[0] else -1
+        base = p0[0] if (p1[0] - p0[0]) * sign < (p2[0] - p3[0]) * sign else p3[0]
+        m = base + sign * U_DEPTH
+        if (m - p1[0]) * sign <= 0:
+            return pts
+        new = [p0, (m, p0[1]), (m, p3[1]), p3]
+    else:
+        return pts
+    ends = {tuple(p0), tuple(p3)}
+    for a, b in zip(new, new[1:]):
+        for box in obstacles:
+            inside_end = any(box[0] - 0.5 <= e[0] <= box[0] + box[2] + 0.5 and box[1] - 0.5 <= e[1] <= box[1] + box[3] + 0.5 for e in ends)
+            if not inside_end and _hits(a, b, box):
+                return pts
+    return new
+
+
 def route_ortho(connectors: list[Connector], todo: list[int], shapes: dict[str, Shape],
                 targets: dict[str, Shape], penalty: float = CROSSING, headers: dict | None = None) -> None:
     """Route connectors ``todo`` (indices, in declaration order) orthogonally around node shapes and zone
@@ -102,6 +171,9 @@ def route_ortho(connectors: list[Connector], todo: list[int], shapes: dict[str, 
         hdrs, margin = _header_obstacles(a, b, c, headers or {})
         pts = route(_box(a), _box(b), obstacles + hdrs, margin=margin, sides=sides, penalty=cost, guides=guides,
                     fracs=fracs)
+        pts = [tuple(p) for p in pts]
+        if c.corner_radius > 0:  # smooth edges (QD2): centred middle segments, U routes away from the boxes
+            pts = deepen_u(center_middle(pts, obstacles + hdrs), obstacles + hdrs)
         c.points, c.route = [tuple(p) for p in pts], "poly"
         c.src = Binding(c.src.shape_id, _side(pts[0], pts[1]), 0.5 if fracs[0] is None else fracs[0], c.src.target)
         c.dst = Binding(c.dst.shape_id, _side(pts[-1], pts[-2]), 0.5 if fracs[1] is None else fracs[1], c.dst.target)

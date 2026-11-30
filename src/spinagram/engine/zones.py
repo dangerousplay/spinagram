@@ -133,7 +133,7 @@ def bands(d, theme: Theme) -> None:
             raise ValueError(f"{d.id}: zone {z.id!r} has both band and fit='children'; use one")
         z.y, z.h = z.band[0], z.band[1] - z.band[0]
         if not z.w:
-            z.x, z.w = m, theme.canvas[0] - 2 * m
+            z.x, z.w = m, (d.canvas or theme.canvas)[0] - 2 * m
 
 
 def fit_children(d, theme: Theme) -> None:

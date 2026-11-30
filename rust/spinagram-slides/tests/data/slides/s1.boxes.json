@@ -1,0 +1,302 @@
+[
+ {
+  "id": "html",
+  "tag": "html",
+  "x": 0,
+  "y": 0,
+  "w": 1920,
+  "h": 1080,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "x1",
+  "tag": "body",
+  "x": 0,
+  "y": 0,
+  "w": 1920,
+  "h": 1080,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "root",
+  "tag": "div",
+  "x": 0,
+  "y": 0,
+  "w": 1920,
+  "h": 1080,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "eyebrow",
+  "tag": "div",
+  "x": 120,
+  "y": 96,
+  "w": 1680,
+  "h": 33,
+  "lines": 1,
+  "text": "QUARTERLY REVIEW"
+ },
+ {
+  "id": "title",
+  "tag": "h1",
+  "x": 120,
+  "y": 145,
+  "w": 1400,
+  "h": 158.375,
+  "lines": 2,
+  "text": "Delivery speed improved while change failures stayed flat across every region"
+ },
+ {
+  "id": "lead",
+  "tag": "p",
+  "x": 120,
+  "y": 331.375,
+  "w": 1200,
+  "h": 89.59375,
+  "lines": 2,
+  "text": "Median lead time fell for the fourth consecutive quarter, driven by smaller batches and faster reviews, and the share of failed changes did not move."
+ },
+ {
+  "id": "row",
+  "tag": "div",
+  "x": 120,
+  "y": 500.96875,
+  "w": 1680,
+  "h": 320.375,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "c1",
+  "tag": "div",
+  "x": 120,
+  "y": 500.96875,
+  "w": 396,
+  "h": 320.375,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "c1l",
+  "tag": "div",
+  "x": 158,
+  "y": 538.96875,
+  "w": 320,
+  "h": 33,
+  "lines": 1,
+  "text": "Lead time (days)"
+ },
+ {
+  "id": "c1v",
+  "tag": "div",
+  "x": 158,
+  "y": 583.96875,
+  "w": 320,
+  "h": 80,
+  "lines": 1,
+  "text": "4.2"
+ },
+ {
+  "id": "c1d",
+  "tag": "div",
+  "x": 158,
+  "y": 675.96875,
+  "w": 320,
+  "h": 36,
+  "lines": 1,
+  "text": "-18% vs last quarter"
+ },
+ {
+  "id": "c1n",
+  "tag": "div",
+  "x": 158,
+  "y": 723.96875,
+  "w": 320,
+  "h": 59.375,
+  "lines": 2,
+  "text": "Measured from first commit to production."
+ },
+ {
+  "id": "c2",
+  "tag": "div",
+  "x": 548,
+  "y": 500.96875,
+  "w": 396,
+  "h": 320.375,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "c2l",
+  "tag": "div",
+  "x": 586,
+  "y": 538.96875,
+  "w": 320,
+  "h": 33,
+  "lines": 1,
+  "text": "Deploys per week"
+ },
+ {
+  "id": "c2v",
+  "tag": "div",
+  "x": 586,
+  "y": 583.96875,
+  "w": 320,
+  "h": 80,
+  "lines": 1,
+  "text": "312"
+ },
+ {
+  "id": "c2d",
+  "tag": "div",
+  "x": 586,
+  "y": 675.96875,
+  "w": 320,
+  "h": 36,
+  "lines": 1,
+  "text": "+24% vs last quarter"
+ },
+ {
+  "id": "c2n",
+  "tag": "div",
+  "x": 586,
+  "y": 723.96875,
+  "w": 320,
+  "h": 59.375,
+  "lines": 2,
+  "text": "All services, all production environments combined."
+ },
+ {
+  "id": "c3",
+  "tag": "div",
+  "x": 976,
+  "y": 500.96875,
+  "w": 396,
+  "h": 320.375,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "c3l",
+  "tag": "div",
+  "x": 1014,
+  "y": 538.96875,
+  "w": 320,
+  "h": 33,
+  "lines": 1,
+  "text": "Change failure rate"
+ },
+ {
+  "id": "c3v",
+  "tag": "div",
+  "x": 1014,
+  "y": 583.96875,
+  "w": 320,
+  "h": 80,
+  "lines": 1,
+  "text": "6.1%"
+ },
+ {
+  "id": "c3d",
+  "tag": "div",
+  "x": 1014,
+  "y": 675.96875,
+  "w": 320,
+  "h": 36,
+  "lines": 1,
+  "text": "+0.1 pt vs last quarter"
+ },
+ {
+  "id": "c3n",
+  "tag": "div",
+  "x": 1014,
+  "y": 723.96875,
+  "w": 320,
+  "h": 59.375,
+  "lines": 2,
+  "text": "Failed changes divided by all changes."
+ },
+ {
+  "id": "c4",
+  "tag": "div",
+  "x": 1404,
+  "y": 500.96875,
+  "w": 396,
+  "h": 320.375,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "c4l",
+  "tag": "div",
+  "x": 1442,
+  "y": 538.96875,
+  "w": 320,
+  "h": 33,
+  "lines": 1,
+  "text": "Time to restore (min)"
+ },
+ {
+  "id": "c4v",
+  "tag": "div",
+  "x": 1442,
+  "y": 583.96875,
+  "w": 320,
+  "h": 80,
+  "lines": 1,
+  "text": "38"
+ },
+ {
+  "id": "c4d",
+  "tag": "div",
+  "x": 1442,
+  "y": 675.96875,
+  "w": 320,
+  "h": 36,
+  "lines": 1,
+  "text": "-9% vs last quarter"
+ },
+ {
+  "id": "c4n",
+  "tag": "div",
+  "x": 1442,
+  "y": 723.96875,
+  "w": 320,
+  "h": 59.375,
+  "lines": 2,
+  "text": "Median across all incidents with customer impact."
+ },
+ {
+  "id": "foot",
+  "tag": "div",
+  "x": 120,
+  "y": 954,
+  "w": 1680,
+  "h": 30,
+  "lines": null,
+  "text": null
+ },
+ {
+  "id": "f1",
+  "tag": "span",
+  "x": 120,
+  "y": 954,
+  "w": 264.015625,
+  "h": 30,
+  "lines": 1,
+  "text": "Example Co \u00b7 Engineering"
+ },
+ {
+  "id": "f2",
+  "tag": "span",
+  "x": 1501.078125,
+  "y": 954,
+  "w": 298.921875,
+  "h": 30,
+  "lines": 1,
+  "text": "Synthetic data for illustration"
+ }
+]

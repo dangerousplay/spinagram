@@ -1,6 +1,25 @@
 # State
 
 ## Decisions
+
+- 2026-11-27 Diagram polish (QD1-QD5): the default edge route can be set at four levels (edge `route`, CSS `route`, diagram `edge_route`, theme `defaults.edge.route`), `straight` opts out, and `check` warns `diagonal-edge` (P2); the
+  spinagram default theme keeps straight edges (goldens unchanged), diagrams in slides default to **ortho** with **rounded bends** (`corner_radius` 14, `scene.rounded_segments` is the reference, the Rust SVG writer mirrors it),
+  32 px node padding and a 24 px margin under the slide text. Smooth edges (`corner_radius` > 0) also centre Z middles, deepen U routes and put labels on the longest run. In PowerPoint, orthogonal edges are elbow connectors
+  (`bentConnector2/3`, flat elbows when aligned) with glue, so they stay orthogonal when a shape moves (checked in Impress through UNO); rounded corners exist only in the SVG family and in the freeform fallback.
+
+- 2026-11-27 Slides quality (Q1-Q10): embedded diagrams are chrome-less and cropped to their content (`Scene.view`), one aspect-fit for SVG and PPTX, and diagram QA issues (label collisions, node text overlap) are deck findings;
+  the Tailwind preset root is 24 px (slide scale, `rem` token overrides); new QA rules `min-font-size` (warn < 18 px, error < 12 px), `text-contrast` (WCAG 4.5:1, 3:1 large or bold >= 18.66 px) and `unresolved-import`;
+  tables: header alignment, cell border beats row border, shared collapsed borders once; dashed/dotted borders, shadow spread (inset is a finding), gradient angle; `font-missing` reads `font-family` lists.
+  The text-fit rule `node-text-overlap` was added for the verifier's `lines:` report, which did not reproduce in the layout model (see validation.md).
+
+- 2026-11-27 Slides Tailwind (TW1-TW8): library CSS lives in low layers; the slide preset `@spinagram/slides/tailwind.css` imports tailwindcss and maps `--sp-*` tokens to Tailwind
+  theme names (`@theme inline`) with a `rem` token; ignored/unsupported CSS is attributed per element and, for Tailwind, per class; the layout engine paints cell borders only in
+  `border-collapse: separate`, so collapsed tables are rendered separate and row borders move to cells (`render_slide`); the example deck `slide-decks/tailwind/` is measured against
+  React + react-dom in Chromium (SVG <= 0.5 %, PPTX <= 2.5 %). V-13 (shadcn) is out of scope by decision; V-16 deferred.
+
+- 2026-11-27 Slides Tailwind generator: the official Tailwind v4 `compile()` runs in the JS runtime (Boa natively, the page's engine on WASM), bundled as a separate `tailwind.js`
+  and evaluated only for decks whose CSS imports `tailwindcss`. A Rust generator spike (ironframe, encre-css, tailwind-rs-core) found none within the 98 % / wasm budget;
+  ironframe (0.00 % pixel diff, 97.4 % coverage, ~129 KB gz, single maintainer, dormant since Feb 2026) is the candidate for a later swap. Evidence: `research/tailwind-rust-generator-spike.md`.
 - 2026-10-08 · PNG→SVG uses vtracer (colour tracing) + resvg-py (verification), default on with a
   fidelity gate (mean Δ ≤ 8, strong ≤ 1 %). See `features/png-to-svg/spec.md`.
 - 2026-10-08 · Icon packs: AWS via npm `aws-icons` (official asset-package URL rotates and 403s).
@@ -57,6 +76,24 @@
   CC0), pinned GitHub sources. `current_color` paints `currentColor` SVGs per tone (an `<image>` draws them black)
   and adds the white dark-fill copy. `ai:`/`cncf:` infer catalog tags; `logos:` does not. See `features/brand-icons/`.
 
+- 2026-11-28 · Homelab diagrams (`features/homelab-diagrams/`): `type: homelab` inventories (YAML) and the `Homelab`
+  builder (Python) expand before layout into ordinary model elements placed by a dedicated packer (`homelab/place.py`),
+  so CSS, `check`, every backend and the Rust core apply unchanged. Design after Goblinmine/homelab-diagram (MIT);
+  open PRs folded in: #4 light mode (`homelab-light`, same geometry) and #6 HTML page (`-f html`). Engine additions:
+  folder/jack/sfp/disk/cloud symbols, edge casing, href links, mono font role, `Diagram.canvas`, `Diagram.theme`
+  (a spec's preferred theme; -t and SPINAGRAM_THEME win), bridge-aware edge-crossings, PNG icon pre-rasterising on
+  big pages. NetBox importer (#3) and label i18n (#7) are out of scope.
+- 2026-11-29 · Homelab ↔ Rust alignment (`features/homelab-diagrams/rust-alignment.md`, analysis only): rendering is
+  already Rust-backed; the inventory → elements expansion is Python-only. Contract across languages: an expansion is an
+  ordinary spec (reference lab dumps to 838 nodes and renders the same SVG up to coordinate rounding). Proposed crate
+  `spinagram-homelab`: H1 schema, H2 packer, H3 blocks → model JSON, H4 HTML page in core, H5 wasm `expandHomelab` +
+  inventory edit ops, H6 Verus kernels (balanced partition, axis-aligned crossing); one colour module replaces three.
+- 2026-11-30 · Homelab in Rust done (`features/homelab-rust/`): crate `spinagram-homelab` (schema + validation, packer,
+  blocks, flow panels, draw) behind `expand()` when the core is active; parity 1,202/1,202 schema, 2,000/2,000 plan and
+  model on seeded random labs. `spinagram-core::html` (the `-f html` page) and `spinagram-core::color` are shared.
+  wasm: `expandHomelab`/`validateHomelab` behind the opt-in `homelab` feature (+240 KB gz), `htmlPage` always. Verus
+  kernels dropped from this round. Open: spec → scene layout is still Python, so the browser cannot draw a homelab
+  without the server; Python reference quirks (0.5 px lane KeyError, server width ignores a grown canvas) kept.
 - 2026-10-17 · Live editor: `serve` shows and saves a diagram's spec and cascade stylesheet files (CodeMirror 6 in a
   lazy chunk) and can open another folder (recursive scan, skip list, 2,000-spec cap). Every source/write/folder
   endpoint requires `X-Spinagram: 1` (no CORS, so other origins cannot send it); writes go only to files listed by
@@ -113,7 +150,41 @@
   op index across PyO3 and wasm. The built UI bundle is no longer committed: CI builds it and ships it in wheels and
   the sdist.
 
-## Deferred ideas
+- 2026-11-24 · Slides (`features/slides/`, Complex, Specify): hybrid approach — decks authored as **React + TSX**
+  (`deck.tsx` + one TSX per slide, spinagram component library, plain HTML/CSS inside), live browser preview, export
+  through DOM → IR → native PPTX (shapes, text runs, tables, **native charts** with annotations as native shapes);
+  spinagram supplies diagrams and shared chart/annotation geometry. User choices: unsupported CSS fails the build unless
+  marked as an image; MVP charts = column/bar, stacked, line, area, doughnut, ring, waterfall, bullet, heatmap; CLI
+  extends `deck` (`serve|build|check|new <folder>`, `deck deck.yaml` stays); typed data accessors (`fact(id)`,
+  `csv(id)`) from `deck.tsx`; bun auto-installed (pinned) into the cache. Reverses the v1 "Data charts" non-goal —
+  PROJECT.md to be updated on spec approval. See `features/slides/context.md`.
+
+- 2026-11-26 · Slides approved (spec + context). Toolchain revised by the user: Rust crates for web tooling — oxc
+  (TSX parse/transform), rolldown (or oxc + import map) for bundling, lightningcss for CSS; React runs only in a browser
+  / headless Chromium; bun is no longer a user requirement. Reuse goals: slides share icon packs, themes and diagrams
+  through the Rust core; future milestone: diagrams defined by CSS/TSX/React lowering to the same model.
+
+- 2026-11-26 · Slides native renderer (user, `research/slides-native-renderer.md`): browser only as fallback or on
+  WASM; native path in Rust. JS engine **Boa** (pure Rust) for the native path; layout engine chosen after a ~2 wk
+  **spike** (Takumi vs Blitz vs own Taffy + Parley); preview = **engine render via WASM** (preview = export); **full
+  React** (host event loop with a virtual clock). Future **animations** reuse CSS (`@keyframes`, transitions) and JS
+  (React state, rAF): MVP keeps stable element ids, `transform`/`opacity` in the IR, a time argument (t = 0), parsed
+  keyframes, and a PPTX writer that can append `p:timing`.
+
+- 2026-11-26 · Slides M0 spike done (`research/slides-spike-results.md`): layout engine = **Takumi** (via `takumi-core` `paint-tree`
+  behind our `LayoutEngine` trait). Reason: 0.0 px max error vs Chromium on all three reference slides (Blitz and an own
+  Taffy+Parley prototype: 0.4 px on flex/text, 35 px on tables, no table layout in Taffy), 2.6-3.4 ms/slide in WASM (1.7 MB
+  gzip at opt-level s), `time_ms` interpolates CSS keyframes, and its paint document is the IR starting point. Boa runs
+  React 19 + Suspense + effects under a virtual clock (bundle eval 74-136 ms, 12 slides ~150 ms). Chromium is only the
+  fallback engine and the parity reference; the "own Taffy+Parley lean" is retired. Design: `features/slides/design.md`;
+  tasks: `features/slides/tasks.md`.
+
+- 2026-11-27 · Slides T3: `CssModel` parses with lightningcss for analysis only; the engine gets the author's CSS text
+  unchanged (no minify/nesting lowering in M1; deviation from design §4.5 "parsed and normalised"). `getrandom` `wasm_js` backend is set in
+  `rust/.cargo/config.toml` so lightningcss builds for wasm32.
+- 2026-11-27 · `cargo clippy --workspace --all-targets -D warnings` fails on `spinagram-core-py` with rustc 1.100
+  (`used_underscore_items` on the `#[pymodule] fn _core`), unrelated to slides; slide gates exclude that crate.
+
 - UI: QA panel, export buttons, re-theme current spec, extends diff, icon copy-ref /
   tone / vector badges, theme alias map, LAN sharing (from live-ui discussion).
 - UI: fetch progress is status-only (fetching/done/failed); per-file progress needs a callback in `icons.fetch`.

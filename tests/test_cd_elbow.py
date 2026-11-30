@@ -69,21 +69,21 @@ def test_theme_ortho_default_leaves_elbows_alone(tmp_path):
     assert c.points == [(200, 200), (200, 300), (600, 300), (600, 400)]
 
 
-@pytest.mark.parametrize("route", [None, "ortho", "elbow"], ids=["none", "ortho", "elbow"])
+@pytest.mark.parametrize("route", [None, "straight", "ortho", "elbow"], ids=["none", "straight", "ortho", "elbow"])
 def test_valid_routes(route):
     assert _d("a", "b", route=route).edges[0].route == route
 
 
-@pytest.mark.parametrize("route", ["poly", "straight", "curve", "Elbow", ""])
+@pytest.mark.parametrize("route", ["poly", "curve", "Elbow", ""])
 def test_invalid_route(route):
     with pytest.raises(ValueError) as err:
         _d("a", "b", route=route)
-    assert str(err.value) == f"E: edge route {route!r}; use ortho, elbow or none"
+    assert str(err.value) == f"E: edge route {route!r}; use straight, ortho or elbow"
 
 
 def test_invalid_route_in_edge_string():
     d = Diagram("E", "Elbow")
-    with pytest.raises(ValueError, match=r"E: edge route 'zigzag'; use ortho, elbow or none"):
+    with pytest.raises(ValueError, match=r"E: edge route 'zigzag'; use straight, ortho or elbow"):
         d.edge("a -> b", route="zigzag")
 
 
@@ -106,6 +106,6 @@ def test_yaml_parity(extra, kw):
 
 
 def test_yaml_invalid_route():
-    with pytest.raises(ValueError, match=r"E: edge route 'poly'; use ortho, elbow or none"):
+    with pytest.raises(ValueError, match=r"E: edge route 'poly'; use straight, ortho or elbow"):
         from_dict({"id": "E", "title": "Elbow", "nodes": [{"id": "a", "title": "A"}, {"id": "b", "title": "B"}],
                    "edges": [{"from": "a", "to": "b", "route": "poly"}]})

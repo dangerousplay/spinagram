@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .. import shapes as _shapes
-from ..scene import Binding, Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock
+from ..scene import Binding, Connector, Image, Label, Line, Scene, Shape, TableGrid, Text, TextBlock, casing_under
 from ..text import measure
 from .svg import _mime
 
@@ -150,9 +150,15 @@ class _Doc:
             el["groupIds"] = [f"g:{t.id}"]
 
     def connector(self, c: Connector) -> None:
+        under = casing_under(c)
+        if under is not None:  # the casing first, then the cable on top
+            self._connector(under)
+        self._connector(c)
+
+    def _connector(self, c: Connector) -> None:
         a = self.polyline(c.id, c.points, type="arrow", strokeColor=c.color, strokeWidth=_n(c.width),
                           strokeStyle=_style(c.dashed, c.dash), opacity=round(c.opacity * 100),
-                          roundness={"type": 2} if c.route == "curve" else None, elbowed=False,
+                          roundness={"type": 2} if c.route == "curve" or (c.route == "poly" and c.corner_radius > 0) else None, elbowed=False,
                           startArrowhead=_HEADS.get(c.marker_start) if c.arrow_start else None,
                           endArrowhead=_HEADS.get(c.marker_end) if c.arrow_end else None,
                           startBinding=None, endBinding=None)
@@ -224,6 +230,7 @@ class _Doc:
             return 0 if role in _BACK else 2 if role in _FRONT else 1
 
         for it in sorted(sc.items, key=layer):
+            first = len(self.elements)
             if isinstance(it, Shape):
                 self.shape(it)
             elif isinstance(it, Text):
@@ -237,6 +244,9 @@ class _Doc:
                               strokeWidth=_n(it.width), polygon=False)
             elif isinstance(it, TableGrid):
                 self.table(it)
+            if getattr(it, "href", None):  # a link: every element the item drew
+                for el in self.elements[first:]:
+                    el["link"] = it.href
         self.bind()
         for el in self.elements[1:]:
             el["frameId"] = frame["id"]

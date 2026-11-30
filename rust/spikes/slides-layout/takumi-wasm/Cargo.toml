@@ -1,0 +1,12 @@
+[package]
+name = "takumi-wasm"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+takumi-core = { version = "=0.39.0", default-features = false, features = ["html", "paint-tree", "woff", "woff2", "png"] }
+serde_json = "1"

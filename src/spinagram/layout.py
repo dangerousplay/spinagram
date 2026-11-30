@@ -49,7 +49,7 @@ class _Builder:
     def __init__(self, diagram: Diagram, theme: Theme):
         self.d = diagram
         self.t = theme
-        self.W, self.H = theme.canvas
+        self.W, self.H = diagram.canvas or theme.canvas
         self.shapes: dict[str, Shape] = {}
         self.warnings: list[str] = []
         self.styles = diagram.meta.get("css") or {}
@@ -63,9 +63,11 @@ class _Builder:
         self.fixed_labels: set[str] = set()  # connector ids whose label has an explicit label_at
         self.label_issues: list[tuple[str, str, str]] = []
         self.flush: set[str] = set()  # zones with a flush corner icon (AWS style)
+        self.diagonal_edges: list[str] = []  # edges drawn as one segment between boxes that are not aligned
         self.not_straight: list[str] = []  # straight=True edges whose boxes share no span
         self.vendor_hints: dict[str, tuple[str, str, str]] = {}  # node id → (title, vendor ref, generic icon)
         self.text_sizes: dict[str, tuple[float | None, float | None]] = {}  # card id → final (title, body) size
+        self.contained: dict[str, str] = {}  # label id → the card node it is declared inside (``inside:``)
 
     # css ----------------------------------------------------------------------
     def _css(self, key: str) -> dict:
@@ -75,7 +77,8 @@ class _Builder:
         """Colour, weight and italic of a text part after the cascade (``pe``: title, body, label)."""
         st = cs.get(pe) or {}
         fam = st.get("font-family")
-        if fam and fam not in {f.get("family") for f in (self.t.get("fonts") or {}).values() if isinstance(f, dict)}:
+        fonts = self.t.get("fonts") or {}
+        if fam and fam not in fonts and fam not in {f.get("family") for f in fonts.values() if isinstance(f, dict)}:
             msg = f"font-family {fam!r} is not embedded in the theme; using the theme font"
             if msg not in self.warnings:
                 self.warnings.append(msg)
@@ -87,6 +90,19 @@ class _Builder:
                 self.warnings.append(msg)
             st = {k: v for k, v in st.items() if k != "color"}
         return st.get("color", color), int(st.get("font-weight", weight)), st.get("font-style") == "italic"
+
+    def _role(self, n: Node, cs: dict, pe: str, default: str) -> str:
+        """Theme font role of a text part: CSS ``font-family`` naming a role (``mono``), else the node's ``font``, else
+        ``default``. An unknown role warns once and falls back to ``default``."""
+        fonts = self.t.get("fonts") or {}
+        fam = (cs.get(pe) or {}).get("font-family")
+        role = fam if fam in fonts else n.extra.get("font") or default
+        if role not in fonts:
+            msg = f"font role {role!r} is not in the theme fonts ({', '.join(sorted(fonts))}); using {default}"
+            if msg not in self.warnings:
+                self.warnings.append(msg)
+            return default
+        return role
 
     @staticmethod
     def _decorate(s: Shape, st: dict) -> Shape:
@@ -185,6 +201,14 @@ class _Builder:
 
     # elements -----------------------------------------------------------------
     def node(self, n: Node) -> Shape | Text:
+        item = self._node(n)
+        if n.extra.get("href"):
+            item.href = n.extra["href"]
+        if n.extra.get("inside"):
+            self.contained[n.id] = str(n.extra["inside"])
+        return item
+
+    def _node(self, n: Node) -> Shape | Text:
         if n.kind == "pill":
             size = n.title_size or self.t.defaults("edge").get("label_size", 17)
             s = self.pill(n.id, n.x, n.y, " ".join(_as_list(n.title)), self.t.edge_color(n.color), size)
@@ -198,13 +222,13 @@ class _Builder:
             st = self._css(f"node:{n.id}").get("") or {}  # CSS on the label element (label, text, #id)
             weight = int(st.get("font-weight") or n.extra.get("weight", role.get("weight", 400)))
             size = st.get("font-size") or n.title_size or n.extra.get("size") or n.body_size or role.get("size", 18)
-            font = self.t.font(n.extra.get("font", "body"), weight, size)
+            font = self.t.font(self._role(n, {"": st}, "", "body"), weight, size)
             color = st.get("color") or self.t.color(n.color or role.get("color"), self.t.color("text-muted"))
             text = " ".join(_as_list(n.title))
             if role.get("upper"):
                 text = text.upper()
             anchor = {"center": "middle", "right": "end"}.get(n.align, "start")
-            tracking = role.get("tracking", 0) * size
+            tracking = float(n.extra.get("tracking", role.get("tracking", 0))) * size  # em; ``tracking:`` on the label wins
             t = self.text(n.id, n.x, n.y, text, font, color, anchor=anchor, letter_spacing=tracking)
             if n.extra.get("max_width"):  # wrapped to max_width (spaces, then safe token breaks)
                 lines = textfit.wrap_fit([text], font, float(n.extra["max_width"]))
@@ -237,12 +261,12 @@ class _Builder:
         titles = _as_list(n.title)
         if titles:
             col, wt, it = self._text(cs, "title", st["title"], 700)
-            f = self.t.font("heading", wt, ts, it)
+            f = self.t.font(self._role(n, cs, "title", "heading"), wt, ts, it)
             specs.append(textfit.BlockSpec(titles, f, nd.get("title_leading", 1.15), col))
         body = n.lines if n.lines is not None else ([n.text] if n.text else [])
         if body:
             col, wt, it = self._text(cs, "body", st["body"], 400)
-            f = self.t.font("body", wt, bs, it or variant == "quote")
+            f = self.t.font(self._role(n, cs, "body", "body"), wt, bs, it or variant == "quote")
             specs.append(textfit.BlockSpec([str(b) for b in body], f, nd.get("body_leading", 1.32), col))
         icon_name = n.icon if n.kind == "note" else icon_fit.variant_name(self.t, n.icon, n.extra.get("variant"))
         icon_path = self.t.icon(icon_name, st["tone"], self.d.base_dir)
@@ -397,7 +421,7 @@ class _Builder:
         default = self.t.defaults("diamond").get("style", "soft") if n.kind in shapes.DIAMOND_KINDS else None
         st = self.t.node_style(n.style or default)
         x, y, w, h = n.x, n.y, n.w, n.h
-        tx, ty, tw, th = shapes.text_box(n.kind, x, y, w, h)
+        tx, ty, tw, th = shapes.text_box(n.kind, x, y, w, h, n.extra)
         pad = TEXT_PAD if n.kind not in shapes.ROUND_KINDS else 0
         avail = max(1.0, tw - 2 * pad)
         cs = self._css(f"node:{n.id}")
@@ -408,20 +432,22 @@ class _Builder:
             if n.kind in shapes.ROUND_KINDS:  # "H", "H*", connector letters scale with the circle
                 ts = n.title_size or max(10, h * 0.42)
             col, wt, it = self._text(cs, "title", st["title"], 700)
-            f = self.t.font("heading", wt, ts, it)
+            f = self.t.font(self._role(n, cs, "title", "heading"), wt, ts, it)
             specs.append(textfit.BlockSpec(titles, f, nd.get("title_leading", 1.15), col))
         body = n.lines if n.lines is not None else ([n.text] if n.text else [])
         if body:
             bs = n.body_size or nd.get("body_size", 18)
             col, wt, it = self._text(cs, "body", st["body"], 400)
-            f = self.t.font("body", wt, bs, it)
+            f = self.t.font(self._role(n, cs, "body", "body"), wt, bs, it)
             specs.append(textfit.BlockSpec([str(b) for b in body], f, nd.get("body_leading", 1.32), col))
         blocks = self.fit(n, specs, avail, th, nd.get("title_body_gap", 10)).blocks
         label = Label(blocks, (tx + pad, ty, avail, th), align="center",
                       gap=nd.get("title_body_gap", 10)) if blocks else None
         s = Shape(id=n.id, kind=n.kind, x=x, y=y, w=w, h=h, fill=st["fill"], stroke=st["stroke"],
                   stroke_width=nd.get("stroke_width", 3), dashed=n.dashed, label=label,
-                  parts=shapes.parts(n.kind, x, y, w, h))
+                  parts=shapes.parts(n.kind, x, y, w, h, n.extra))
+        if n.kind == "folder":  # edges into the top past the tab end on the body's top edge
+            s.tab = shapes.folder_tab(w, h, n.extra)
         self._decorate(s, cs.get(""))
         self.shapes[n.id] = s
         return s
@@ -465,10 +491,12 @@ class _Builder:
             pts, route = [p1, *e.via, p2], "poly"
         elif e.curve:
             pts, route = [p1, (float(e.curve[0]), float(e.curve[1])), p2], "curve"
-        elif e.route == "elbow":
+        elif self.edge_route(i, e) == "elbow":
             pts, route = endpoints.elbow(p1, b1, p2, e.mid), "poly"
         else:
             pts, route = [p1, p2], "straight"
+            if self.edge_route(i, e) is None and abs(p1[0] - p2[0]) > 1 and abs(p1[1] - p2[1]) > 1:
+                self.diagonal_edges.append(f"e{i}")
         label = None
         if e.label:
             if e.label_at:
@@ -483,19 +511,32 @@ class _Builder:
         m_start = est.get("marker-start", "arrow" if e.arrow in ("start", "both") else "none")
         m_end = est.get("marker-end", "arrow" if e.arrow in ("end", "both") else "none")
         dash = est.get("stroke-dasharray")
+        width = est.get("stroke-width") or e.width or ed.get("width", 3.5)
+        casing, casing_width = e.casing, e.casing_width
+        if "casing" in est:  # CSS ``casing: <colour> <width>`` (none: no casing)
+            casing, casing_width = est["casing"] if est["casing"] else (None, None)
+        if casing:
+            casing = self.t.edge_color(casing)
         return Connector(id=f"e{i}", points=pts, route=route, color=color,
                          width=est.get("stroke-width") or e.width or ed.get("width", 3.5),
                          dashed=bool(dash) if dash is not None else e.dashed, arrow_start=m_start != "none",
                          arrow_end=m_end != "none", src=b1, dst=b2, label=label, dash=dash or None,
-                         marker_start=m_start, marker_end=m_end, opacity=est.get("opacity", 1.0))
+                         marker_start=m_start, marker_end=m_end, opacity=est.get("opacity", 1.0),
+                         corner_radius=float(est.get("corner-radius", ed.get("corner_radius", 0)) or 0),
+                         casing=casing or None, casing_width=float(casing_width or width + 4) if casing else 0.0)
+
+    def edge_route(self, i: int, e: Edge) -> str | None:
+        """The route of edge ``i``: its own ``route``, else CSS ``route`` on the edge, else the diagram's ``edge_route``, else the
+        theme's ``defaults.edge.route`` (None: a straight segment)."""
+        css = (self._css(f"edge:{i}").get("") or {}).get("route")
+        return e.route or css or self.d.edge_route or self.t.defaults("edge").get("route")
 
     def route_edges(self, edges: list[Connector]) -> None:
-        """``route="ortho"`` edges (or ``defaults.edge.route``) without via/curve, in declaration order."""
+        """Edges routed ``ortho`` (see :meth:`edge_route`) without via/curve, in declaration order."""
         from .engine import route as router
 
-        default = self.t.defaults("edge").get("route")
         todo = [i for i, e in enumerate(self.d.edges)
-                if (e.route or default) == "ortho" and not e.via and not e.curve]
+                if self.edge_route(i, e) == "ortho" and not e.via and not e.curve]
         targets = {**self.shapes, **{s.id: s for s in self.zone_shapes.values()}}
         bundles = [(list(b.edges), b.trunk) for b in self.d.bundles]
         fan: dict[str, list[int]] = {}
@@ -573,6 +614,8 @@ class _Builder:
         ch = t.get("chrome") or {}
         sc = Scene(id=d.id, title=d.title, slug=d.output or f"{d.id}-{slugify(d.title)}", width=W, height=H,
                    background=t.color(t.get("canvas", "background"), "#FFFFFF"), notes=d.source)
+        if d.meta.get("homelab"):
+            sc.data["homelab"] = d.meta["homelab"]
         items = sc.items
         bar = ch.get("bar")
         if bar:
@@ -713,6 +756,8 @@ def apply_facts(diagram: Diagram) -> tuple[Diagram, dict[str, list[str]], FactRe
 def build_scene(diagram: Diagram, theme: Theme) -> Scene:
     from .autolayout import apply_layout
 
+    theme = theme.for_diagram(diagram)  # a homelab diagram renders with its own theme unless one was chosen
+    diagram.expand(theme)  # derived elements (homelab inventories) exist before layout and the CSS cascade
     diagram = apply_layout(diagram, theme)  # resolves the CSS cascade first (css.prepare)
     diagram = model_passes.apply(diagram, theme)  # hand-placed diagrams: content sizes, containers, grids
     resolved, refs, reg = apply_facts(diagram)
@@ -740,8 +785,10 @@ def build_scene(diagram: Diagram, theme: Theme) -> Scene:
     scene.laid_out = bool(diagram.meta.get("laid_out"))
     scene.flush_headers = builder.flush
     scene.not_straight = builder.not_straight
+    scene.diagonal_edges = builder.diagonal_edges
     scene.vendor_hints = builder.vendor_hints
     scene.text_sizes = builder.text_sizes
+    scene.contained = builder.contained
     scene.glyph_mapped = resolved.__dict__.get("_glyph_mapped") or {}
     scene.check_options = {**theme.defaults("check"), "margin": (theme.get("canvas") or {}).get("margin", 80),
                            "icon_text_gap": theme.defaults("node").get("icon_text_gap", 8)}

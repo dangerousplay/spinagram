@@ -16,7 +16,7 @@ SEVERITY = {"overflow-x": "P0", "overflow-y": "P0", "overflow": "P0", "label-col
             "zone-underused": "P2", "edge-crossings": "P2", "icon-size-mismatch": "P2", "not-straight": "P2",
             "version-mismatch": "P2", "style": "P2", "edge-through-box": "P1",
             "edge-crosses-zone-header": "P0", "icon-overlaps-text": "P0", "icon-generic-for-service": "P2",
-            "glyph-mapped": "P2", "text-scale-mismatch": "P2"}
+            "glyph-mapped": "P2", "diagonal-edge": "P2", "text-scale-mismatch": "P2", "node-text-overlap": "P0"}
 
 
 @dataclass
@@ -468,7 +468,8 @@ def zone_issues(scene: Scene) -> list[Issue]:
         content = (z.x, hy + hh, z.w, z.y + z.h - hy - hh)
         area = content[2] * content[3]
         used = _union_area([_clip((c.x, c.y, c.w, c.h), content) for c in subs + free])
-        if (subs or free) and area > 0 and used / area < limit:
+        outline = zid not in scene.zone_children and zid not in scene.zone_headers and z.label is None
+        if (subs or free) and area > 0 and used / area < limit and not outline:  # a bare outline frames, not holds
             out.append(Issue(scene.id, zid, "zone-underused", f"content fills {used / area:.0%} of the zone "
                              f"(< {limit:.0%}); shrink it, use fit: children, or drop equalize"))
     return out
@@ -489,6 +490,59 @@ def text_scale_issues(scene: Scene) -> list[Issue]:
             if len(sizes) > 1 and sizes[-1] / sizes[0] > TEXT_SCALE:
                 out.append(Issue(scene.id, name, "text-scale-mismatch", f"{label} sizes differ: "
                                  f"[{', '.join(f'{v:g}' for v in sizes)}] px; use same_text_scale"))
+    return out
+
+
+def node_text_overlap(scene: Scene) -> list[Issue]:
+    """Text blocks inside a node that overlap each other: a line wider than the text area (a renderer that reflows, PowerPoint,
+    wraps it and the extra line lands on the next one) or two blocks whose placed boxes intersect."""
+    out: list[Issue] = []
+    for sh in scene.items:
+        label = getattr(sh, "label", None)
+        if not isinstance(sh, Shape) or label is None:
+            continue
+        bw = label.box[2]
+        placed = label.place()
+        for b, _x, _top in placed:
+            for ln in b.lines:
+                w = measure(ln, b.font)
+                if w > bw + 1.0:
+                    out.append(Issue(scene.id, sh.id, "node-text-overlap",
+                                     f"line '{ln[:40]}' is {w:.0f}px in a {bw:.0f}px text area: where it wraps it overlaps the next line; "
+                                     "widen the node, shorten the text or lower body_size"))
+        for (a, _ax, atop), (b, _bx, btop) in zip(placed, placed[1:]):
+            if btop < atop + a.height - 0.5:
+                out.append(Issue(scene.id, sh.id, "node-text-overlap", f"'{b.lines[0][:30]}' starts {atop + a.height - btop:.0f}px inside the block above"))
+    return out
+
+
+def contained_label_issues(scene: Scene) -> list[Issue]:
+    """Free labels declared ``inside`` a card: the text must stay within the card (``label-overflow``) and two labels of
+    one card must not overlap (``label-overlap``). Labels not declared inside a card are not examined."""
+    shapes = scene.shapes()
+    boxes: dict[str, list[tuple[str, tuple[float, float, float, float]]]] = {}
+    out: list[Issue] = []
+    for it in scene.items:
+        card_id = scene.contained.get(it.id) if isinstance(it, Text) else None
+        card = shapes.get(card_id) if card_id else None
+        if card is None:
+            continue
+        w = it.width or max((measure(ln, it.block.font) for ln in it.block.lines), default=0.0)
+        x = {"middle": it.x - w / 2, "end": it.x - w}.get(it.anchor, it.x)
+        size = it.block.font.size  # the ink box, not the line box: stacked lines sit closer than their leading
+        n = max(len(it.block.lines), 1)
+        box = (x, it.y - 0.75 * size, w, (n - 1) * it.block.height / n + 0.95 * size)
+        boxes.setdefault(card.id, []).append((it.id, box))
+        over = [name for name, d in (("left", card.x - box[0]), ("right", box[0] + box[2] - card.x - card.w),
+                                      ("top", card.y - box[1]), ("bottom", box[1] + box[3] - card.y - card.h)) if d > 1.0]
+        if over:
+            out.append(Issue(scene.id, it.id, "label-overflow",
+                             f"text crosses the {', '.join(over)} edge of its card {card.id}; widen the card or shorten the text"))
+    for card_id, items in boxes.items():
+        for i, (a, ra) in enumerate(items):
+            for b, rb in items[i + 1:]:
+                if _overlap(ra, rb) > 1.0:
+                    out.append(Issue(scene.id, a, "label-overlap", f"overlaps {b} inside card {card_id}"))
     return out
 
 
@@ -514,11 +568,24 @@ def check(scene: Scene) -> list[Issue]:
         from .engine.route import crossings
 
         issues += text_scale_issues(scene)
-        n = crossings([c for c in scene.items if isinstance(c, Connector)])
+        bg = str(scene.background or "").lower()
+        conns = [c for c in scene.items if isinstance(c, Connector)]
+        # a bridge is drawn to cross the others: a casing in the background colour, or a background-coloured
+        # knock-out on the same path; its crossings are intended
+        fills = [(s.x, s.y, s.w, s.h, str(s.fill).lower()) for s in scene.items if isinstance(s, Shape) and s.role == "zone"
+                 and s.fill]
+
+        def under(c: Connector) -> set[str]:  # what a connector is drawn on: the canvas, and zones around it
+            return {bg} | {f for x, y, w, h, f in fills if all(x <= px <= x + w and y <= py <= y + h for px, py in c.points)}
+
+        knock = {tuple(map(tuple, c.points)) for c in conns
+                 if str(getattr(c, "casing", None) or "").lower() in under(c) or str(c.color).lower() == bg}
+        n = crossings([c for c in conns if tuple(map(tuple, c.points)) not in knock])
         if n:
             issues.append(Issue(scene.id, "edges", "edge-crossings",
                                 f"{n} crossing(s); try route: ortho or swap anchor sides"))
     issues += icon_text_issues(scene)
+    issues += contained_label_issues(scene)
     issues += [Issue(scene.id, nid, "icon-generic-for-service", f"'{title}' matches {ref}; icon '{icon}' is generic")
                for nid, (title, ref, icon) in scene.vendor_hints.items()]
     issues += contrast_issues(scene)
@@ -526,6 +593,9 @@ def check(scene: Scene) -> list[Issue]:
         req, have = scene.version_mismatch
         issues.append(Issue(scene.id, "requires", "version-mismatch", f"spec requires spinagram {req}; "
                             f"installed {have}"))
+    issues += [Issue(scene.id, cid, "diagonal-edge", "a straight edge between boxes that are not aligned is drawn diagonally; "
+                     "set route: ortho (edge, diagram edge_route, CSS route or theme defaults.edge.route), or route: straight "
+                     "to keep it") for cid in scene.diagonal_edges]
     issues += [Issue(scene.id, cid, "not-straight", "the boxes share no span on either axis; move one or drop "
                      "straight") for cid in scene.not_straight]
     shapes = scene.shapes()
@@ -560,6 +630,8 @@ def check(scene: Scene) -> list[Issue]:
     for i in issues:
         if i.fix is None:
             i.fix = fix_for(scene, i)
+    overflowing = {i.item for i in issues if i.kind.startswith("overflow")}
+    issues += [i for i in node_text_overlap(scene) if i.item not in overflowing]  # an overflow already names the node
     return issues
 
 

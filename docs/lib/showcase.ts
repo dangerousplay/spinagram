@@ -50,6 +50,11 @@ export const views = {
   ai01: { label: 'AI delivery', src: '/assets/gallery/ai01.svg', alt: 'GitLab to Harbor and Argo CD, with an AI gateway in front of the models', files: ['showcase/delivery_ai.py', 'showcase/delivery_ai.css', 'showcase/showcase.css'] },
 
   // networks
+  homelab01: { label: 'Homelab (inventory)', src: '/assets/examples/homelab01.svg', alt: 'An r/homelab style network diagram drawn from an inventory: VLANs, firewall, switch ports, devices, a Proxmox server with its guests and a media pipeline', files: ['homelab/reference.yaml', 'homelab/reference.py'] },
+  homelab01light: { label: 'Light mode', src: '/assets/examples/homelab01-light.svg', alt: 'The same homelab diagram in the light theme', files: ['homelab/reference.yaml'] },
+  homelab02: { label: 'Small lab', src: '/assets/examples/homelab02.svg', alt: 'A smaller lab with a fiber ONT and a 24 + 4 port switch', files: ['homelab/small.yaml'] },
+  homelab03: { label: 'Two switches', src: '/assets/examples/homelab03.svg', alt: 'An access switch under the core switch and two servers cabled through a gutter', files: ['homelab/multi.yaml'] },
+  blocks01: { label: 'Blocks', src: '/assets/examples/blocks01.svg', alt: 'Homelab building blocks placed by hand in a plain diagram', files: ['homelab/blocks.py'] },
   home01: { label: 'Homelab', src: '/assets/gallery/home01.svg', alt: 'Homelab private cloud on Proxmox behind OPNsense, split into VLANs', files: ['showcase/homelab.py', 'showcase/homelab.css', 'showcase/showcase.css'] },
   net01: { label: 'Campus', src: '/assets/gallery/net01.svg', alt: 'Campus network with a redundant core and access layer', files: ['showcase/campus_network.py', 'showcase/campus.css', 'showcase/showcase.css'] },
   net02: { label: 'EVPN fabric', src: '/assets/gallery/net02.svg', alt: 'EVPN-VXLAN data center fabric with an eBGP underlay', files: ['showcase/evpn_fabric.py', 'showcase/fabric.css', 'showcase/showcase.css'] },

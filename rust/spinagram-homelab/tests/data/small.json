@@ -1,0 +1,432 @@
+{
+ "type": "homelab",
+ "id": "HOMELAB02",
+ "title": "Flat 3B lab",
+ "meta": {
+  "title": "Flat 3B lab",
+  "date": "December 2026",
+  "domain": "lab.example.org"
+ },
+ "vlans": [
+  {
+   "key": "1",
+   "tag": "VLAN 1",
+   "name": "HOME",
+   "subnet": "192.168.1.0/24",
+   "color": "#58a6ff",
+   "note": "phones, laptops, TV"
+  },
+  {
+   "key": "50",
+   "name": "SERVERS",
+   "subnet": "192.168.50.0/24",
+   "color": "#f0883e",
+   "note": "self-hosted services"
+  },
+  {
+   "key": "66",
+   "name": "CAMERAS",
+   "subnet": "192.168.66.0/24",
+   "color": "#3fb950",
+   "note": "no internet"
+  },
+  {
+   "key": "wan",
+   "tag": "ONT",
+   "name": "WAN",
+   "color": "#f85149",
+   "note": "PPPoE to the ISP"
+  }
+ ],
+ "internet": {
+  "note": "fiber, dynamic IPv4 + /56 IPv6",
+  "speed": {
+   "down": "1 Gbit/s",
+   "up": "500 Mbit/s"
+  }
+ },
+ "isp": {
+  "name": "Fiber ONT",
+  "type": "ISP box",
+  "model": "Nokia G-010G-T",
+  "stub": true
+ },
+ "firewall": {
+  "name": "pfSense",
+  "type": "router/firewall",
+  "model": "Protectli VP2420",
+  "ip": "192.168.1.1",
+  "internal": "gw",
+  "os": "pfSense CE 2.8",
+  "icons": [
+   "pfsense"
+  ],
+  "hw": [
+   {
+    "icon": "glyph-cpu",
+    "label": "CPU",
+    "value": "Celeron J6412",
+    "sub": "4 cores"
+   },
+   {
+    "icon": "glyph-ram",
+    "label": "MEMORY",
+    "value": "8 GB DDR4"
+   }
+  ],
+  "services": [
+   {
+    "icon": "pihole",
+    "name": "Pi-hole",
+    "note": "DNS for all VLANs"
+   },
+   {
+    "icon": "tailscale",
+    "name": "Tailscale",
+    "note": "subnet router"
+   }
+  ]
+ },
+ "switches": [
+  {
+   "id": "core",
+   "name": "Core",
+   "type": "switch",
+   "model": "Ubiquiti USW-Pro-24",
+   "ip": "192.168.1.2",
+   "internal": "core",
+   "os": "UniFi 7.1",
+   "icons": [
+    "unifi"
+   ],
+   "ports": [
+    {
+     "name": "1",
+     "to": "firewall",
+     "speed": "2.5G",
+     "tagged": [
+      "1",
+      "50",
+      "66"
+     ]
+    },
+    {
+     "name": "2",
+     "to": "TV",
+     "speed": "1G",
+     "untagged": "1"
+    },
+    {
+     "name": "3",
+     "to": "NAS",
+     "speed": "1G",
+     "untagged": "50"
+    },
+    {
+     "name": "4",
+     "to": "free"
+    },
+    {
+     "name": "5",
+     "to": "Cam front",
+     "speed": "100M",
+     "untagged": "66"
+    },
+    {
+     "name": "6",
+     "to": "Cam back",
+     "speed": "100M",
+     "untagged": "66"
+    },
+    {
+     "name": "7",
+     "to": "AP",
+     "speed": "1G",
+     "untagged": "1",
+     "tagged": [
+      "66"
+     ]
+    },
+    {
+     "name": "8",
+     "to": "free"
+    },
+    {
+     "name": "9",
+     "to": "free"
+    },
+    {
+     "name": "10",
+     "to": "free"
+    },
+    {
+     "name": "11",
+     "to": "free"
+    },
+    {
+     "name": "12",
+     "to": "free"
+    },
+    {
+     "name": "13",
+     "to": "free"
+    },
+    {
+     "name": "14",
+     "to": "free"
+    },
+    {
+     "name": "15",
+     "to": "free"
+    },
+    {
+     "name": "16",
+     "to": "free"
+    },
+    {
+     "name": "17",
+     "to": "free"
+    },
+    {
+     "name": "18",
+     "to": "free"
+    },
+    {
+     "name": "19",
+     "to": "free"
+    },
+    {
+     "name": "20",
+     "to": "free"
+    },
+    {
+     "name": "21",
+     "to": "free"
+    },
+    {
+     "name": "22",
+     "to": "free"
+    },
+    {
+     "name": "23",
+     "to": "free"
+    },
+    {
+     "name": "24",
+     "to": "rescue",
+     "untagged": "1"
+    },
+    {
+     "name": "sfp1",
+     "to": "NAS",
+     "speed": "10G",
+     "untagged": "50"
+    },
+    {
+     "name": "sfp2",
+     "to": "pve",
+     "speed": "10G",
+     "tagged": [
+      "1",
+      "50"
+     ]
+    },
+    {
+     "name": "sfp3",
+     "to": "free"
+    },
+    {
+     "name": "sfp4",
+     "to": "free"
+    }
+   ]
+  }
+ ],
+ "devices": [
+  {
+   "id": "tv",
+   "name": "TV",
+   "type": "media",
+   "model": "LG C3",
+   "ip": "192.168.1.40",
+   "vlan": "1",
+   "icons": [
+    "jellyfin"
+   ]
+  },
+  {
+   "id": "nas",
+   "name": "NAS",
+   "type": "storage",
+   "model": "Synology DS923+",
+   "ip": "192.168.50.5",
+   "internal": "nas",
+   "os": "DSM 7.2",
+   "vlan": "50",
+   "icons": [
+    "synology"
+   ]
+  },
+  {
+   "id": "cam1",
+   "name": "Cam front",
+   "type": "camera",
+   "model": "Reolink RLC-810A",
+   "ip": "192.168.66.11",
+   "vlan": "66",
+   "icons": [
+    "reolink"
+   ]
+  },
+  {
+   "id": "cam2",
+   "name": "Cam back",
+   "type": "camera",
+   "model": "Reolink RLC-810A",
+   "ip": "192.168.66.12",
+   "vlan": "66",
+   "icons": [
+    "reolink"
+   ]
+  },
+  {
+   "id": "ap",
+   "name": "AP",
+   "type": "access point",
+   "model": "UniFi U6+",
+   "ip": "192.168.1.3",
+   "vlan": "1",
+   "trunk": true,
+   "icons": [
+    "unifi"
+   ]
+  }
+ ],
+ "ssids": [
+  {
+   "name": "Flat",
+   "vlan": "1"
+  },
+  {
+   "name": "Cams",
+   "vlan": "66"
+  }
+ ],
+ "servers": [
+  {
+   "id": "pve",
+   "name": "pve",
+   "type": "server",
+   "model": "Minisforum MS-01",
+   "ip": "192.168.50.10",
+   "internal": "pve",
+   "os": "Proxmox VE 9.0",
+   "icons": [
+    "proxmox"
+   ],
+   "hw": [
+    {
+     "icon": "glyph-cpu",
+     "label": "CPU",
+     "value": "i9-12900H",
+     "sub": "14 cores"
+    },
+    {
+     "icon": "glyph-ram",
+     "label": "MEMORY",
+     "value": "64 GB DDR5"
+    },
+    {
+     "icon": "glyph-ssd",
+     "label": "SSD",
+     "value": "2x Samsung 990 Pro 2 TB",
+     "sub": "ZFS mirror"
+    }
+   ],
+   "zones": [
+    {
+     "vlan": "50",
+     "note": "one LXC per service",
+     "groups": [
+      {
+       "name": "Media",
+       "guests": [
+        {
+         "id": 201,
+         "name": "Jellyfin",
+         "icons": [
+          "jellyfin"
+         ],
+         "note": "streaming",
+         "host": "tv"
+        },
+        {
+         "id": 202,
+         "name": "Immich",
+         "icons": [
+          "immich"
+         ],
+         "note": "photos",
+         "host": "photos"
+        }
+       ]
+      },
+      {
+       "name": "Home",
+       "guests": [
+        {
+         "id": 210,
+         "name": "Home Assistant",
+         "kind": "VM",
+         "icons": [
+          "home-assistant"
+         ],
+         "note": "automations",
+         "host": "ha"
+        },
+        {
+         "id": 211,
+         "name": "Frigate",
+         "icons": [
+          "frigate"
+         ],
+         "note": "NVR for the cameras",
+         "internal": "nvr",
+         "vlan": "66"
+        }
+       ]
+      },
+      {
+       "name": "Ops",
+       "guests": [
+        {
+         "id": 220,
+         "name": "Monitoring",
+         "docker": true,
+         "note": "one Docker host",
+         "apps": [
+          {
+           "icon": "grafana",
+           "name": "Grafana",
+           "host": "grafana"
+          },
+          {
+           "icon": "prometheus",
+           "name": "Prometheus",
+           "note": "metrics"
+          },
+          {
+           "icon": "uptime-kuma",
+           "name": "Uptime Kuma",
+           "host": "status"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -7,6 +7,7 @@ builder methods on :class:`Diagram`, so both front-ends share every feature.
 from __future__ import annotations
 
 import re
+import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,6 +19,24 @@ EndpointLike = "str | Node | Sequence[float]"
 
 SIDES = ("top", "bottom", "left", "right", "center")
 ZONE_SIDES = SIDES[:4]
+
+
+HREF_SCHEMES = ("http", "https", "mailto")
+
+
+def check_href(href: Any, who: str = "href") -> str:
+    """A link target: http, https, mailto or a relative reference (no scheme). Anything else (``javascript:``,
+    ``data:``) raises ``ValueError``."""
+    if not isinstance(href, str) or not href.strip():
+        raise ValueError(f"{who}: href must be a non-empty string")
+    h = href.strip()
+    m = re.match(r"^([A-Za-z][A-Za-z0-9+.-]*):", h)
+    if m and m.group(1).lower() not in HREF_SCHEMES:
+        raise ValueError(f"{who}: href {href!r} uses the scheme {m.group(1)!r}; use one of {', '.join(HREF_SCHEMES)} "
+                         "or a relative link")
+    if any(ord(c) < 32 for c in h):
+        raise ValueError(f"{who}: href {href!r} has control characters")
+    return h
 
 
 @dataclass
@@ -161,11 +180,13 @@ class Edge:
     css: str | None = None
     fan: str | None = None      # "bus": into a zone through a bar spanning the zone's children
     route: str | None = None    # "ortho": routed around boxes, avoiding crossings; "elbow": two bends at ``mid``;
-    # None: straight (or defaults.edge.route)
+    # None: the CSS ``route``, the diagram's ``edge_route``, the theme's ``defaults.edge.route``, else straight; "straight" opts out of a default
     fan_in: bool = False        # edges into the same target with fan_in share one trunk and one arrowhead
     meaning: str | None = None  # legend label for this edge style (``d.legend(items="auto")``)
     straight: bool = False      # anchor both ends on the boxes' shared span so the edge is axis-aligned
     mid: float | None = None    # route="elbow": the middle segment's y (vertical exit) or x; None: the midpoint
+    casing: str | None = None   # colour of a wider under-stroke on the same path (trunk cable look); None: no casing
+    casing_width: float | None = None  # px; None with a casing: the edge width + 4
 
     def step(self, text: str, n: int | None = None) -> "Step":
         """Number this edge as a step of the flow: a badge on the edge and a line in the steps panel."""
@@ -356,7 +377,7 @@ class Snake:
 
 SNAKE_MODES = ("boustrophedon", "restart")
 ORIGINS = ("canvas", "safe")
-EDGE_ROUTES = (None, "ortho", "elbow")
+EDGE_ROUTES = (None, "straight", "ortho", "elbow")
 
 
 @dataclass
@@ -503,6 +524,9 @@ class Diagram:
     output: str | None = None     # stable output file name (``<output>.svg``); None: ``<id>-<slugified title>``
     requires: str | None = None   # spinagram version specifier this spec was written for (``>=0.4,<0.5``)
     origin: str = "canvas"        # canvas: coordinates from the canvas corner; safe: from the safe area (+margin)
+    canvas: tuple[float, float] | None = None  # (width, height) of this diagram's canvas; None: the theme's
+    theme: str | None = None  # theme this diagram renders with when none is chosen (-t / SPINAGRAM_THEME win)
+    edge_route: str | None = None  # default route of the edges without their own: straight | ortho | elbow (None: the theme's defaults.edge.route, else straight)
 
     _open: list[Group] = field(default_factory=list, repr=False, compare=False)
     _sizes: list[tuple[float, float] | None] = field(default_factory=list, repr=False, compare=False)
@@ -594,6 +618,23 @@ class Diagram:
             raise ValueError(f"{self.id}: cell={cell!r} needs a grid (d.grid(...) or grid: in YAML)")
         return self.grids[-1][tuple(int(v) for v in cell)]
 
+    def expand(self, theme: Any) -> None:
+        """Run :meth:`_expand` once per theme: ``api.scenes`` and ``build_scene`` both call this before layout and
+        the second call (same theme object) is a no-op. A different theme expands again."""
+        done = self.__dict__.get("_expanded_for")  # a weakref: copies of the diagram share it, never the theme
+        if done is not None and done() is theme:
+            return
+        self.__dict__["_expanded_for"] = weakref.ref(theme)
+        self._expand(theme)
+
+    def preferred_theme(self) -> str | None:
+        """The theme this diagram renders with when none was chosen (``Theme.for_diagram``); None: the default."""
+        return self.theme
+
+    def _expand(self, theme: Any) -> None:
+        """Hook for subclasses that derive their elements (a homelab inventory); called by :meth:`expand`, before
+        layout, once per theme. The base diagram has nothing to expand."""
+
     def add(self, kind: str, title: Any = None, *, id: str | None = None, x: float = 0, y: float = 0,
             w: float = 0, h: float = 0, size: tuple[float, float] | None = None, **kw: Any) -> Node:
         """A node of ``kind``. ``size=(w, h)`` sets both; without a size the innermost ``node_size`` of the
@@ -614,6 +655,8 @@ class Diagram:
             x, y, w, h = c.x, c.y, w or (c.w or 0), h or (c.h or 0)
         known = {f for f in Node.__dataclass_fields__}  # noqa: SIM118
         extra = {k: kw.pop(k) for k in list(kw) if k not in known}
+        if extra.get("href") is not None:
+            extra["href"] = check_href(extra["href"], f"{self.id}: node {id or title!r}")
         if len(extra.get("badges") or []) > 3:
             raise ValueError(f"{self.id}: node {id or title!r} has {len(extra['badges'])} badges; at most 3")
         n = Node(id=id or self._auto_id(title), kind=kind, x=x, y=y, w=w, h=h, title=title, extra=extra, **kw)
@@ -679,7 +722,7 @@ class Diagram:
         else:
             e = Edge(src=_endpoint(src), dst=_endpoint(dst), **kw)
         if e.route not in EDGE_ROUTES:
-            raise ValueError(f"{self.id}: edge route {e.route!r}; use ortho, elbow or none")
+            raise ValueError(f"{self.id}: edge route {e.route!r}; use straight, ortho or elbow")
         if e.via:
             e.via = [(float(p[0]), float(p[1])) for p in e.via]
         self._check_pseudo(e)

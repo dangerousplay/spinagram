@@ -1,0 +1,1726 @@
+{
+  "$defs": {
+    "App": {
+      "additionalProperties": false,
+      "description": "An application in a guest.",
+      "properties": {
+        "host": {
+          "description": "Public hostname part: `<host>.<domain>`.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "icon": {
+          "description": "Icon name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "note": {
+          "description": "Note.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "Link.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Device": {
+      "additionalProperties": false,
+      "description": "A device on a switch port.",
+      "properties": {
+        "console": {
+          "description": "Id of a server this device is the KVM console of.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "icons": {
+          "default": [],
+          "description": "Icon names.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Id.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "internal": {
+          "description": "Internal DNS name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ip": {
+          "description": "Address.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "Model.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "os": {
+          "description": "Operating system.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "port": {
+          "description": "`<switch id>.<port name>`; default the port whose `to` names this device.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "trunk": {
+          "default": false,
+          "description": "A trunk port.",
+          "type": "boolean"
+        },
+        "type": {
+          "description": "Type shown in the tab.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "vlan": {
+          "description": "Network.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "DiskGroup": {
+      "additionalProperties": false,
+      "description": "A group of disks in a pool.",
+      "properties": {
+        "count": {
+          "default": 1,
+          "description": "Number of disks.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "kind": {
+          "default": "hdd",
+          "description": "`hdd`, `ssd` or `nvme`.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "label": {
+          "description": "Label.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "sub": {
+          "description": "First sub line.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "sub2": {
+          "description": "Second sub line.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Firewall": {
+      "additionalProperties": false,
+      "description": "The firewall / router.",
+      "properties": {
+        "hw": {
+          "default": [],
+          "description": "Hardware parts.",
+          "items": {
+            "$ref": "#/$defs/Hw"
+          },
+          "type": "array"
+        },
+        "icons": {
+          "default": [],
+          "description": "Icon names.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "id": {
+          "default": "firewall",
+          "description": "Id cables refer to.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "internal": {
+          "description": "Internal DNS name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ip": {
+          "description": "Address.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "Model.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "os": {
+          "description": "Operating system.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "services": {
+          "default": [],
+          "description": "Services running on it.",
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "type": "array"
+        },
+        "type": {
+          "description": "Type shown in the tab.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "wan_ip": {
+          "description": "WAN address.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "wan_speed": {
+          "default": "1G",
+          "description": "WAN link speed.",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Flow": {
+      "additionalProperties": false,
+      "description": "A flow explainer panel.",
+      "properties": {
+        "edges": {
+          "default": [],
+          "description": "Arrows, `a -> b: label`.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "nodes": {
+          "default": [],
+          "description": "Nodes.",
+          "items": {
+            "$ref": "#/$defs/FlowNode"
+          },
+          "type": "array"
+        },
+        "note": {
+          "description": "Note under the title.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "rows": {
+          "default": [],
+          "description": "Grid of node, stack and share ids (`null`: an empty cell).",
+          "items": {
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "shares": {
+          "default": [],
+          "description": "Shares.",
+          "items": {
+            "$ref": "#/$defs/FlowShare"
+          },
+          "type": "array"
+        },
+        "stacks": {
+          "default": [],
+          "description": "Stacks.",
+          "items": {
+            "$ref": "#/$defs/FlowStack"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "Title.",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "type": "object"
+    },
+    "FlowNode": {
+      "additionalProperties": false,
+      "description": "A node of a flow panel.",
+      "properties": {
+        "ct": {
+          "description": "Container id.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "host": {
+          "description": "Public hostname part.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "icon": {
+          "description": "Icon name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Id arrows refer to.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "ip": {
+          "description": "Address.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "sub": {
+          "description": "Sub line.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "FlowShare": {
+      "additionalProperties": false,
+      "description": "A storage share of a flow panel.",
+      "properties": {
+        "badge": {
+          "description": "Badge.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Id.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "mounts": {
+          "description": "Mount path.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "pool": {
+          "description": "Pool it lives on.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "FlowStack": {
+      "additionalProperties": false,
+      "description": "One container running several apps.",
+      "properties": {
+        "ct": {
+          "description": "Container id.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Id.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "nodes": {
+          "default": [],
+          "description": "Members.",
+          "items": {
+            "$ref": "#/$defs/FlowNode"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Forward": {
+      "additionalProperties": false,
+      "description": "A port forward.",
+      "properties": {
+        "port": {
+          "description": "Port.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "proto": {
+          "default": "TCP",
+          "description": "`TCP`, `UDP` or `TCP/UDP`.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "to": {
+          "description": "Target.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "what": {
+          "description": "Purpose.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "port",
+        "to"
+      ],
+      "type": "object"
+    },
+    "Group": {
+      "additionalProperties": false,
+      "description": "A named group of guests inside a zone.",
+      "properties": {
+        "guests": {
+          "default": [],
+          "description": "Guests.",
+          "items": {
+            "$ref": "#/$defs/Guest"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Guest": {
+      "additionalProperties": false,
+      "description": "A VM, container or Kubernetes namespace.",
+      "properties": {
+        "addons": {
+          "default": [],
+          "description": "Add-on icons.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "addons_text": {
+          "description": "Text after the add-on icons.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "apps": {
+          "default": [],
+          "description": "Apps.",
+          "items": {
+            "$ref": "#/$defs/App"
+          },
+          "type": "array"
+        },
+        "badge": {
+          "description": "Badge icon.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "docker": {
+          "default": false,
+          "description": "Runs its apps as Docker containers.",
+          "type": "boolean"
+        },
+        "exposure": {
+          "default": "public",
+          "description": "`public` or `local` (LAN/VPN only).",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "footer": {
+          "description": "Footer line.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "host": {
+          "description": "Public hostname part.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "icons": {
+          "default": [],
+          "description": "Icon names.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Id (a number for Proxmox guests).",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "internal": {
+          "description": "Internal DNS name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ip": {
+          "description": "Full address, or `.<octet>` inside a zone.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "kind": {
+          "default": "CT",
+          "description": "`CT`, `VM` or `ns`.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "node": {
+          "description": "Cluster member it runs on.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "note": {
+          "description": "Note.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "pools": {
+          "default": [],
+          "description": "Storage pools.",
+          "items": {
+            "$ref": "#/$defs/Pool"
+          },
+          "type": "array"
+        },
+        "url": {
+          "description": "Link.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "vlan": {
+          "description": "Network.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Hw": {
+      "additionalProperties": false,
+      "description": "A hardware part of a firewall or server.",
+      "properties": {
+        "icon": {
+          "description": "Icon name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "Small caps label.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "sub": {
+          "description": "Sub line.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "Bold value.",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Internet": {
+      "additionalProperties": false,
+      "description": "The internet cloud.",
+      "properties": {
+        "cloud_services": {
+          "default": [],
+          "description": "Cloud services listed on the right.",
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "type": "array"
+        },
+        "note": {
+          "description": "Note under the title.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "speed": {
+          "$ref": "#/$defs/Speed",
+          "default": {
+            "down": null,
+            "up": null
+          },
+          "description": "Line speed."
+        }
+      },
+      "type": "object"
+    },
+    "Isp": {
+      "additionalProperties": false,
+      "description": "The ISP box.",
+      "properties": {
+        "firewall_port": {
+          "description": "Name of the port the firewall is plugged into.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "icons": {
+          "default": [],
+          "description": "Icon names.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "ip": {
+          "description": "Address.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "Model.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "os": {
+          "description": "Operating system.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ports": {
+          "default": [],
+          "description": "Jacks.",
+          "items": {
+            "$ref": "#/$defs/IspPort"
+          },
+          "type": "array"
+        },
+        "stub": {
+          "default": false,
+          "description": "An ISP box you do not manage: small card, no port row.",
+          "type": "boolean"
+        },
+        "type": {
+          "description": "Type shown in the tab.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "vlan": {
+          "description": "Network the WAN cable belongs to (colour).",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "IspPort": {
+      "additionalProperties": false,
+      "description": "A jack on the ISP box.",
+      "properties": {
+        "kind": {
+          "default": "rj45",
+          "description": "`rj45`, `coax` or `sfp`.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "label": {
+          "description": "Text above the jack; default the name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Unique port name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "note": {
+          "description": "Text under the jack.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Item": {
+      "additionalProperties": false,
+      "description": "A small named entry with an icon: a cloud service, a firewall service, the remote access card.",
+      "properties": {
+        "icon": {
+          "description": "Icon name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "note": {
+          "description": "Note.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Title, date, watermark, shown domain and colour mode.",
+      "properties": {
+        "date": {
+          "description": "Date line, top right.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "domain": {
+          "description": "Public domain: `{domain}` in texts and the host part of public hostnames.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "mode": {
+          "default": "dark",
+          "description": "`dark` or `light`.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "title": {
+          "default": "My Homelab",
+          "description": "Diagram title.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "watermark": {
+          "description": "Watermark, top right.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Pool": {
+      "additionalProperties": false,
+      "description": "A storage pool.",
+      "properties": {
+        "groups": {
+          "default": [],
+          "description": "Disk groups.",
+          "items": {
+            "$ref": "#/$defs/DiskGroup"
+          },
+          "type": "array"
+        },
+        "layout": {
+          "description": "Layout (`RAIDZ2` ...).",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "pct": {
+          "default": 0.0,
+          "description": "Usage in percent.",
+          "format": "double",
+          "type": "number"
+        },
+        "used": {
+          "description": "Usage text.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "warn": {
+          "default": 85.0,
+          "description": "Percent from which the bar warns.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Port": {
+      "additionalProperties": false,
+      "description": "A switch port.",
+      "properties": {
+        "kind": {
+          "description": "`rj45` or `sfp`; default from the name (`sfp*`).",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Port name, unique on its switch.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "short": {
+          "description": "Label under the port instead of `to`.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "speed": {
+          "description": "`10G`, `2.5G`, `1G` or `100M`.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "tagged": {
+          "default": [],
+          "description": "Tagged VLAN keys.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "to": {
+          "description": "What it is cabled to: a device, server or switch id or name, `firewall`, `free`, `rescue` or a label.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "untagged": {
+          "description": "Untagged VLAN key.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Redact": {
+      "additionalProperties": false,
+      "description": "What the redacted rendering hides.",
+      "properties": {
+        "domain": {
+          "default": false,
+          "description": "Replace the domain by the placeholder.",
+          "type": "boolean"
+        },
+        "domain_placeholder": {
+          "default": "redacted.com",
+          "description": "The shown domain when redacting.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "ssid_names": {
+          "default": false,
+          "description": "Replace SSID names by their `redacted` text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Server": {
+      "additionalProperties": false,
+      "description": "A server.",
+      "properties": {
+        "guests": {
+          "default": [],
+          "description": "Guests outside the zones.",
+          "items": {
+            "$ref": "#/$defs/Guest"
+          },
+          "type": "array"
+        },
+        "hw": {
+          "default": [],
+          "description": "Hardware parts.",
+          "items": {
+            "$ref": "#/$defs/Hw"
+          },
+          "type": "array"
+        },
+        "icons": {
+          "default": [],
+          "description": "Icon names.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Id.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "internal": {
+          "description": "Internal DNS name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ip": {
+          "description": "Address.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "Model.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "os": {
+          "description": "Operating system.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "port": {
+          "description": "`<switch id>.<port name>`.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "type": {
+          "default": "server",
+          "description": "Type shown in the tab.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "vlan": {
+          "description": "Network.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "zones": {
+          "default": [],
+          "description": "VLAN zones.",
+          "items": {
+            "$ref": "#/$defs/Zone"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Speed": {
+      "additionalProperties": false,
+      "description": "Down and up speed of the internet line.",
+      "properties": {
+        "down": {
+          "description": "Download speed.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "up": {
+          "description": "Upload speed.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Ssid": {
+      "additionalProperties": false,
+      "description": "A wireless network.",
+      "properties": {
+        "ap": {
+          "description": "Device id of the access point; default the first device typed `access point`.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "redacted": {
+          "description": "Text shown when SSID names are redacted.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "vlan": {
+          "description": "Network.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "vlans": {
+          "default": [],
+          "description": "PPSK: the password picks the VLAN.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Switch": {
+      "additionalProperties": false,
+      "description": "A switch.",
+      "properties": {
+        "config": {
+          "description": "Config line.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "icons": {
+          "default": [],
+          "description": "Icon names.",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "id": {
+          "default": "switch",
+          "description": "Id cables refer to.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "internal": {
+          "description": "Internal DNS name.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ip": {
+          "description": "Address.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "Model.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Name.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "os": {
+          "description": "Operating system.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "ports": {
+          "default": [],
+          "description": "Ports in order.",
+          "items": {
+            "$ref": "#/$defs/Port"
+          },
+          "type": "array"
+        },
+        "type": {
+          "default": "switch",
+          "description": "Type shown in the tab.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Vlan": {
+      "additionalProperties": false,
+      "description": "A network (VLAN).",
+      "properties": {
+        "color": {
+          "default": "#79c0ff",
+          "description": "Colour.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "key": {
+          "description": "Key ports and guests refer to.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "name": {
+          "description": "Name shown in the Networks table.",
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "note": {
+          "description": "Note.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "subnet": {
+          "description": "Subnet.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "tag": {
+          "description": "Tag shown in the table; default `VLAN <key>` (or the key when it is not a number).",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Zone": {
+      "additionalProperties": false,
+      "description": "A VLAN zone inside a server.",
+      "properties": {
+        "groups": {
+          "default": [],
+          "description": "Groups.",
+          "items": {
+            "$ref": "#/$defs/Group"
+          },
+          "type": "array"
+        },
+        "note": {
+          "description": "Note.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "vlan": {
+          "description": "Network key.",
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "required": [
+        "vlan"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A homelab inventory.",
+  "properties": {
+    "category": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "css": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "devices": {
+      "default": [],
+      "description": "Devices.",
+      "items": {
+        "$ref": "#/$defs/Device"
+      },
+      "type": "array"
+    },
+    "firewall": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Firewall"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The firewall."
+    },
+    "flows": {
+      "default": [],
+      "description": "Flow panels.",
+      "items": {
+        "$ref": "#/$defs/Flow"
+      },
+      "type": "array"
+    },
+    "id": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "internet": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Internet"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The internet cloud."
+    },
+    "isp": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Isp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ISP box."
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta",
+      "default": {
+        "date": null,
+        "domain": null,
+        "mode": "dark",
+        "title": "My Homelab",
+        "watermark": null
+      },
+      "description": "Title, date, domain, mode."
+    },
+    "output": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "port_forwards": {
+      "default": [],
+      "description": "Port forwards.",
+      "items": {
+        "$ref": "#/$defs/Forward"
+      },
+      "type": "array"
+    },
+    "redact": {
+      "$ref": "#/$defs/Redact",
+      "default": {
+        "domain": false,
+        "domain_placeholder": "redacted.com",
+        "ssid_names": false
+      },
+      "description": "Redaction switches."
+    },
+    "remote": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Item"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The remote access card."
+    },
+    "requires": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "servers": {
+      "default": [],
+      "description": "Servers.",
+      "items": {
+        "$ref": "#/$defs/Server"
+      },
+      "type": "array"
+    },
+    "ssids": {
+      "default": [],
+      "description": "Wireless networks.",
+      "items": {
+        "$ref": "#/$defs/Ssid"
+      },
+      "type": "array"
+    },
+    "stylesheets": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "subtitle": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "switches": {
+      "default": [],
+      "description": "Switches; the first is the core switch.",
+      "items": {
+        "$ref": "#/$defs/Switch"
+      },
+      "type": "array"
+    },
+    "tags": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "theme": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "title": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "type": {
+      "description": "a diagram key, not part of the inventory"
+    },
+    "vlans": {
+      "default": [],
+      "description": "Networks.",
+      "items": {
+        "$ref": "#/$defs/Vlan"
+      },
+      "type": "array"
+    }
+  },
+  "title": "Lab",
+  "type": "object"
+}

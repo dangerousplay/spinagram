@@ -1,0 +1,13 @@
+# Spike workspace for features/slides (M0). NOT a member of rust/Cargo.toml and never shipped in wheels.
+[workspace]
+resolver = "2"
+members = ["takumi-probe", "blitz-probe", "own-probe", "boa-probe", "takumi-wasm", "blitz-wasm", "rolldown-probe"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,31 @@
+<!doctype html><html id="html"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;font-family:"Noto Sans";color:#1f2933;background:#fff}
+.slide{width:1920px;height:1080px;padding:96px 120px;display:flex;flex-direction:column;gap:32px;position:relative}
+h1{font-size:56px;line-height:1.15;font-weight:700}
+.sub{font-size:28px;color:#52606d}
+.plot{position:relative;width:1500px;height:560px;border-left:2px solid #1f2933;border-bottom:2px solid #1f2933;display:flex;align-items:flex-end;justify-content:space-around;padding:0 40px}
+.bar{width:120px;background:#3b6fd4;border-radius:8px 8px 0 0;position:relative}
+.bar.hi{background:#e0892b}
+.bar span{position:absolute;top:-40px;left:0;width:100%;text-align:center;font-size:26px;font-weight:700}
+.avg{position:absolute;left:0;right:0;top:200px;height:0;border-top:3px dashed #c0392b}
+.avg i{position:absolute;right:0;top:-38px;font-style:normal;font-size:22px;color:#c0392b;font-weight:700;background:#fff;padding:0 8px}
+.cats{display:flex;justify-content:space-around;width:1500px;padding:0 40px;font-size:24px;color:#52606d}
+.cats span{width:120px;text-align:center}
+.legend{display:flex;gap:32px;font-size:22px;color:#3e4c59}
+.legend b{display:inline-block;width:20px;height:20px;border-radius:4px;vertical-align:-3px;margin-right:10px}
+</style></head><body id="x1"><div class="slide" id="root">
+<h1 id="title">Deploys per week by quarter</h1>
+<p class="sub" id="sub">Quarter 6 is the highest on record; the dashed line is the three-year average.</p>
+<div class="plot" id="plot">
+<div class="bar" id="b1" style="height:200px"><span id="b1v">200</span></div>
+<div class="bar" id="b2" style="height:240px"><span id="b2v">240</span></div>
+<div class="bar" id="b3" style="height:280px"><span id="b3v">280</span></div>
+<div class="bar" id="b4" style="height:260px"><span id="b4v">260</span></div>
+<div class="bar" id="b5" style="height:330px"><span id="b5v">330</span></div>
+<div class="bar hi" id="b6" style="height:420px"><span id="b6v">420</span></div>
+<div class="avg" id="avg"><i id="avgl">avg 288</i></div>
+</div>
+<div class="cats" id="cats"><span id="k1">Q1</span><span id="k2">Q2</span><span id="k3">Q3</span><span id="k4">Q4</span><span id="k5">Q5</span><span id="k6">Q6</span></div>
+<div class="legend" id="legend"><span id="lg1"><b id="x2" style="background:#3b6fd4"></b>Quarter</span><span id="lg2"><b id="x3" style="background:#e0892b"></b>Record</span></div>
+</div></body></html>

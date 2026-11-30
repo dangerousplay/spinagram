@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g id="html"><path d="M0 0H1920A0 0 0 0 1 1920 0V1080A0 0 0 0 1 1920 1080H0A0 0 0 0 1 0 1080V0A0 0 0 0 1 0 0Z" fill="#ffffff"/></g>
+<g id="x1"><path d="M0 0H1920A0 0 0 0 1 1920 0V1080A0 0 0 0 1 1920 1080H0A0 0 0 0 1 0 1080V0A0 0 0 0 1 0 0Z" fill="#ffffff"/></g>
+<g id="title"><text x="120" y="150" font-family="'Noto Sans'" font-size="56" font-weight="700" fill="#1f2933" xml:space="preserve">Regional comparison of delivery metrics, last four quarters</text></g>
+<g id="h1"><text x="140" y="244.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#52606d" xml:space="preserve">Region</text></g>
+<g id="h2"><text x="679.55" y="244.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#52606d" xml:space="preserve">Lead time</text></g>
+<g id="h3"><text x="873.94" y="244.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#52606d" xml:space="preserve">Deploys</text></g>
+<g id="h4"><text x="1050.03" y="244.39" font-family="'Noto Sans'" font-size="26" font-weight="700" fill="#52606d" xml:space="preserve">Failure rate</text></g>
+<g id="r1a"><text x="140" y="315.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">North</text></g>
+<g id="r1b"><text x="749.17" y="315.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">3.8 d</text></g>
+<g id="r1c"><text x="946.48" y="315.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">96</text></g>
+<g id="r1d"><text x="1141.67" y="315.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">5.2%</text></g>
+<g id="r2a"><text x="140" y="384.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">South</text></g>
+<g id="r2b"><text x="749.17" y="384.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">4.9 d</text></g>
+<g id="r2c"><text x="946.48" y="384.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">71</text></g>
+<g id="r2d"><text x="1141.67" y="384.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">7.4%</text></g>
+<g id="r3a"><text x="140" y="453.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">East</text></g>
+<g id="r3b"><text x="749.17" y="453.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">4.1 d</text></g>
+<g id="r3c"><text x="946.48" y="453.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">88</text></g>
+<g id="r3d"><text x="1141.67" y="453.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">6.0%</text></g>
+<g id="r4a"><text x="140" y="522.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">West</text></g>
+<g id="r4b"><text x="749.17" y="522.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">4.0 d</text></g>
+<g id="r4c"><text x="946.48" y="522.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">57</text></g>
+<g id="r4d"><text x="1141.67" y="522.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">5.8%</text></g>
+<g id="r5a"><text x="140" y="591.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">Central region with a long name</text></g>
+<g id="r5b"><text x="749.17" y="591.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">5.3 d</text></g>
+<g id="r5c"><text x="946.48" y="591.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">44</text></g>
+<g id="r5d"><text x="1141.67" y="591.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#1f2933" xml:space="preserve">8.9%</text></g>
+<g id="sh"><text x="1284" y="236.39" font-family="'Noto Sans'" font-size="34" font-weight="700" fill="#1f2933" xml:space="preserve">What changed</text></g>
+<g id="tag"><path d="M1303.5 536.73H1780.5A19.5 19.5 0 0 1 1800 556.23V556.23A19.5 19.5 0 0 1 1780.5 575.73H1303.5A19.5 19.5 0 0 1 1284 556.23V556.23A19.5 19.5 0 0 1 1303.5 536.73Z" fill="#e6eefc"/><text x="1302" y="563.73" font-family="'Noto Sans'" font-size="20" font-weight="700" fill="#2a55a8" xml:space="preserve">Synthetic data</text></g>
+<g id="li1"><text x="1312" y="294.39" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#3e4c59" xml:space="preserve">Smaller pull requests cut review wait</text><text x="1312" y="330.78" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#3e4c59" xml:space="preserve">time by about a third in every region.</text></g>
+<g id="li2"><text x="1312" y="383.17" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#3e4c59" xml:space="preserve">The South and Central regions still</text><text x="1312" y="419.56" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#3e4c59" xml:space="preserve">batch releases weekly.</text></g>
+<g id="li3"><text x="1312" y="471.95" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#3e4c59" xml:space="preserve">Automated rollback was enabled for all</text><text x="1312" y="508.34" font-family="'Noto Sans'" font-size="26" font-weight="400" fill="#3e4c59" xml:space="preserve">services in the last quarter.</text></g>
+</svg>

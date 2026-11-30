@@ -78,6 +78,10 @@ cache-keys = [
     { file = "rust/Cargo.lock" },
     { file = "rust/*/Cargo.toml" },
     { file = "rust/*/src/**/*.rs" },
+    { file = "rust/spinagram-slides-js/runtime/runtime.js" },
+    { file = "rust/spinagram-slides-js/runtime/tailwind.js" },
+    { file = "rust/spinagram-slides-js/slides-lib/*" },
+    { file = "rust/spinagram-slides/tests/data/**" },
 ]
 
 [dependency-groups]

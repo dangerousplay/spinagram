@@ -16,7 +16,7 @@ from urllib.parse import quote_plus
 
 from .. import scene_json
 from ..rust import core
-from ..scene import Cell, Connector, Icon, Image, Label, Line, Run, Scene, Shape, TableGrid, Text, TextBlock
+from ..scene import Cell, Connector, Icon, Image, Label, Line, Run, Scene, Shape, TableGrid, Text, TextBlock, rounded_segments
 from . import fontsubset
 
 # Python 3.12+ sums floats with compensation; the Rust writer must add the same way for block and table totals
@@ -185,7 +185,7 @@ class _Svg:
     def _mark(self) -> tuple[int, int, int]:
         return len(self.back), len(self.mid), len(self.front)
 
-    def _wrap(self, item_id: str, mark: tuple[int, int, int]) -> None:
+    def _wrap(self, item_id: str, mark: tuple[int, int, int], href: str | None = None) -> None:
         """Group what an item drew since ``mark`` per layer as ``<g data-id>`` (CTR-01). The first layer written
         carries the item id; later layers add ``@mid`` or ``@front`` so every ``data-id`` is unique."""
         first = True
@@ -194,12 +194,15 @@ class _Svg:
             if len(layer) > start:
                 key = item_id if first else f"{item_id}@{name}"
                 first = False
-                layer[start:] = [f'<g data-id="{_attr(key)}">' + "".join(layer[start:]) + "</g>"]
+                inner = "".join(layer[start:])
+                if href:
+                    inner = f'<a href="{_attr(href)}">{inner}</a>'
+                layer[start:] = [f'<g data-id="{_attr(key)}">' + inner + "</g>"]
 
     def shape(self, s: Shape) -> None:
         mark = self._mark()
         self._shape(s)
-        self._wrap(s.id, mark)
+        self._wrap(s.id, mark, s.href)
 
     def _shape(self, s: Shape) -> None:
         layer = self.back if s.role in ("zone", "chrome") else (self.front if s.role in ("pill", "swatch") else self.mid)
@@ -239,14 +242,22 @@ class _Svg:
         if c.route == "curve":
             (x1, y1), (cx, cy), (x2, y2) = pts
             d = f"M{x1:.1f},{y1:.1f} Q{cx:.1f},{cy:.1f} {x2:.1f},{y2:.1f}"
+        elif c.route == "poly" and c.corner_radius > 0:
+            d = " ".join(f"{k} " + " ".join(f"{x:.1f},{y:.1f}" for x, y in rest) for k, *rest in rounded_segments(pts, c.corner_radius))
         else:
             d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+        smooth = ""
+        if c.route == "poly" and c.corner_radius > 0:  # round joins always; round caps only on solid lines (they would blob a dash pattern)
+            smooth = ' stroke-linejoin="round"' + ("" if c.dashed or c.dash else ' stroke-linecap="round"')
         ends = (f' marker-end="url(#{self.marker(c.color, c.marker_end)})"' if c.arrow_end else "") + (
             f' marker-start="url(#{self.marker(c.color, c.marker_start)})"' if c.arrow_start else "")
         op = f' opacity="{c.opacity:g}"' if c.opacity < 1 else ""
         mark = self._mark()
+        if c.casing:  # the wider under-stroke of a trunk cable, on the same path
+            self.mid.append(f'<path d="{d}" fill="none" stroke="{_attr(c.casing)}" stroke-width="{c.casing_width:g}"'
+                            f'{smooth}{op}/>')
         self.mid.append(f'<path d="{d}" fill="none" stroke="{_attr(c.color)}" stroke-width="{c.width:g}"'
-                        f'{_dash(c.dashed, c.dash)}{op}{ends}/>')
+                        f'{smooth}{_dash(c.dashed, c.dash)}{op}{ends}/>')
         self._wrap(c.id, mark)
         if c.label:
             self.shape(c.label)
@@ -301,7 +312,7 @@ class _Svg:
                 tip = self.tip(it.id)
                 if tip:
                     layer[-1] = layer[-1].replace("</text>", f"{tip}</text>", 1)
-                self._wrap(it.id, mark)
+                self._wrap(it.id, mark, it.href)
             elif isinstance(it, Line):
                 mark = self._mark()
                 self.front.append(f'<line x1="{it.x1:.1f}" y1="{it.y1:.1f}" x2="{it.x2:.1f}" y2="{it.y2:.1f}" '
@@ -331,13 +342,15 @@ class _Svg:
         s = self.s
         faces = self.faces(chars)
         W, H = s.width, s.height
+        vx, vy, vw, vh = s.view or (0, 0, W, H)
+        origin = f' x="{vx:g}" y="{vy:g}"' if s.view else ""
         meta = ""
         if s.sources:
             import json as _json
             meta = f'<metadata id="spinagram-sources">{_esc(_json.dumps(s.sources, ensure_ascii=False))}</metadata>'
-        head = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:g} {H:g}" width="{W:g}" height="{H:g}">'
+        head = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vx:g} {vy:g} {vw:g} {vh:g}" width="{vw:g}" height="{vh:g}">'
         rest = (f'<title>{_esc(s.title)}</title>{meta}<defs><style>{"".join(faces)}</style>{"".join(defs)}'
-                f'</defs><rect width="{W:g}" height="{H:g}" fill="{_attr(s.background)}"/>'
+                f'</defs><rect{origin} width="{vw:g}" height="{vh:g}" fill="{_attr(s.background)}"/>'
                 + "".join(back) + "".join(mid) + "".join(front) + "</svg>")
         # content hash of the SVG without this element: identical input, identical hash (CI drift checks)
         digest = hashlib.sha256((head + rest).encode("utf-8")).hexdigest()

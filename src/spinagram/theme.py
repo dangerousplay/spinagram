@@ -175,18 +175,33 @@ class FontRef:
         return FontRef(self.family, self.weight, self.italic, size, self.file, self.fallback, self.figma_style)
 
 
+_PREFERRED: dict[str, "Theme"] = {}  # preferred themes of diagrams (Theme.for_diagram), by ref
+
+
 @dataclass
 class Theme:
     data: dict[str, Any]
     root: Path
     _icon_cache: dict = field(default_factory=dict)
+    implicit: bool = False  # loaded without a ref or SPINAGRAM_THEME: a diagram's preferred theme may replace it
 
     @classmethod
     def load(cls, ref: str | Path | None = None) -> "Theme":
+        implicit = not ref and not os.environ.get("SPINAGRAM_THEME")
         ref = ref or os.environ.get("SPINAGRAM_THEME") or "default"
         raw = _load_raw(ref)
         _check_glyph_map(raw, Path(raw["_root"]).name)
-        return cls(raw, Path(raw["_root"]))
+        return cls(raw, Path(raw["_root"]), implicit=implicit)
+
+    def for_diagram(self, diagram: Any) -> "Theme":
+        """The theme ``diagram`` renders with: its :meth:`~spinagram.Diagram.preferred_theme` when this theme was not
+        chosen (no ref, no ``SPINAGRAM_THEME``), else this theme. Preferred themes are loaded once per process."""
+        ref = diagram.preferred_theme() if self.implicit else None
+        if not ref:
+            return self
+        if ref not in _PREFERRED:
+            _PREFERRED[ref] = Theme.load(ref)
+        return _PREFERRED[ref]
 
     def stylesheets(self) -> list[Path]:
         """``theme.css`` files of the theme and the themes it extends, base first."""
