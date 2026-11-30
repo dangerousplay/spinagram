@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use serde::Serialize;
 use serde_json::ser::{Formatter, Serializer};
 
-use crate::pyfmt;
+use crate::{color, pyfmt};
 
 const CSS: &str = r#"
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
@@ -69,21 +69,6 @@ if(q){let sel=0,found=[];
  addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus();q.select()}})}
 addEventListener('resize',fit);fit();
 "#;
-
-/// `0.2126 r + 0.7152 g + 0.0722 b` over the sRGB channels as written (no linearisation), like `html._luminance`;
-/// anything but `#rrggbb` counts as white.
-fn luminance(hex: &str) -> f64 {
-    let h = hex.trim_start_matches('#');
-    if h.len() != 6 || !h.is_char_boundary(2) || !h.is_char_boundary(4) {
-        return 1.0;
-    }
-    let ch = |i: usize| h.get(i..i + 2).and_then(|s| u8::from_str_radix(s, 16).ok()).map(|v| f64::from(v) / 255.0);
-    match (ch(0), ch(2), ch(4)) {
-        (Some(r), Some(g), Some(b)) => 0.2126 * r + 0.7152 * g + 0.0722 * b,
-        // int(..., 16) raises in Python; a broken colour never reaches the page there either
-        _ => 1.0,
-    }
-}
 
 /// A JSON value that keeps object keys in input order (`serde_json::Value` sorts them; Python's `json` keeps them).
 #[derive(Debug)]
@@ -210,7 +195,7 @@ fn services_data(services_json: &str) -> Option<String> {
 #[must_use]
 pub fn page(svg: &str, title: &str, background: &str, services_json: &str) -> String {
     let bg = if background.starts_with('#') { background } else { "#ffffff" };
-    let dark = luminance(bg) < 0.4;
+    let dark = color::gamma_luminance(bg) < 0.4;
     let colours = format!(
         "--bg:{bg};--fg:{};--bar:{};--line:{}",
         if dark { "#e6edf3" } else { "#1f2937" },
