@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from spinagram import Diagram, Homelab, Theme, scenes
+from spinagram import Diagram, Homelab, Theme, rust, scenes
 from spinagram.api import render
 from spinagram.homelab import blocks as B
 from spinagram.homelab.inventory import from_reference
@@ -108,8 +108,10 @@ def test_render_check_clean_and_every_backend(tmp_path):
     sc = scenes([h])[0]
     issues = [(i.item, i.kind, i.detail) for i in check(sc) if i.kind not in ("icon-missing", "low-contrast")]
     assert issues == []
-    out = render([lab()], tmp_path, formats=["svg", "png", "pptx", "figma", "excalidraw"])
-    assert {p.suffix for p in out} >= {".svg", ".png", ".pptx", ".js", ".excalidraw"} or len(out) >= 5
+    png = ["png"] if rust.core() is not None else []  # without the core PNG needs Chromium (not in every CI job)
+    out = render([lab()], tmp_path, formats=["svg", *png, "pptx", "figma", "excalidraw"])
+    want = {".svg", ".pptx", ".js", ".excalidraw"} | ({".png"} if png else set())
+    assert {p.suffix for p in out} >= want or len(out) >= len(want)
     svg = next(p for p in out if p.suffix == ".svg").read_text()
     assert "href=\"https://sonarr.redacted.com\"" in svg
 

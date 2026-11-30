@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from spinagram import Homelab
+from spinagram import Homelab, rust
 from spinagram.api import render
 
 LAB = {
@@ -22,7 +22,8 @@ LAB = {
     "servers": [{"id": "srv", "name": "srv", "zones": [{"vlan": "10", "groups": [{"name": "Apps", "guests": [
         {"id": "1", "name": "Wiki", "host": "wiki", "note": "docs at wiki.secret-home.net"}]}]}]}],
 }
-FORMATS = ["svg", "png", "pptx", "figma", "excalidraw"]
+# PNG without the Rust core goes through Chromium, which the pure-Python CI job does not install
+FORMATS = ["svg", "png", "pptx", "figma", "excalidraw"] if rust.core() is not None else ["svg", "pptx", "figma", "excalidraw"]
 
 
 def _all_text(paths: list[Path]) -> str:

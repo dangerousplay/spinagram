@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from spinagram import Homelab, Theme, scene_json, scenes
+from spinagram import Homelab, Theme, rust, scene_json, scenes
 from spinagram.api import render
 from spinagram.qa import check
 from spinagram.yaml_io import load
@@ -77,6 +77,7 @@ def test_svg_is_identical_across_hash_seeds(tmp_path):
     assert len(outs) == 1
 
 
+@pytest.mark.skipif(rust.core() is None, reason="the PNG budget is for resvg; without the core PNG needs Chromium")
 def test_render_budget(tmp_path, yaml_lab):
     t = time.perf_counter()
     render([yaml_lab], tmp_path, formats=["svg", "png"])
