@@ -204,8 +204,8 @@ fn reroute(py: Python<'_>, scene_json: &str, moves_json: &str) -> PyResult<Strin
 }
 
 #[pyfunction]
-fn html_page(py: Python<'_>, svg: &str, title: &str, background: &str, services_json: &str) -> PyResult<String> {
-    Ok(py.detach(|| spinagram_core::html::page(svg, title, background, services_json)))
+fn html_page(py: Python<'_>, svg: &str, title: &str, background: &str, services_json: &str) -> String {
+    py.detach(|| spinagram_core::html::page(svg, title, background, services_json))
 }
 
 // pyo3 refers to the underscore-named init function it generates; the module must be called `_core` (spinagram._core)
