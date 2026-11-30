@@ -1,0 +1,565 @@
+{
+ "H": 2294.0,
+ "W": 2400.0,
+ "cables": [
+  {
+   "bridge": false,
+   "dst": [
+    "firewall",
+    "top"
+   ],
+   "gutter": false,
+   "id": "wan",
+   "pts": [
+    [
+     1200,
+     408.0
+    ],
+    [
+     1200,
+     488.0
+    ]
+   ],
+   "speed": "1G",
+   "src": [
+    "isp",
+    "bottom"
+   ],
+   "tag": [
+    1206,
+    452.0,
+    "start"
+   ],
+   "trunk": false,
+   "vlan": "wan"
+  },
+  {
+   "bridge": false,
+   "dst": [
+    "switch-core",
+    "top"
+   ],
+   "gutter": false,
+   "id": "uplink-0",
+   "pts": [
+    [
+     1241.0,
+     722.0
+    ],
+    [
+     1241.0,
+     816.0
+    ]
+   ],
+   "speed": "10G",
+   "src": [
+    "firewall",
+    "bottom"
+   ],
+   "tag": null,
+   "trunk": true,
+   "vlan": null
+  },
+  {
+   "bridge": false,
+   "dst": [
+    "switch-access",
+    "top"
+   ],
+   "gutter": false,
+   "id": "port-core-sfp2",
+   "pts": [
+    [
+     1311.0,
+     928.0
+    ],
+    [
+     1311.0,
+     950.0
+    ],
+    [
+     885.6600000000001,
+     950.0
+    ],
+    [
+     885.6600000000001,
+     1030.0
+    ]
+   ],
+   "speed": "10G",
+   "src": [
+    "switch-core",
+    "bottom"
+   ],
+   "tag": [
+    891.6600000000001,
+    1021.0,
+    "start"
+   ],
+   "trunk": true,
+   "vlan": null
+  },
+  {
+   "bridge": false,
+   "dst": [
+    "device-nas",
+    "top"
+   ],
+   "gutter": false,
+   "id": "port-core-sfp3",
+   "pts": [
+    [
+     1381.0,
+     928.0
+    ],
+    [
+     1381.0,
+     970.0
+    ],
+    [
+     1592.26,
+     970.0
+    ],
+    [
+     1592.26,
+     1030.0
+    ]
+   ],
+   "speed": "10G",
+   "src": [
+    "switch-core",
+    "bottom"
+   ],
+   "tag": [
+    1598.26,
+    1021.0,
+    "start"
+   ],
+   "trunk": false,
+   "vlan": "20"
+  },
+  {
+   "bridge": false,
+   "dst": [
+    "device-desk",
+    "top"
+   ],
+   "gutter": false,
+   "id": "port-access-ether1",
+   "pts": [
+    [
+     1040.46,
+     1142.0
+    ],
+    [
+     1040.46,
+     1174.0
+    ],
+    [
+     825.0600000000001,
+     1174.0
+    ],
+    [
+     825.0600000000001,
+     1274.0
+    ]
+   ],
+   "speed": "1G",
+   "src": [
+    "switch-access",
+    "bottom"
+   ],
+   "tag": [
+    831.0600000000001,
+    1265.0,
+    "start"
+   ],
+   "trunk": false,
+   "vlan": "10"
+  },
+  {
+   "bridge": false,
+   "dst": [
+    "device-printer",
+    "top"
+   ],
+   "gutter": false,
+   "id": "port-access-ether2",
+   "pts": [
+    [
+     1098.46,
+     1142.0
+    ],
+    [
+     1098.46,
+     1214.0
+    ],
+    [
+     1099.96,
+     1214.0
+    ],
+    [
+     1099.96,
+     1274.0
+    ]
+   ],
+   "speed": "100M",
+   "src": [
+    "switch-access",
+    "bottom"
+   ],
+   "tag": [
+    1105.96,
+    1265.0,
+    "start"
+   ],
+   "trunk": false,
+   "vlan": "10"
+  },
+  {
+   "bridge": false,
+   "dst": [
+    "device-ap",
+    "top"
+   ],
+   "gutter": false,
+   "id": "port-access-ether3",
+   "pts": [
+    [
+     1156.46,
+     1142.0
+    ],
+    [
+     1156.46,
+     1194.0
+    ],
+    [
+     1369.96,
+     1194.0
+    ],
+    [
+     1369.96,
+     1274.0
+    ]
+   ],
+   "speed": "1G",
+   "src": [
+    "switch-access",
+    "bottom"
+   ],
+   "tag": [
+    1375.96,
+    1265.0,
+    "start"
+   ],
+   "trunk": true,
+   "vlan": "99"
+  },
+  {
+   "bridge": false,
+   "dst": [
+    "server-pve2",
+    "right"
+   ],
+   "gutter": true,
+   "id": "port-access-ether4",
+   "pts": [
+    [
+     1214.46,
+     1142.0
+    ],
+    [
+     1214.46,
+     1174.0
+    ],
+    [
+     2332.0,
+     1174.0
+    ],
+    [
+     2332.0,
+     2027.0
+    ],
+    [
+     2304.0,
+     2027.0
+    ]
+   ],
+   "speed": "1G",
+   "src": [
+    "switch-access",
+    "bottom"
+   ],
+   "tag": null,
+   "trunk": true,
+   "vlan": null
+  },
+  {
+   "bridge": true,
+   "dst": [
+    "server-pve1",
+    "right"
+   ],
+   "gutter": true,
+   "id": "port-core-sfp4",
+   "pts": [
+    [
+     1451.0,
+     928.0
+    ],
+    [
+     1451.0,
+     950.0
+    ],
+    [
+     2316.0,
+     950.0
+    ],
+    [
+     2316.0,
+     1567.0
+    ],
+    [
+     2304.0,
+     1567.0
+    ]
+   ],
+   "speed": "10G",
+   "src": [
+    "switch-core",
+    "bottom"
+   ],
+   "tag": null,
+   "trunk": true,
+   "vlan": null
+  }
+ ],
+ "cloud_bottom": 242.0,
+ "cloud_services": [],
+ "cloud_top": 92.0,
+ "cx": 1200,
+ "devices": {
+  "ap": [
+   1179.96,
+   1274.0,
+   280.0,
+   149
+  ],
+  "desk": [
+   616.96,
+   1274.0,
+   248.1,
+   86
+  ],
+  "nas": [
+   1420.46,
+   1030.0,
+   283.08,
+   86
+  ],
+  "printer": [
+   905.0600000000001,
+   1274.0,
+   234.89999999999998,
+   86
+  ]
+ },
+ "firewall": [
+  874.5,
+  488.0,
+  651.0,
+  234
+ ],
+ "flows": [],
+ "forwards": null,
+ "fw_hw": [],
+ "fw_services": [
+  [
+   1120.5,
+   594.0,
+   190,
+   50
+  ],
+  [
+   1319.5,
+   594.0,
+   190,
+   50
+  ]
+ ],
+ "fw_uplinks": [
+  [
+   1241.0,
+   "sfp1"
+  ]
+ ],
+ "gutter": 56,
+ "isp": [
+  1030,
+  346.0,
+  340,
+  62
+ ],
+ "isp_ports": [],
+ "lacp": null,
+ "legend": [
+  40,
+  480.0,
+  500.0,
+  249
+ ],
+ "lines": [],
+ "networks": [
+  40,
+  150.0,
+  500.0,
+  310
+ ],
+ "port_x": [
+  [
+   "core",
+   "sfp1",
+   1241.0
+  ],
+  [
+   "core",
+   "sfp2",
+   1311.0
+  ],
+  [
+   "core",
+   "sfp3",
+   1381.0
+  ],
+  [
+   "core",
+   "sfp4",
+   1451.0
+  ],
+  [
+   "access",
+   "ether1",
+   1040.46
+  ],
+  [
+   "access",
+   "ether2",
+   1098.46
+  ],
+  [
+   "access",
+   "ether3",
+   1156.46
+  ],
+  [
+   "access",
+   "ether4",
+   1214.46
+  ],
+  [
+   "access",
+   "sfp1",
+   1300.46
+  ]
+ ],
+ "remote": null,
+ "servers": [
+  {
+   "guests": [],
+   "hw": [
+    [
+     60,
+     1641.0,
+     250,
+     58
+    ],
+    [
+     60,
+     1705.0,
+     250,
+     58
+    ]
+   ],
+   "id": "pve1",
+   "rect": [
+    40,
+    1527.0,
+    2264.0,
+    352.0
+   ],
+   "zones": [
+    {
+     "columns": [
+      [
+       346.0,
+       1922.0,
+       [
+        "Apps"
+       ]
+      ]
+     ],
+     "rect": [
+      330,
+      1619.0,
+      1954.0,
+      238
+     ],
+     "vlan": "20"
+    }
+   ]
+  },
+  {
+   "guests": [],
+   "hw": [
+    [
+     60,
+     2087.0,
+     250,
+     58
+    ]
+   ],
+   "id": "pve2",
+   "rect": [
+    40,
+    1973.0,
+    2264.0,
+    281.0
+   ],
+   "zones": [
+    {
+     "columns": [
+      [
+       346.0,
+       1922.0,
+       [
+        "Home"
+       ]
+      ]
+     ],
+     "rect": [
+      330,
+      2065.0,
+      1954.0,
+      167
+     ],
+     "vlan": "20"
+    }
+   ]
+  }
+ ],
+ "switches": {
+  "access": [
+   696.46,
+   1030.0,
+   684.0,
+   112.0
+  ],
+  "core": [
+   869.0,
+   816.0,
+   662.0,
+   112
+  ]
+ },
+ "wan_x": 1200
+}

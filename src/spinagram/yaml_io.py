@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import runpy
 from contextlib import nullcontext
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -359,8 +360,13 @@ def load(path: str | Path) -> list[Diagram]:
     raise ValueError(f"unsupported spec file {p}")
 
 
+_EXACT = ContextVar("spinagram_dump_exact", default=False)
+
+
 def _clean(v: Any) -> Any:
     if isinstance(v, float):
+        if _EXACT.get():
+            return v
         return round(v, 1) if v != int(v) else int(v)
     if isinstance(v, (list, tuple)):
         return [_clean(x) for x in v]
@@ -413,11 +419,20 @@ def _ends(e: Edge) -> tuple[str, str]:
     return str(e.src).partition(".")[0], str(e.dst).partition(".")[0]
 
 
-def dump(d: Diagram) -> dict[str, Any]:
+def dump(d: Diagram, exact: bool = False) -> dict[str, Any]:
     """An explicit, coordinate-complete spec for ``d`` (``layout``/``groups`` are dropped: zones carry them).
 
-    Used by ``spinagram layout`` to freeze an automatic layout for hand-tuning.
+    Used by ``spinagram layout`` to freeze an automatic layout for hand-tuning. ``exact`` keeps every float as is
+    (no rounding to one decimal): the model JSON that the Rust homelab expansion is compared against.
     """
+    token = _EXACT.set(exact)
+    try:
+        return _dump(d)
+    finally:
+        _EXACT.reset(token)
+
+
+def _dump(d: Diagram) -> dict[str, Any]:
     from dataclasses import asdict, fields
 
     from .model import Container as _C, Edge as _E, Node as _N, Zone as _Z

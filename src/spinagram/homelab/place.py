@@ -606,3 +606,37 @@ def _server_cables(p: Plan) -> None:
             c.pts[-1] = (x, r.y)
             if c.tag:
                 c.tag = (c.tag[0], r.y - 9, c.tag[2])
+
+
+# --------------------------------------------------------------------------------------------------- JSON
+def plan_json(p: Plan) -> dict[str, Any]:
+    """``p`` as plain data (inventory objects become their ids or names): the plan the Rust packer is compared
+    against. Rectangles are ``[x, y, w, h]``; floats are kept exact."""
+    def r(x: Rect | None) -> list[float] | None:
+        return None if x is None else [x.x, x.y, x.w, x.h]
+
+    def pts(ps: list[tuple[float, float]]) -> list[list[float]]:
+        return [[a, b] for a, b in ps]
+
+    return {
+        "W": p.W, "H": p.H, "cx": p.cx, "networks": r(p.networks), "legend": r(p.legend),
+        "cloud_top": p.cloud_top, "cloud_bottom": p.cloud_bottom, "remote": r(p.remote),
+        "cloud_services": [r(x) for x in p.cloud_services], "forwards": r(p.forwards), "flows": [r(x) for x in p.flows],
+        "isp": r(p.isp), "isp_ports": [[x, q.name] for x, q in p.isp_ports], "wan_x": p.wan_x,
+        "firewall": r(p.firewall), "fw_hw": [r(x) for x in p.fw_hw], "fw_services": [r(x) for x in p.fw_services],
+        "fw_uplinks": [[x, q.name] for x, q in p.fw_uplinks],
+        "switches": {k: r(v) for k, v in p.switches.items()},
+        "port_x": [[s, q, x] for (s, q), x in p.port_x.items()],
+        "devices": {k: r(v) for k, v in p.devices.items()},
+        "servers": [{"id": s.server.id, "rect": r(s.rect), "hw": [r(x) for x in s.hw],
+                     "guests": [[r(x), g.id] for x, g in s.guests],
+                     "zones": [{"rect": r(z.rect), "vlan": z.zone.vlan,
+                                "columns": [[x, w, [g.name for g in gs]] for x, w, gs in z.columns]}
+                               for z in s.zones]} for s in p.servers],
+        "cables": [{"id": c.id, "pts": pts(c.pts), "speed": c.speed, "vlan": c.vlan, "trunk": c.trunk,
+                    "bridge": c.bridge, "src": list(c.src) if c.src else None, "dst": list(c.dst) if c.dst else None,
+                    "tag": list(c.tag) if c.tag else None, "gutter": c.gutter} for c in p.cables],
+        "lines": [{k: (pts(v) if k == "pts" else list(v) if isinstance(v, tuple) else v) for k, v in ln.items()}
+                  for ln in p.lines],
+        "lacp": list(p.lacp) if p.lacp else None, "gutter": p.gutter,
+    }
