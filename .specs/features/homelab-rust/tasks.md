@@ -24,7 +24,7 @@ the edit operations and every backend.
 |---|---|---|---|---|---|
 | H0 | `dump(d, exact=True)` (no rounding); `place.plan_json(plan)`; plan goldens for the examples (model JSON is compared live by the parity harness) | `yaml_io.py`, `homelab/place.py`, `tests/fixtures/homelab/plans/` | – | goldens regenerate byte-identically; test compares them | ✅ |
 | H1 | Crate `spinagram-homelab`: serde inventory types, `load`/`validate` with the same messages, `port_links`; JSON schema in `rust/schema/` | `rust/spinagram-homelab` | H0 | parity `--schema` 100 % over examples + seeded mutations | ✅ (1,202 of 1,202 identical: 555 valid, 647 error messages) |
-| H2 | Packer `plan()` in Rust over `spinagram_core::text` measurement | same | H1 | parity `--plan`: identical plan JSON over examples + seeded random labs | ☐ |
+| H2 | Packer `plan()` in Rust over `spinagram_core::text` measurement | same | H1 | parity `--plan`: identical plan JSON over examples + seeded random labs | ✅ (2,000 of 2,000 identical) |
 | H3 | Blocks, flow panels and `draw` → model JSON; PyO3 `homelab_expand`; `expand.py` uses the core when active | same + `spinagram-core-py` | H2 | parity `--model` 100 %; `render_all.sh` byte-identical in both modes | ☐ |
 | H4 | HTML page in `spinagram-core::html`; `backends/html.py` delegates | `spinagram-core` | – | byte-identical page per example | ✅ (42 edge cases + 12 example pages identical; services keep key order) |
 | H5 | wasm `expandHomelab` (feature `homelab`) | `spinagram-wasm` | H3 | bun golden test; size reported | ☐ |
@@ -49,3 +49,30 @@ the edit operations and every backend.
   match, `None` printed like Python). Python also raises non-`ValueError` exceptions for a list given as a number
   (`float([])`); those cases are not compared. `isdigit`/`isprintable` match CPython 3.13 on every code point.
 - `spinagram_core::pyfmt` became `pub` (repr of floats, `py_sum`); it was `pub(crate)`.
+
+### H2 (packer in Rust)
+
+- **Parity**: `uv run python rust/bench/homelab_parity.py --plan`: 2,000 of 2,000 identical (1,952 plans, 48 equal
+  `ValueError` messages from malformed flows). The first 36 cases are the examples at three canvas widths, redacted
+  and not, in both themes; the rest are seeded random labs. Not compared: 1 lab where the Python packer itself raises
+  `KeyError` (see below). The generator covers child switches (a second device row), several servers (the gutter), LACP uplinks, SFP and
+  mixed port rows, ISP stub and with ports, remote card, cloud services, forwards, flows, consoles, explicit `port:`
+  links, SSIDs, zones that split into columns and a canvas that grows (counts on the 2,000 seeds: 752 with a child
+  switch, 819 with a gutter, 535 LACP, 1,308 with a bridged crossing, 945 with multi-column zones, 365 where the
+  canvas grew). Also checked: 1,202 schema cases, the example plan goldens in `cargo test` and in pytest.
+- **Text**: widths come from `spinagram_core::text::Measurer` with the font file, size, weight and the bundled
+  fallbacks that `text.measure` passes to the core, so they are the same numbers by construction. Python resolves
+  the theme (`blocks.theme_json`: font file per role and weight 100..900, fallbacks, palette, accent limit, cable
+  widths, trunk colours) and the crate reads only that JSON. The harness needs the core active: with
+  `SPINAGRAM_RUST=0` the Python reference measures with Pillow, which differs from the core by up to 0.3 px on some
+  strings (285 of 864 tried), so the plan differs; the harness refuses to run in that mode.
+- **Float order**: expressions keep Python's association; `sum()` is `py_sum` (compensated on Python 3.12+, the
+  binding passes the interpreter's behaviour), `round()` is `round_ties_even`, `//` is Python's float floor division
+  (`py::floordiv`), `max` over mixed int/float is plain `f64::max`.
+- **Python reference oddity (not changed)**: `place._row` raises `KeyError` for a cable whose entry x differs from its
+  port x by exactly 0.5 px (`abs(ex - px) < 0.5` is false, but the cable is in neither the `< px - 0.5` nor the
+  `> px + 0.5` lane list). Rust reports `no lane for the cable of port ...` as a `ValueError` for the same input.
+  Found at seed 20261131 lab 572 (the port to child switch `sw1`).
+- **Plan differences kept**: `Plan.W` after `_row` grows the canvas but the server cards keep the width computed
+  before it (`sw_w = W - 2 * M - gutter` uses the local `W`); ported as is.
+- Not done yet (H3): switching `place.plan` and `inventory.load` to the core in production.

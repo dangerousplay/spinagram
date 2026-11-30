@@ -1,6 +1,6 @@
-"""Homelab in Rust (homelab-rust H1): a small seeded slice of ``rust/bench/homelab_parity.py --schema`` -- the
-inventory loader in the core gives the same results (and the same error text) as the Python reference. The full run
-(1,200 cases) is the harness: ``uv run python rust/bench/homelab_parity.py --schema``."""
+"""Homelab in Rust (homelab-rust H1, H2): a small seeded slice of ``rust/bench/homelab_parity.py`` -- the inventory
+loader and the packer in the core give the same results (and the same error text) as the Python reference. The full
+runs (1,200 schema cases, 2,000 plans) are the harness: ``uv run python rust/bench/homelab_parity.py --schema --plan``."""
 import importlib.util
 import json
 import random
@@ -13,7 +13,7 @@ from spinagram import rust
 
 ROOT = Path(__file__).resolve().parent.parent
 core = rust.core()
-pytestmark = pytest.mark.skipif(core is None or not hasattr(core, "homelab_validate"),
+pytestmark = pytest.mark.skipif(core is None or not hasattr(core, "homelab_plan"),
                                 reason="needs the Rust core with the homelab functions")
 
 
@@ -47,6 +47,27 @@ def test_random_inventories_and_mutations_load_the_same(parity):
         t.add(f"random {i}", parity.py_load(lab), parity.rs_load(lab))
         m = parity.mutate(rng, lab)
         t.add(f"random {i} mutated", parity.py_load(m), parity.rs_load(m))
+    check(t)
+
+
+def test_examples_plan_the_same(parity):
+    t = parity.Tally("plan")
+    theme, theme_json, width = parity.theme_of("homelab")
+    for p in parity.EXAMPLES:
+        d = parity.example_data(p)
+        for un in (False, True):
+            t.add(p.name, parity.py_plan(d, theme, width, un), parity.rs_plan(d, theme_json, width, un))
+    check(t)
+
+
+def test_random_inventories_plan_the_same(parity):
+    rng = random.Random(11)
+    t = parity.Tally("plan")
+    theme, theme_json, width = parity.theme_of("homelab")
+    for i in range(60):
+        lab = json.loads(json.dumps(parity.gen_lab(rng)))
+        w = rng.choice([width, 1400.0, 3200.0])
+        t.add(f"random {i}", parity.py_plan(lab, theme, w, i % 2 == 0), parity.rs_plan(lab, theme_json, w, i % 2 == 0))
     check(t)
 
 

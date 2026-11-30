@@ -1024,3 +1024,26 @@ def context(d: Diagram, *, theme: Any = None, vlans: Sequence[dict[str, Any]] = 
     th = theme if isinstance(theme, Theme) else Theme.load(theme or "homelab")
     lab = inv.load({"vlans": list(vlans), "meta": {"domain": domain} if domain else {}})
     return Ctx.make(d, th, lab)
+
+
+def theme_json(theme: Any) -> str:
+    """The theme as the Rust packer reads it (``spinagram_core.homelab_plan``): the font file per role and weight
+    (``Ctx.font`` resolved for 100..900, ``null`` when the theme has no file), the bundled glyph fallbacks, and what
+    :meth:`Ctx.make` derives from the theme (palette, accent limit, cable widths, trunk colours). The crate never
+    reads theme files."""
+    import json
+
+    from ..text import BUNDLED
+
+    ctx = Ctx.make(None, theme, inv.Lab())
+    th = ctx.theme
+
+    def files(mono: bool) -> dict[str, str | None]:
+        role = MONO if mono and th.get("fonts", "mono") else SANS
+        return {str(w): (str(f.file) if f.file is not None else None)
+                for w in range(100, 1000, 100) for f in [th.font(role, w)]}
+
+    return json.dumps({"fonts": {"body": files(False), "mono": files(True)},
+                       "fallbacks": [str(p) for _, p in BUNDLED if p.exists()], "palette": ctx.pal,
+                       "max_luminance": ctx.max_lum, "speeds": ctx.speeds, "trunk_cable": ctx.trunk_cable,
+                       "trunk_core": ctx.trunk_core}, sort_keys=True)

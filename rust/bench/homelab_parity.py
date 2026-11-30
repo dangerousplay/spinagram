@@ -3,13 +3,16 @@
 ``--schema``  ``inventory.load`` (Python) against ``_core.homelab_validate`` (Rust) for every example, seeded random
               inventories and seeded mutations of them (a wrong type, an unknown key, a dangling reference ...): the
               normalised inventory, or the exact error message, must be identical.
-``--write-fixtures``  rewrites ``rust/spinagram-homelab/tests/data`` (the example inventories as JSON) that the
-              crate's own tests read.
+``--plan``    ``place.plan_json(place.plan(...))`` against ``_core.homelab_plan`` for every example (at several canvas
+              widths, redacted and not) and seeded random inventories: identical plan JSON.
+``--write-fixtures``  rewrites ``rust/spinagram-homelab/tests/data`` (the example inventories as JSON and the theme
+              JSON with ``$SPINAGRAM`` for the package directory) that the crate's own golden test reads.
 
 JSON values are compared parsed (``1627`` equals ``1627.0``), never as bytes. Prints ``N of N identical`` and exits 1
 on any difference, showing the first one. Run after installing the wheel:
     uv run python rust/bench/homelab_parity.py --schema
-(``--plan`` follows with H2, ``--model`` with H3.)
+    uv run python rust/bench/homelab_parity.py --plan
+(``--model`` follows with H3.)
 """
 from __future__ import annotations
 
@@ -27,7 +30,10 @@ import yaml
 
 from spinagram import _core as core
 from spinagram import rust
+from spinagram.homelab import blocks as B
 from spinagram.homelab import inventory as inv
+from spinagram.homelab import place
+from spinagram.theme import Theme
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = sorted((ROOT / "examples" / "homelab").glob("*.yaml"))
@@ -520,6 +526,29 @@ def rs_load(data: dict) -> tuple[str, Any]:
         return "error", str(exc)
 
 
+def theme_of(name: str) -> tuple[Theme, str, float]:
+    th = Theme.load(name)
+    return th, B.theme_json(th), float(th.get("canvas", "width", default=2400))
+
+
+def py_plan(data: dict, theme: Theme, width: float, unredacted: bool) -> tuple[str, Any]:
+    try:
+        lab = inv.load(copy.deepcopy(data))
+        ctx = B.Ctx.make(None, theme, lab, unredacted=unredacted)
+        return "ok", json.loads(json.dumps(place.plan_json(place.plan(lab, ctx, width))))
+    except ValueError as exc:
+        return "error", str(exc)
+    except Exception as exc:  # noqa: BLE001
+        return "crash", f"{type(exc).__name__}: {exc}"
+
+
+def rs_plan(data: dict, theme_json: str, width: float, unredacted: bool) -> tuple[str, Any]:
+    try:
+        return "ok", json.loads(core.homelab_plan(json.dumps(data), theme_json, width, unredacted))
+    except ValueError as exc:
+        return "error", str(exc)
+
+
 # ------------------------------------------------------------------------------------------------ drivers
 def example_data(path: Path) -> dict:
     return json.loads(json.dumps(yaml.safe_load(path.read_text(encoding="utf-8")), default=str))
@@ -582,19 +611,52 @@ def run_schema(n: int, seed: int) -> bool:
     return tally.report()
 
 
+def run_plan(n: int, seed: int) -> bool:
+    rng = random.Random(seed + 1)
+    tally = Tally("plan")
+    themes = [theme_of("homelab"), theme_of("homelab-light")]
+    t0 = time.perf_counter()
+    for p in EXAMPLES:
+        d = example_data(p)
+        for th, tj, w in themes:
+            for width in (w, 1400.0, 3200.0):
+                for un in (False, True):
+                    tally.add(f"{p.name} {width:g} {un}", py_plan(d, th, width, un), rs_plan(d, tj, width, un))
+    i = 0
+    while tally.total < n:
+        lab = json.loads(json.dumps(gen_lab(rng)))
+        th, tj, w = themes[rng.random() < 0.15]
+        width = rng.choice([w, w, w, 1400.0, 3200.0])
+        un = rng.random() < 0.3
+        py = py_plan(lab, th, width, un)
+        if py[0] == "error" and py[1].startswith("homelab inventory:"):
+            tally.skipped["generator made an invalid lab"] = tally.skipped.get("generator made an invalid lab", 0) + 1
+            i += 1
+            continue
+        tally.add(f"random {i} (seed {seed}, width {width:g}, unredacted {un})", py, rs_plan(lab, tj, width, un))
+        i += 1
+    print(f"{time.perf_counter() - t0:.1f}s")
+    return tally.report()
+
+
 def write_fixtures() -> None:
     FIXTURES.mkdir(parents=True, exist_ok=True)
     for p in EXAMPLES:
         (FIXTURES / f"{p.stem}.json").write_text(json.dumps(example_data(p), indent=1, ensure_ascii=False) + "\n",
                                                  encoding="utf-8")
-    print(f"wrote {len(EXAMPLES)} inventories to {FIXTURES.relative_to(ROOT)}")
+    pkg = str(ROOT / "src" / "spinagram")
+    _, tj, _ = theme_of("homelab")
+    (FIXTURES / "theme.json").write_text(
+        json.dumps(json.loads(tj.replace(pkg, "$SPINAGRAM")), indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"wrote {len(EXAMPLES)} inventories and the theme to {FIXTURES.relative_to(ROOT)}")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--schema", action="store_true", help="inventory load/validate parity")
+    ap.add_argument("--plan", action="store_true", help="packer plan parity")
     ap.add_argument("--write-fixtures", action="store_true", help="rewrite the crate's test data")
-    ap.add_argument("-n", type=int, help="cases (default 1200)")
+    ap.add_argument("-n", type=int, help="cases (default 1200 for --schema, 2000 for --plan)")
     ap.add_argument("--seed", type=int, default=SEED)
     a = ap.parse_args()
     if rust.core() is None:
@@ -604,11 +666,13 @@ def main() -> int:
     if a.write_fixtures:
         write_fixtures()
         return 0
-    if not a.schema:
-        ap.error("pick --schema or --write-fixtures")
+    if not (a.schema or a.plan):
+        ap.error("pick --schema, --plan or --write-fixtures")
     ok = True
     if a.schema:
         ok &= run_schema(a.n or 1200, a.seed)
+    if a.plan:
+        ok &= run_plan(a.n or 2000, a.seed)
     return 0 if ok else 1
 
 
