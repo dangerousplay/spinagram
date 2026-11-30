@@ -8,7 +8,10 @@
 #![warn(missing_docs)]
 
 pub mod blocks;
+pub mod canvas;
+pub mod draw;
 pub mod error;
+pub mod expand;
 pub mod flow;
 pub mod inventory;
 pub mod place;
@@ -18,5 +21,6 @@ pub mod theme;
 pub use blocks::Ctx;
 pub use error::{Error, Res};
 pub use inventory::{load, load_json, schema_json, validate, Lab};
+pub use expand::expand;
 pub use place::{plan, plan_json, Plan};
 pub use theme::ThemeJson;

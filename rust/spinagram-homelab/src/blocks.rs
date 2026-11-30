@@ -34,11 +34,11 @@ pub const SVC_W: f64 = 190.0;
 pub const SVC_H: f64 = 50.0;
 
 const REMOTE_W: f64 = 300.0;
-const CHIP_H: f64 = 64.0;
-const APP_ROW: f64 = 21.0;
-const VLAN_ROW: f64 = 60.0;
-const LEGEND_ROW: f64 = 27.0;
-const FWD_ROW: f64 = 44.0;
+pub(crate) const CHIP_H: f64 = 64.0;
+pub(crate) const APP_ROW: f64 = 21.0;
+pub(crate) const VLAN_ROW: f64 = 60.0;
+pub(crate) const LEGEND_ROW: f64 = 27.0;
+pub(crate) const FWD_ROW: f64 = 44.0;
 
 /// Does the optional text have content (Python truthiness of a `str | None`)?
 #[must_use]
@@ -146,8 +146,8 @@ pub struct Card<'a> {
     pub name: &'a str,
     /// Type in the tab.
     pub type_: Option<&'a str>,
-    /// Number of icons.
-    pub icons: usize,
+    /// Icon names.
+    pub icons: &'a [String],
     /// Model.
     pub model: Option<&'a str>,
     /// Address.
@@ -162,31 +162,31 @@ pub struct Card<'a> {
 
 impl<'a> From<&'a Isp> for Card<'a> {
     fn from(e: &'a Isp) -> Self {
-        Card { name: &e.name, type_: e.type_.as_deref(), icons: e.icons.len(), model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: None }
+        Card { name: &e.name, type_: e.type_.as_deref(), icons: &e.icons, model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: None }
     }
 }
 
 impl<'a> From<&'a Firewall> for Card<'a> {
     fn from(e: &'a Firewall) -> Self {
-        Card { name: &e.name, type_: e.type_.as_deref(), icons: e.icons.len(), model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: e.internal.as_deref() }
+        Card { name: &e.name, type_: e.type_.as_deref(), icons: &e.icons, model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: e.internal.as_deref() }
     }
 }
 
 impl<'a> From<&'a Switch> for Card<'a> {
     fn from(e: &'a Switch) -> Self {
-        Card { name: &e.name, type_: e.type_.as_deref(), icons: e.icons.len(), model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: e.config.as_deref(), internal: e.internal.as_deref() }
+        Card { name: &e.name, type_: e.type_.as_deref(), icons: &e.icons, model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: e.config.as_deref(), internal: e.internal.as_deref() }
     }
 }
 
 impl<'a> From<&'a Device> for Card<'a> {
     fn from(e: &'a Device) -> Self {
-        Card { name: &e.name, type_: e.type_.as_deref(), icons: e.icons.len(), model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: e.internal.as_deref() }
+        Card { name: &e.name, type_: e.type_.as_deref(), icons: &e.icons, model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: e.internal.as_deref() }
     }
 }
 
 impl<'a> From<&'a Server> for Card<'a> {
     fn from(e: &'a Server) -> Self {
-        Card { name: &e.name, type_: e.type_.as_deref(), icons: e.icons.len(), model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: e.internal.as_deref() }
+        Card { name: &e.name, type_: e.type_.as_deref(), icons: &e.icons, model: e.model.as_deref(), ip: e.ip.as_deref(), os: e.os.as_deref(), config: None, internal: e.internal.as_deref() }
     }
 }
 
@@ -214,7 +214,7 @@ fn addr_width(ctx: &Ctx, ip: Option<&str>, host: Option<&str>, internal: Option<
 pub fn card_size(ctx: &Ctx, e: &Card, extra_lines: f64) -> (f64, f64) {
     let tw = tab_width(ctx, e.name, e.type_);
     #[expect(clippy::cast_precision_loss, reason = "icon counts are tiny")]
-    let tx = if e.icons > 0 { 14.0 + e.icons as f64 * 58.0 + 8.0 } else { 18.0 };
+    let tx = if e.icons.is_empty() { 18.0 } else { 14.0 + e.icons.len() as f64 * 58.0 + 8.0 };
     let lines = [
         ctx.w(Some(nz(e.model).unwrap_or("custom build")), 14.0, 500, false),
         addr_width(ctx, e.ip, None, e.internal),
@@ -279,7 +279,7 @@ pub fn chip_height(g: &Guest) -> f64 {
 }
 
 /// The chip's right-hand column: `CT 152` / `.152`; a namespace shows `ns` and no address unless given.
-fn id_lines(g: &Guest) -> (String, Option<String>) {
+pub(crate) fn id_lines(g: &Guest) -> (String, Option<String>) {
     let node = nz(g.node.as_deref()).map_or(String::new(), |n| format!(" · {n}"));
     if g.kind == "ns" {
         return (format!("ns{node}"), g.ip.clone());
@@ -325,7 +325,7 @@ pub fn chip_min_width(ctx: &Ctx, g: &Guest) -> f64 {
 }
 
 // ------------------------------------------------------------------------------------------------ guest cards, pools
-fn disk_w(kind: &str) -> f64 {
+pub(crate) fn disk_w(kind: &str) -> f64 {
     match kind {
         "hdd" => 30.0,
         "ssd" => 44.0,
@@ -335,7 +335,7 @@ fn disk_w(kind: &str) -> f64 {
 
 /// (disk span, total width incl. labels, height below the row top) of a disk group.
 #[expect(clippy::cast_precision_loss, reason = "disk counts are small")]
-fn group_layout(ctx: &Ctx, grp: &DiskGroup) -> (f64, f64, f64) {
+pub(crate) fn group_layout(ctx: &Ctx, grp: &DiskGroup) -> (f64, f64, f64) {
     let disks = grp.count as f64 * (disk_w(&grp.kind) + 7.0) - 7.0;
     let texts = ctx
         .w(grp.label.as_deref(), 12.5, 500, false)
@@ -348,8 +348,8 @@ fn group_layout(ctx: &Ctx, grp: &DiskGroup) -> (f64, f64, f64) {
     (disks, disks.max(texts), 52.0 + lines * 15.5)
 }
 
-fn pool_rows<'p>(ctx: &Ctx, p: &'p Pool, w: f64) -> Vec<Vec<&'p DiskGroup>> {
-    let mut rows: Vec<Vec<&DiskGroup>> = vec![Vec::new()];
+pub(crate) fn pool_rows<'p>(ctx: &Ctx, p: &'p Pool, w: f64) -> Vec<Vec<(&'p DiskGroup, f64)>> {
+    let mut rows: Vec<Vec<(&DiskGroup, f64)>> = vec![Vec::new()];
     let mut gx = 0.0;
     let inner = w - 28.0;
     for grp in &p.groups {
@@ -359,7 +359,7 @@ fn pool_rows<'p>(ctx: &Ctx, p: &'p Pool, w: f64) -> Vec<Vec<&'p DiskGroup>> {
             gx = 0.0;
         }
         if let Some(last) = rows.last_mut() {
-            last.push(grp);
+            last.push((grp, gx));
         }
         gx += total + 30.0;
     }
@@ -371,7 +371,7 @@ fn pool_rows<'p>(ctx: &Ctx, p: &'p Pool, w: f64) -> Vec<Vec<&'p DiskGroup>> {
 #[expect(clippy::cast_precision_loss, reason = "row counts are tiny")]
 pub fn pool_height(ctx: &Ctx, w: f64, p: &Pool) -> f64 {
     let rows = pool_rows(ctx, p, w);
-    let hs: Vec<f64> = rows.iter().map(|r| r.iter().map(|g| group_layout(ctx, g).2).fold(0.0, f64::max)).collect();
+    let hs: Vec<f64> = rows.iter().map(|r| r.iter().map(|(g, _)| group_layout(ctx, g).2).fold(0.0, f64::max)).collect();
     54.0 + ctx.sum(&hs) + 12.0 * (hs.len() as f64 - 1.0) + 6.0
 }
 

@@ -5,6 +5,9 @@
               normalised inventory, or the exact error message, must be identical.
 ``--plan``    ``place.plan_json(place.plan(...))`` against ``_core.homelab_plan`` for every example (at several canvas
               widths, redacted and not) and seeded random inventories: identical plan JSON.
+``--model``   ``yaml_io.dump(h, exact=True)`` of the Python-expanded ``Homelab`` against ``_core.homelab_expand``: the
+              ``zones``, ``nodes``, ``edges``, ``canvas`` and ``meta.homelab.services`` of the spec, on the same
+              examples and seeded labs as ``--plan`` (an expansion error must match too).
 ``--write-fixtures``  rewrites ``rust/spinagram-homelab/tests/data`` (the example inventories as JSON and the theme
               JSON with ``$SPINAGRAM`` for the package directory) that the crate's own golden test reads.
 
@@ -12,7 +15,7 @@ JSON values are compared parsed (``1627`` equals ``1627.0``), never as bytes. Pr
 on any difference, showing the first one. Run after installing the wheel:
     uv run python rust/bench/homelab_parity.py --schema
     uv run python rust/bench/homelab_parity.py --plan
-(``--model`` follows with H3.)
+    uv run python rust/bench/homelab_parity.py --model
 """
 from __future__ import annotations
 
@@ -639,6 +642,67 @@ def run_plan(n: int, seed: int) -> bool:
     return tally.report()
 
 
+def py_model(data: dict, theme_name: str, unredacted: bool) -> tuple[str, Any]:
+    """The reference: the Python expansion (blocks, flow, draw) dumped exactly."""
+    import os
+
+    from spinagram.homelab.builder import Homelab
+    from spinagram.yaml_io import dump
+
+    old = os.environ.get("SPINAGRAM_RUST")
+    os.environ["SPINAGRAM_RUST"] = "0"  # expand() draws in Python; text is still measured by the core
+    try:
+        h = Homelab.from_inventory(copy.deepcopy(data), id="HL01", unredacted=unredacted)
+        h.expand(Theme.load(theme_name))
+        d = dump(h, exact=True)
+        return "ok", json.loads(json.dumps({k: d[k] for k in ("zones", "nodes", "edges", "canvas") if k in d}
+                                           | {"homelab": d["meta"]["homelab"]}))
+    except ValueError as exc:
+        return "error", str(exc)
+    except Exception as exc:  # noqa: BLE001
+        return "crash", f"{type(exc).__name__}: {exc}"
+    finally:
+        if old is None:
+            os.environ.pop("SPINAGRAM_RUST", None)
+        else:
+            os.environ["SPINAGRAM_RUST"] = old
+
+
+def rs_model(data: dict, theme_json: str, width: float, unredacted: bool) -> tuple[str, Any]:
+    try:
+        spec = json.loads(core.homelab_expand(json.dumps(data), theme_json, width, unredacted))
+        return "ok", {k: spec[k] for k in ("zones", "nodes", "edges", "canvas") if k in spec} | {"homelab": spec["meta"]["homelab"]}
+    except ValueError as exc:
+        return "error", str(exc)
+
+
+def run_model(n: int, seed: int) -> bool:
+    rng = random.Random(seed + 1)
+    tally = Tally("model")
+    themes = [("homelab",) + theme_of("homelab")[1:], ("homelab-light",) + theme_of("homelab-light")[1:]]
+    t0 = time.perf_counter()
+    for p in EXAMPLES:
+        d = example_data(p)
+        for name, tj, w in themes:
+            for un in (False, True):
+                tally.add(f"{p.name} {name} {un}", py_model(d, name, un), rs_model(d, tj, w, un))
+    i = 0
+    while tally.total < n:
+        lab = json.loads(json.dumps(gen_lab(rng)))
+        name, tj, w = themes[rng.random() < 0.15]
+        rng.choice([w, w, w, 1400.0, 3200.0])  # the same draws as --plan, so both use the same labs
+        un = rng.random() < 0.3
+        py = py_model(lab, name, un)
+        if py[0] == "error" and py[1].startswith("homelab inventory:"):
+            tally.skipped["generator made an invalid lab"] = tally.skipped.get("generator made an invalid lab", 0) + 1
+            i += 1
+            continue
+        tally.add(f"random {i} (seed {seed}, {name}, unredacted {un})", py, rs_model(lab, tj, w, un))
+        i += 1
+    print(f"{time.perf_counter() - t0:.1f}s")
+    return tally.report()
+
+
 def write_fixtures() -> None:
     FIXTURES.mkdir(parents=True, exist_ok=True)
     for p in EXAMPLES:
@@ -655,6 +719,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--schema", action="store_true", help="inventory load/validate parity")
     ap.add_argument("--plan", action="store_true", help="packer plan parity")
+    ap.add_argument("--model", action="store_true", help="expanded model JSON parity")
     ap.add_argument("--write-fixtures", action="store_true", help="rewrite the crate's test data")
     ap.add_argument("-n", type=int, help="cases (default 1200 for --schema, 2000 for --plan)")
     ap.add_argument("--seed", type=int, default=SEED)
@@ -666,13 +731,15 @@ def main() -> int:
     if a.write_fixtures:
         write_fixtures()
         return 0
-    if not (a.schema or a.plan):
-        ap.error("pick --schema, --plan or --write-fixtures")
+    if not (a.schema or a.plan or a.model):
+        ap.error("pick --schema, --plan, --model or --write-fixtures")
     ok = True
     if a.schema:
         ok &= run_schema(a.n or 1200, a.seed)
     if a.plan:
         ok &= run_plan(a.n or 2000, a.seed)
+    if a.model:
+        ok &= run_model(a.n or 2000, a.seed)
     return 0 if ok else 1
 
 

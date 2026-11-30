@@ -2,6 +2,7 @@
 //! theme as the resolved JSON `spinagram.homelab.blocks.theme_json` writes.
 
 use pyo3::prelude::*;
+use spinagram_homelab::expand::expand_with;
 use spinagram_homelab::{load_json, plan, plan_json, Ctx, ThemeJson};
 
 use super::value_error;
@@ -29,9 +30,26 @@ fn homelab_plan(py: Python<'_>, inventory_json: &str, theme_json: &str, width: f
     .map_err(value_error)
 }
 
+/// The expanded diagram as model JSON (`yaml_io.dump(h, exact=True)` of the derived elements: `zones`, `nodes`, `edges`,
+/// `canvas`, `meta.homelab.services`). `reserved` are ids already in the diagram, which new ids must avoid.
+#[pyfunction]
+#[pyo3(signature = (inventory_json, theme_json, width, unredacted, reserved = Vec::new()))]
+fn homelab_expand(py: Python<'_>, inventory_json: &str, theme_json: &str, width: f64, unredacted: bool, reserved: Vec<String>) -> PyResult<String> {
+    let compensated = py.version_info() >= (3, 12);
+    py.detach(|| -> Result<String, spinagram_homelab::Error> {
+        let lab = load_json(inventory_json)?;
+        let theme = ThemeJson::parse(theme_json)?;
+        let mut ctx = Ctx::new(&lab, &theme, unredacted)?;
+        ctx.compensated = compensated;
+        Ok(expand_with(&ctx, &theme, width, &reserved)?.to_string())
+    })
+    .map_err(value_error)
+}
+
 /// Adds the homelab functions to the `_core` module.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(homelab_validate, m)?)?;
     m.add_function(wrap_pyfunction!(homelab_plan, m)?)?;
+    m.add_function(wrap_pyfunction!(homelab_expand, m)?)?;
     Ok(())
 }

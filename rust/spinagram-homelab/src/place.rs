@@ -125,6 +125,8 @@ pub struct ZonePlan {
     pub vlan: String,
     /// (x, width, group names) per column.
     pub columns: Vec<(f64, f64, Vec<String>)>,
+    /// The groups of each column as a range of the zone's groups.
+    pub runs: Vec<(usize, usize)>,
 }
 
 /// A server card with its parts.
@@ -947,14 +949,12 @@ fn zone(m: &Ctx, z: &Zone, x: f64, zy: f64, zw: f64) -> ZonePlan {
     let heights: Vec<f64> = z.groups.iter().map(|g| group_height(m, g)).collect();
     let starts = if z.groups.is_empty() { vec![0] } else { balanced(&heights, ncol) };
     let n = z.groups.len();
-    let runs: Vec<&[Group]> = starts
+    let ranges: Vec<(usize, usize)> = starts
         .iter()
         .enumerate()
-        .map(|(i, s)| {
-            let e = starts.get(i + 1).copied().unwrap_or(n);
-            z.groups.get(*s..e.max(*s)).unwrap_or(&[])
-        })
+        .map(|(i, s)| (*s, starts.get(i + 1).copied().unwrap_or(n).max(*s)))
         .collect();
+    let runs: Vec<&[Group]> = ranges.iter().map(|&(s, e)| z.groups.get(s..e).unwrap_or(&[])).collect();
     let cols: Vec<(f64, f64, Vec<String>)> =
         runs.iter().enumerate().map(|(j, run)| (x + 16.0 + f(j) * (cw + 14.0), cw, run.iter().map(|g| g.name.clone()).collect())).collect();
     let tallest = runs
@@ -962,7 +962,7 @@ fn zone(m: &Ctx, z: &Zone, x: f64, zy: f64, zw: f64) -> ZonePlan {
         .map(|run| m.sum(&run.iter().map(|g| group_height(m, g)).collect::<Vec<_>>()))
         .fold(0.0, f64::max);
     let zh = 56.0 + tallest + 4.0;
-    ZonePlan { rect: Rect::new(x, zy, zw, zh), vlan: z.vlan.clone(), columns: cols }
+    ZonePlan { rect: Rect::new(x, zy, zw, zh), vlan: z.vlan.clone(), columns: cols, runs: ranges }
 }
 
 /// Unavoidable crossings, on the final routes: the faster (then later) cable bridges over the other; bridges are

@@ -25,7 +25,7 @@ the edit operations and every backend.
 | H0 | `dump(d, exact=True)` (no rounding); `place.plan_json(plan)`; plan goldens for the examples (model JSON is compared live by the parity harness) | `yaml_io.py`, `homelab/place.py`, `tests/fixtures/homelab/plans/` | – | goldens regenerate byte-identically; test compares them | ✅ |
 | H1 | Crate `spinagram-homelab`: serde inventory types, `load`/`validate` with the same messages, `port_links`; JSON schema in `rust/schema/` | `rust/spinagram-homelab` | H0 | parity `--schema` 100 % over examples + seeded mutations | ✅ (1,202 of 1,202 identical: 555 valid, 647 error messages) |
 | H2 | Packer `plan()` in Rust over `spinagram_core::text` measurement | same | H1 | parity `--plan`: identical plan JSON over examples + seeded random labs | ✅ (2,000 of 2,000 identical) |
-| H3 | Blocks, flow panels and `draw` → model JSON; PyO3 `homelab_expand`; `expand.py` uses the core when active | same + `spinagram-core-py` | H2 | parity `--model` 100 %; `render_all.sh` byte-identical in both modes | ☐ |
+| H3 | Blocks, flow panels and `draw` → model JSON; PyO3 `homelab_expand`; `expand.py` uses the core when active | same + `spinagram-core-py` | H2 | parity `--model` 100 %; `render_all.sh` byte-identical in both modes | ✅ (2,000 of 2,000 identical; 46 SVGs byte-identical to the pre-change render) |
 | H4 | HTML page in `spinagram-core::html`; `backends/html.py` delegates | `spinagram-core` | – | byte-identical page per example | ✅ (42 edge cases + 12 example pages identical; services keep key order) |
 | H5 | wasm `expandHomelab` (feature `homelab`) | `spinagram-wasm` | H3 | bun golden test; size reported | ☐ |
 | H6 | One colour module (`rgb`, `hex`, `luminance`, `gamma_luminance`, `contrast`, `mix`, `darken_to`, colorsys HLS) for blocks and the HTML page | `spinagram-core::color` | – | 600 seeded colours bit-identical to Python; the page uses it; the homelab crate uses it in H3. Slides keep their f32 helpers (QA on simulated linear colours, Rec. 601 luma for chart labels): moving them changes slide output, a separate decision | ✅ |
@@ -76,3 +76,28 @@ the edit operations and every backend.
 - **Plan differences kept**: `Plan.W` after `_row` grows the canvas but the server cards keep the width computed
   before it (`sw_w = W - 2 * M - gutter` uses the local `W`); ported as is.
 - Not done yet (H3): switching `place.plan` and `inventory.load` to the core in production.
+
+### H3 (blocks, flow panels and draw in Rust; `expand` uses the core)
+
+- **Parity**: `uv run python rust/bench/homelab_parity.py --model`: 2,000 of 2,000 identical (1,941 expansions, 59 equal
+  flow `ValueError`s), on the 12 example cases (3 examples, both themes, redacted and not) and seeded random labs
+  (same seeds as `--plan`). The Python reference is the Python `expand` (blocks, flow, draw) dumped with
+  `yaml_io.dump(h, exact=True)`; compared are `zones`, `nodes`, `edges`, `canvas` and `meta.homelab` (services).
+  Not compared: 1 lab where the Python packer raises (see H2). Every node id, class, css string, edge endpoint
+  (`id.side@frac`), via point and rounding (`round(x, 2)` ties to even) is equal as parsed JSON.
+- **Contract**: `homelab_expand(inventory_json, theme_json, width, unredacted, reserved=[]) -> model JSON`;
+  `reserved` are ids already in the diagram (the Python path seeds `ctx._ids` with them). Elements are
+  recorded in `dump` format with fields at their model default left out and empty lists omitted. Colours come from
+  `spinagram_core::color` (`mix`, `darken_to`).
+- **Python**: `expand.expand` calls it when the core is active and applies the spec with `yaml_io.from_dict`
+  (nodes, edges and zones moved onto `h`; `_clear`, `_derived`, `canvas`, output naming and `h.meta["homelab"]` are
+  unchanged). `SPINAGRAM_RUST=0` keeps the Python path. `blocks.*` stays on Python for hand-placed diagrams
+  (`examples/homelab/blocks.py`). The inventory crosses as `inventory.dump(h.lab)`.
+- **Render check** (`bash rust/bench/render_all.sh`): the 46 SVGs of the default render after the change are
+  byte-identical to the default render before it. The default and `SPINAGRAM_RUST=0` renders differ in 4 files, the
+  four homelab examples, before and after: with `SPINAGRAM_RUST=0` text is measured with Pillow, which differs from the
+  core by 0.1 to 0.3 px on some strings (the H2 note), so the homelab layouts are not equal across modes. Every other example is
+  byte-identical across modes.
+- Kept as is from Python: ids come from `re.sub` slugs of the raw part (`hl-title`, `hl-title-2` on a clash), an
+  anchor's fraction is `round(min(max(f, 0), 1), 5)` written with `:g`, and the CSS strings print `1` for an integer
+  stroke width and `1.4` for a float.

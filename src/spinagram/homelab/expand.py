@@ -7,8 +7,10 @@ light mode has the same geometry, other colours) and records the service list fo
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
+from .. import rust
 from . import blocks as B
 from . import inventory as inv
 from .place import Plan, plan
@@ -24,17 +26,43 @@ def _clear(h: Any) -> None:
     h.zones[:] = [z for z in h.zones if z.id not in zones]
 
 
-def expand(h: Any, theme: Any) -> Plan:
+def _draw_in_core(h: Any, theme: Any, core: Any, reserved: set[str], width: float) -> None:
+    """The Rust expansion: model JSON (a spec of ``zones``, ``nodes`` and ``edges``) applied to ``h``."""
+    from ..yaml_io import from_dict
+
+    spec = json.loads(core.homelab_expand(json.dumps(inv.dump(h.lab)), B.theme_json(theme), width, h.is_unredacted,
+                                          sorted(reserved)))
+    built = from_dict({"id": h.id, "title": h.title, **{k: spec[k] for k in ("zones", "nodes", "edges") if k in spec}})
+    for n in built.nodes:
+        n.__dict__["_diagram"] = h
+        h.nodes.append(n)
+    for e in built.edges:
+        e.__dict__["_diagram"] = h
+        h.edges.append(e)
+    for z in built.zones:
+        z.__dict__["_diagram"] = h
+        h.zones.append(z)
+    h.canvas = (spec["canvas"][0], spec["canvas"][1])
+    h.__dict__["_services"] = spec["meta"]["homelab"]["services"]
+
+
+def expand(h: Any, theme: Any) -> Plan | None:
     _clear(h)
     lab: inv.Lab = h.lab
     before_nodes, before_edges = {n.id for n in h.nodes}, {id(e) for e in h.edges}
     before_zones = {z.id for z in h.zones}
-    ctx = B.Ctx.make(h, theme, lab, unredacted=h.is_unredacted)
-    ctx._ids |= before_nodes | before_zones
     width = float(theme.get("canvas", "width", default=2400))
-    pl = plan(lab, ctx, width)
-    draw(ctx, pl)
-    h.canvas = (pl.W, pl.H)
+    core = rust.core()
+    pl: Plan | None = None
+    ctx: B.Ctx | None = None
+    if core is not None and hasattr(core, "homelab_expand"):
+        _draw_in_core(h, theme, core, before_nodes | before_zones, width)
+    else:
+        ctx = B.Ctx.make(h, theme, lab, unredacted=h.is_unredacted)
+        ctx._ids |= before_nodes | before_zones
+        pl = plan(lab, ctx, width)
+        draw(ctx, pl)
+        h.canvas = (pl.W, pl.H)
     if "_output" not in h.__dict__:
         h.__dict__["_output"] = h.output
     base = h.__dict__["_output"]
@@ -47,7 +75,7 @@ def expand(h: Any, theme: Any) -> Plan:
         h.output = base
     h.__dict__["_derived"] = ({n.id for n in h.nodes} - before_nodes, {id(e) for e in h.edges} - before_edges,
                               {z.id for z in h.zones} - before_zones)
-    h.meta["homelab"] = {"services": services(ctx)}
+    h.meta["homelab"] = {"services": services(ctx) if ctx is not None else h.__dict__.pop("_services")}
     return pl
 
 

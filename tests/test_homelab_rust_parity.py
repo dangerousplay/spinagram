@@ -74,3 +74,24 @@ def test_random_inventories_plan_the_same(parity):
 def test_a_bad_inventory_raises_the_python_message(parity):
     with pytest.raises(ValueError, match=r"homelab inventory: unknown key 'bogus' in the inventory"):
         core.homelab_validate(json.dumps({"bogus": 1}))
+
+
+def test_examples_expand_the_same(parity):
+    t = parity.Tally("model")
+    for p in parity.EXAMPLES:
+        d = parity.example_data(p)
+        for name in ("homelab", "homelab-light"):
+            _, theme_json, width = parity.theme_of(name)
+            t.add(f"{p.name} {name}", parity.py_model(d, name, False), parity.rs_model(d, theme_json, width, False))
+    check(t)
+
+
+def test_random_inventories_expand_the_same(parity):
+    rng = random.Random(13)
+    t = parity.Tally("model")
+    _, theme_json, width = parity.theme_of("homelab")
+    for i in range(25):
+        lab = json.loads(json.dumps(parity.gen_lab(rng)))
+        un = i % 3 == 0
+        t.add(f"random {i}", parity.py_model(lab, "homelab", un), parity.rs_model(lab, theme_json, width, un))
+    check(t)
