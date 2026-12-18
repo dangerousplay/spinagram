@@ -13,6 +13,7 @@ Pick outputs with `-f` on `spinagram render` (or `formats=` in Python):
 | `figma` | Figma Plugin-API JavaScript, run through the Figma MCP `use_figma` tool to build native, editable nodes |
 | `figjam` | FigJam board hand-off: one section per diagram, edges as native connectors bound to the boxes, icons cloned from an uploaded icon library |
 | `excalidraw` | One `.excalidraw` scene per diagram: native shapes, arrows bound to their boxes, embedded icons, clean style ([details](/docs/share/excalidraw)) |
+| `orca` | The SVG plus a small page in an Orca chat's scratch folder, shown inline in the agent's reply ([details](/docs/share/orca)) |
 
 ```bash
 spinagram render specs/ -f svg,png,pptx,figma,excalidraw -o out/

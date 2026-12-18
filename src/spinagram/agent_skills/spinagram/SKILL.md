@@ -133,6 +133,17 @@ When the diagrams form a presentation:
 - `at: [x, y, w, h]` is shorthand for the four keys.
 - A `_defaults.yaml` in the specs folder supplies keys every diagram shares (`kicker`, `source`).
 
+## Show it in an Orca chat
+
+When `ORCA_CHAT_SCRATCH_DIR` is set, you run inside an Orca agent chat and can show diagrams in your reply:
+
+1. `spinagram check spec.yaml`, then render a PNG and look at it.
+2. `spinagram render spec.yaml --orca` writes the SVG and a page into that folder and prints one line per diagram:
+   `::orca-visual{file="<id>-<hash>.html" title="..."}`.
+3. Put each line on its own line in your reply, outside any code block. Orca shows at most 8 per reply.
+
+Each change gets a new file name, so re-render and post the new line after every edit.
+
 ## Live preview
 
 While iterating, run `spinagram serve <specs> --theme <theme>` (extra `ui`): the browser re-renders on every

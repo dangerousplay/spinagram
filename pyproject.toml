@@ -55,6 +55,7 @@ pptx = "spinagram.backends.pptx:PptxBackend"
 figma = "spinagram.backends.figma:FigmaBackend"
 figjam = "spinagram.backends.figma:FigjamBackend"
 excalidraw = "spinagram.backends.excalidraw:ExcalidrawBackend"
+orca = "spinagram.backends.orca:OrcaBackend"
 
 [build-system]
 requires = ["maturin>=1.9,<2"]

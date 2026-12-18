@@ -11,6 +11,7 @@ pub mod edit;
 pub mod edit_values;
 pub mod fit;
 pub mod html;
+pub mod orca;
 pub mod font;
 #[cfg(feature = "png")]
 pub mod png;

@@ -20,6 +20,7 @@ _BUILTIN = {
     "figjam": "spinagram.backends.figma:FigjamBackend",
     "excalidraw": "spinagram.backends.excalidraw:ExcalidrawBackend",
     "html": "spinagram.backends.html:HtmlBackend",
+    "orca": "spinagram.backends.orca:OrcaBackend",
 }
 
 
