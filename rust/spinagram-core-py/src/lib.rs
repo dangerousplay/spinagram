@@ -208,6 +208,26 @@ fn html_page(py: Python<'_>, svg: &str, title: &str, background: &str, services_
     py.detach(|| spinagram_core::html::page(svg, title, background, services_json))
 }
 
+#[pyfunction]
+fn orca_safe_name(text: &str) -> String {
+    spinagram_core::orca::safe_name(text)
+}
+
+#[pyfunction]
+fn orca_stem(py: Python<'_>, slug: &str, svg: &[u8]) -> String {
+    py.detach(|| spinagram_core::orca::stem(slug, svg))
+}
+
+#[pyfunction]
+fn orca_directive(file: &str, title: &str) -> String {
+    spinagram_core::orca::directive(file, title)
+}
+
+#[pyfunction]
+fn orca_page(title: &str, id: &str, src: &str, background: &str, width: f64, height: f64) -> String {
+    spinagram_core::orca::page(title, id, src, background, width, height)
+}
+
 // pyo3 refers to the underscore-named init function it generates; the module must be called `_core` (spinagram._core)
 #[allow(clippy::used_underscore_items)]
 #[pymodule]
@@ -233,6 +253,10 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(yaml_srcmap, m)?)?;
     m.add_function(wrap_pyfunction!(reroute, m)?)?;
     m.add_function(wrap_pyfunction!(html_page, m)?)?;
+    m.add_function(wrap_pyfunction!(orca_safe_name, m)?)?;
+    m.add_function(wrap_pyfunction!(orca_stem, m)?)?;
+    m.add_function(wrap_pyfunction!(orca_directive, m)?)?;
+    m.add_function(wrap_pyfunction!(orca_page, m)?)?;
     homelab::register(m)?;
     #[cfg(feature = "slides")]
     slides::register(m)?;

@@ -183,6 +183,7 @@ build and the speaker notes list where each number came from. See `slide-decks/b
 | `figjam` | A FigJam board with connectors bound to the boxes |
 | `excalidraw` | An editable Excalidraw scene: native shapes, arrows bound to the boxes, embedded icons |
 | `html` | One self-contained page: the SVG with pan, zoom and clickable links (a service search for homelab diagrams) |
+| `orca` | The SVG and a page shown inline in an [Orca](https://onorca.dev) agent chat (`render --orca`) |
 
 ## Learn more
 

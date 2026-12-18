@@ -30,9 +30,10 @@ defaults for every spec in it.
 | `--tag TAG` | render, check, facts, layout | Only diagrams with this tag, declared or inferred from icons; repeat to require several |
 | `--category NAME` | render, check, facts, layout | Only diagrams in this category (case-insensitive) |
 | `--layout ENGINE` | render, check, facts, layout, serve | Engine for specs with `layout:` (`flex`, `dot`, `elk`, `d2`; env `SPINAGRAM_LAYOUT`) |
-| `-f, --formats` | render | Comma list from `svg`, `png`, `pptx`, `figma`, `figjam`, `excalidraw` |
+| `-f, --formats` | render | Comma list from `svg`, `png`, `pptx`, `figma`, `figjam`, `excalidraw`, `html`, `orca` |
 | `-o, --out` | render, layout, vectorize, deck | Output directory or file |
 | `--no-gallery` | render | Skip `index.html` |
+| `--orca` | render | Show the diagrams inline in an Orca chat: write them to `$ORCA_CHAT_SCRATCH_DIR` (or `-o`) and print one `::orca-visual` line each ([details](/docs/share/orca)) |
 | `--fonts subset\|embed\|link` | render | SVG and PNG fonts: `subset` (default) embeds only the characters drawn, `embed` the whole font files, `link` none (a Google Fonts `@import`) ([details](/docs/share/outputs#svg-fonts)) |
 | `--styles` | check | Explain each element's computed style: matching rules, overrides, inheritance ([details](/docs/customize/css-reference#inspect-computed-styles)) |
 | `--select SELECTOR` | check | With `--styles` or `--json`: only elements matching a CSS selector |
@@ -80,3 +81,4 @@ Hand-placed diagrams get the layout checks too (`zone-underused`, `edge-crossing
 | `SPINAGRAM_ICON_PACKS` | Extra icon pack registry file |
 | `SPINAGRAM_VECTORIZE=0` | Do not trace PNG icons into SVG |
 | `SPINAGRAM_PPTX_SVG=raster` | PowerPoint gets PNG icons only |
+| `ORCA_CHAT_SCRATCH_DIR` | Set by Orca in its agent chats; where `render --orca` writes |

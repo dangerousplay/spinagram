@@ -1,0 +1,36 @@
+---
+title: Orca chat
+description: Show diagrams inline in an Orca agent chat.
+---
+
+[Orca](https://onorca.dev) shows an HTML page inside an agent's reply when the page is in the chat's scratch folder
+(`ORCA_CHAT_SCRATCH_DIR`, set in every Orca chat) and the reply has a `::orca-visual` line naming it.
+`render --orca` writes both parts and prints the lines:
+
+```bash
+spinagram render specs/flow.yaml --orca
+# ::orca-visual{file="EX2-when-does-a-change-need-review-3f9a1c2e.html" title="When does a change need review?"}
+```
+
+The agent puts each line in its reply, on its own line and outside any code block. Orca shows up to 8 per reply.
+
+```python
+from spinagram import load, render
+from spinagram.backends.orca import scratch_dir
+
+render(load("specs/"), scratch_dir(), formats=["orca"])
+```
+
+## What it writes
+
+| File | What it is |
+|---|---|
+| `spinagram/<id>-<slug>-<hash>.svg` | The self-contained SVG (`--fonts` applies) |
+| `<id>-<slug>-<hash>.html` | A small page that shows the SVG; Orca fills in the image by its path |
+
+The hash comes from the drawing, so an edited diagram gets a new name (Orca asks for a new file per visual) and an
+unchanged one is not written twice. The page uses Orca's theme variables, so its caption follows the chat's light
+or dark theme; the diagram keeps its own background.
+
+`-o FOLDER` writes somewhere else, for example to try it outside Orca. Without `-o` and outside an Orca chat,
+`--orca` stops with an error.

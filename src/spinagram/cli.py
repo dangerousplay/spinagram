@@ -65,8 +65,11 @@ def _main(argv: list[str] | None = None) -> int:
         if name == "render":
             p.add_argument("-f", "--formats", default="svg,png",
                            help=f"comma list from: {', '.join(sorted(available()))}")
-            p.add_argument("-o", "--out", default="out")
+            p.add_argument("-o", "--out", help="output folder (default: out; with --orca: the chat's scratch folder)")
             p.add_argument("--no-gallery", action="store_true")
+            p.add_argument("--orca", action="store_true",
+                           help="show the diagrams inline in an Orca chat: write them to $ORCA_CHAT_SCRATCH_DIR and "
+                                "print the ::orca-visual lines to put in the reply")
             p.add_argument("--name-from", choices=("slug", "id", "file"), default="slug",
                            help="output file names: <id>-<title> (slug, default), the diagram id, or the spec file; "
                                 "a diagram's own `output:` always wins")
@@ -219,11 +222,34 @@ def _main(argv: list[str] | None = None) -> int:
         from .engine.fix import fix_until_clean
 
         diagrams = [d if d.auto else fix_until_clean(d, theme)[0] for d in diagrams]
-    written = api.render(diagrams, args.out, theme=theme, formats=formats, gallery=not args.no_gallery,
+    if args.orca:
+        return _render_orca(args, diagrams, theme)
+    written = api.render(diagrams, args.out or "out", theme=theme, formats=formats, gallery=not args.no_gallery,
                          layout=args.layout, name_from=args.name_from,
                          backend_options={f: {"fonts": args.fonts} for f in ("svg", "png")})
     for p in written:
         print(p)
+    return 0
+
+
+def _render_orca(args, diagrams, theme) -> int:
+    """``render --orca``: pages in the Orca chat's scratch folder; stdout gets one ::orca-visual line each."""
+    from .backends.orca import ENV, MAX_PER_REPLY, OrcaBackend, directive, scratch_dir
+
+    out = Path(args.out) if args.out else scratch_dir()
+    if out is None:
+        print(f"spinagram: error: --orca needs ${ENV} (set inside an Orca chat) or -o FOLDER", file=sys.stderr)
+        return 2
+    scs = api.scenes(diagrams, theme, args.layout, args.name_from)
+    written = OrcaBackend(fonts=args.fonts).render(scs, out)
+    pages = [p for p in written if p.suffix == ".html"]
+    for p in written:
+        print(p, file=sys.stderr)
+    for sc, page in zip(scs, pages):
+        print(directive(page, sc.title or sc.id))
+    if len(pages) > MAX_PER_REPLY:
+        print(f"spinagram: note: Orca shows at most {MAX_PER_REPLY} visuals per reply; split them over replies",
+              file=sys.stderr)
     return 0
 
 
